@@ -1,0 +1,83 @@
+{\footnotesize
+\begin{longtable}{l r r}
+\caption*{\textbf{Raster analyses, $8192\times8192$ cells}}\\
+\toprule Tool & ms & vs.\ fastest\\ \midrule\endhead
+\multicolumn{3}{l}{\textbf{Spectral indices (NDWI, SAVI, EVI, NBR)}} \\
+\midrule
+Nova, GPU & 10.7 & 1.0$\times$ \\
+Nova, CPU & 87.9 & 8.2$\times$ \\
+Numba & 90.4 & 8.4$\times$ \\
+terrio calc (4 bands, one call) & 171 & 16.0$\times$ \\
+xarray-spatial, CPU & 994 & 92.5$\times$ \\
+NumPy & 1221 & 113.7$\times$ \\
+gdal\_calc.py, 4 runs & 6068 & 565.0$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{Focal statistics 5 x 5 (mean, min, max)}} \\
+\midrule
+Nova, GPU & 7.58 & 1.0$\times$ \\
+Nova, CPU & 61.1 & 8.1$\times$ \\
+CuPy, cupyx.scipy.ndimage filters & 73.7 & 9.7$\times$ \\
+OpenCV (blur, erode and dilate) & 182 & 24.0$\times$ \\
+CuPy, array expressions & 350 & 46.1$\times$ \\
+xarray-spatial, GPU & 378 & 49.9$\times$ \\
+Numba & 565 & 74.6$\times$ \\
+NumPy & 2878 & 379.7$\times$ \\
+SciPy ndimage (uniform, minimum and maximum filters) & 4019 & 530.2$\times$ \\
+xarray-spatial, CPU & 17441 & 2300.9$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{Downsampling 2 x 2 (average)}} \\
+\midrule
+Nova, GPU & 1.88 & 1.0$\times$ \\
+xarray-spatial, GPU & 7.51 & 4.0$\times$ \\
+CuPy, array expressions & 10.7 & 5.7$\times$ \\
+Nova, CPU & 11.5 & 6.1$\times$ \\
+Numba & 11.6 & 6.2$\times$ \\
+OpenCV resize (INTER\_AREA) & 22.7 & 12.1$\times$ \\
+gdal.Translate (average) & 51.2 & 27.2$\times$ \\
+NumPy & 79.8 & 42.5$\times$ \\
+terrio translate (average) & 89.6 & 47.6$\times$ \\
+xarray-spatial, CPU & 267 & 141.9$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{Upsampling 2x (bilinear)}} \\
+\midrule
+Nova, GPU & 9.68 & 1.0$\times$ \\
+Nova, CPU & 94.1 & 9.7$\times$ \\
+OpenCV resize (INTER\_LINEAR) & 128 & 13.2$\times$ \\
+Numba & 384 & 39.6$\times$ \\
+terrio translate (bilinear) & 1104 & 114.0$\times$ \\
+gdal.Translate (bilinear) & 2014 & 208.1$\times$ \\
+SciPy ndimage.zoom (order 1) & 4817 & 497.6$\times$ \\
+NumPy & 5194 & 536.6$\times$ \\
+xarray-spatial, CPU & 8691 & 897.9$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{D8 flow direction}} \\
+\midrule
+Nova, GPU & 2.43 & 1.0$\times$ \\
+Nova, CPU & 18.2 & 7.5$\times$ \\
+Numba & 72.1 & 29.7$\times$ \\
+CuPy, array expressions & 153 & 62.8$\times$ \\
+xarray-spatial, GPU & 247 & 101.8$\times$ \\
+pysheds flowdir (64-bit) & 740 & 304.6$\times$ \\
+NumPy & 1699 & 699.0$\times$ \\
+xarray-spatial, CPU & 1759 & 723.8$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{Curvature (total, profile, plan)}} \\
+\midrule
+Nova, GPU & 6.98 & 1.0$\times$ \\
+xarray-spatial, GPU (total only) & 33.3 & 4.8$\times$ \\
+Nova, CPU & 58.3 & 8.3$\times$ \\
+Numba & 76.3 & 10.9$\times$ \\
+xarray-spatial, CPU (total only) & 213 & 30.5$\times$ \\
+NumPy & 1498 & 214.7$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{Weighted-overlay suitability}} \\
+\midrule
+Nova, GPU & 5.97 & 1.0$\times$ \\
+Nova, CPU & 49.3 & 8.3$\times$ \\
+Numba & 191 & 32.0$\times$ \\
+terrio dem slope, then calc & 343 & 57.5$\times$ \\
+NumPy & 2466 & 413.1$\times$ \\
+gdaldem slope, then gdal\_calc.py & 6810 & 1140.6$\times$ \\
+\addlinespace
+\bottomrule
+\end{longtable}}

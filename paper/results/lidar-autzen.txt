@@ -1,0 +1,43 @@
+prepared: (10653336, 1552, 1142)
+plugged in: yes
+autzen: 10653336 points, grid 1552 x 1142 cells of 3.0; c2c: 1362598 points against 1488013
+
+grid, autzen
+  Nova, GPU                                                               7.24 ms    1.00x the best   (rounds 7.23, 7.24)
+  CuPy                                                                   40.05 ms    5.53x the best   (rounds 40.11, 39.97, 40.10, 40.04, 40.06, 39.99, 40.06, 40.07)
+  Nova, CPU                                                              71.04 ms    9.82x the best   (rounds 72.64, 69.44)
+  Numba, 8 threads with their own grids                                 110.58 ms   15.28x the best   (rounds 109.58, 111.59)
+  NumPy                                                                 238.04 ms   32.89x the best   (rounds 239.72, 237.52, 244.38, 237.69, 237.95, 236.45, 234.61, 235.98)
+  terrio grid, bin mode (as PDAL writers.gdal)                          286.13 ms   39.54x the best   (rounds 286.58, 285.68)
+
+surfaces, autzen
+  Nova, GPU                                                               4.09 ms    1.00x the best   (rounds 4.09, 4.09)
+  CuPy                                                                   37.91 ms    9.28x the best   (rounds 37.95, 37.96, 37.92, 37.82, 37.95, 37.81, 37.94, 37.92)
+  Nova, CPU                                                              62.26 ms   15.24x the best   (rounds 53.71, 70.81)
+  Numba, 8 threads with their own grids                                  83.80 ms   20.51x the best   (rounds 84.36, 83.25)
+  NumPy                                                                 210.57 ms   51.53x the best   (rounds 208.97, 209.64, 212.12, 210.61, 211.86, 210.31, 209.61, 211.40)
+  terrio grid max, count, ground filter + grid min, NumPy for CHM       779.64 ms  190.81x the best   (rounds 815.35, 743.94)
+
+hag, autzen
+  Nova, GPU                                                               1.30 ms    1.00x the best   (rounds 1.30, 1.31)
+  Nova, CPU                                                              22.70 ms   17.41x the best   (rounds 19.91, 25.49)
+  Numba, parallel                                                        22.76 ms   17.46x the best   (rounds 26.00, 19.53)
+  CuPy, array expressions                                                57.09 ms   43.79x the best   (rounds 57.09, 57.10, 57.10, 57.09, 57.09, 57.10, 57.10, 57.10)
+  SciPy map_coordinates                                                 380.63 ms  291.92x the best   (rounds 376.95, 383.44, 377.09, 377.47, 377.64, 386.60, 380.84, 385.00)
+  NumPy                                                                 644.60 ms  494.36x the best   (rounds 641.60, 639.12, 640.59, 638.41, 639.34, 638.17, 663.66, 655.87)
+
+c2c, autzen
+  Nova, GPU (grid search, with copies)                                  189.83 ms    1.00x the best   (rounds 188.77, 190.89)
+  Nova, CPU (grid search, examples/nearest.py)                          369.66 ms    1.95x the best   (rounds 376.77, 362.55)
+  SciPy cKDTree with distance_upper_bound, all cores (with building the tree)    506.01 ms    2.67x the best   (rounds 537.20, 509.76, 501.28, 499.48, 498.72, 502.27, 498.49, 500.85)
+  Open3D CPU (compute_point_cloud_distance, KD-tree)                    587.68 ms    3.10x the best   (rounds 583.10, 592.27)
+  Open3D GPU (nearest-neighbour search, with building the index)      17431.78 ms   91.83x the best   (rounds 17428.78, 17434.78)
+
+CuPy 14.3.0 (cupyx.scatter_max, scatter_min, bincount)
+Nova (CPU, C with OpenMP)
+Nova (GPU)
+NumPy 2.4.6 (bincount and ufunc.at)
+Numba 0.68.1
+Open3D 0.19.0
+SciPy 1.18.1
+terrio 0.16.1

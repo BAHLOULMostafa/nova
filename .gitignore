@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environments, and the other tools used by bench/others.py (several GB)
+.venv/
+.venv-compare/
+
+# Compiled or generated files
+*.so
+*.o
+*.ptx
+*.egg-info/
+build/
+dist/
+/image.cu
+
+# Notes and settings for AI assistants
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# Private settings and secrets
+.env
+.env.*
+
+# Editors, system files and logs
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.log
+
+# arXiv upload package (made from paper/)
+paper/arxiv-nova.tar.gz

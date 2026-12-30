@@ -1,0 +1,18 @@
+\begin{tabular}{l r r l r l r r}
+\toprule
+Task & \multicolumn{2}{c}{Nova (ms)} & \multicolumn{2}{c}{Fastest other, CPU (ms)} & \multicolumn{2}{c}{Fastest other, GPU (ms)} & GDAL (ms) \\
+ & CPU & GPU & & & & & \\
+\midrule
+Aspect & 3.01 & 0.35 & terrio dem aspect & 9.65 & CuPy & 9.65 & 165 \\
+TRI & 2.07 & 0.31 & terrio dem TRI & 4.04 & CuPy & 9.93 & 47.9 \\
+TPI & 2.00 & 0.30 & terrio dem TPI & 3.74 & CuPy & 3.99 & 32.0 \\
+Roughness & 1.98 & 0.30 & terrio dem roughness & 3.80 & CuPy & 9.05 & 46.6 \\
+All four together & 6.78 & 0.76 & terrio dem, 4 runs & 21.2 & CuPy & 32.5 & 291 \\
+Focal statistics 5 x 5 & 5.32 & 0.63 & OpenCV & 23.1 & CuPy ndimage & 6.93 & -- \\
+Downsampling 2 x 2 & 1.01 & 0.18 & Numba & 0.91 & xarray-spatial, GPU & 0.93 & 5.36 \\
+Upsampling 2x & 8.15 & 0.82 & OpenCV resize (INTER\_LINEAR) & 13.4 & xarray-spatial, GPU & 22.2 & 93.4 \\
+D8 flow direction & 1.58 & 0.24 & Numba & 6.99 & CuPy & 13.9 & -- \\
+Curvature & 5.27 & 0.62 & Numba & 6.85 & xarray-spatial, GPU & 4.38 & -- \\
+Suitability & 4.23 & 0.54 & Numba & 19.4 & CuPy & 21.6 & 1268 \\
+\bottomrule
+\end{tabular}

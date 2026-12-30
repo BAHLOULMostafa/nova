@@ -1,0 +1,52 @@
+plugged in: yes
+
+aspect, 2492 x 2492 cells
+  Nova, GPU                                                           0.35 ms    1.00x the best   (rounds 0.35, 0.35)
+  Nova, CPU                                                           3.01 ms    8.65x the best   (rounds 3.03, 2.98)
+  CuPy, array expressions                                             9.65 ms   27.76x the best   (rounds 9.76, 9.53)
+  gdaldem aspect                                                    165.16 ms  475.17x the best   (rounds 165.74, 164.58)
+  NumPy                                                             178.79 ms  514.40x the best   (rounds 175.70, 181.89)
+
+tri, 2492 x 2492 cells
+  Nova, GPU                                                           0.31 ms    1.00x the best   (rounds 0.31, 0.31)
+  Nova, CPU                                                           2.07 ms    6.67x the best   (rounds 2.01, 2.14)
+  CuPy, array expressions                                             9.93 ms   31.95x the best   (rounds 9.94, 9.92)
+  gdaldem TRI                                                        47.91 ms  154.10x the best   (rounds 47.72, 48.09)
+  NumPy                                                              82.61 ms  265.75x the best   (rounds 82.98, 82.25)
+
+tpi, 2492 x 2492 cells
+  Nova, GPU                                                           0.30 ms    1.00x the best   (rounds 0.30, 0.30)
+  Nova, CPU                                                           2.00 ms    6.77x the best   (rounds 2.01, 1.99)
+  CuPy, array expressions                                             3.99 ms   13.47x the best   (rounds 3.99, 3.99)
+  NumPy                                                              28.64 ms   96.72x the best   (rounds 28.44, 28.83)
+  gdaldem TPI                                                        32.05 ms  108.26x the best   (rounds 31.99, 32.12)
+
+roughness, 2492 x 2492 cells
+  Nova, GPU                                                           0.30 ms    1.00x the best   (rounds 0.30, 0.30)
+  Nova, CPU                                                           1.98 ms    6.66x the best   (rounds 1.98, 1.97)
+  CuPy, array expressions                                             9.05 ms   30.51x the best   (rounds 9.06, 9.04)
+  gdaldem roughness                                                  46.56 ms  156.92x the best   (rounds 46.53, 46.58)
+  NumPy                                                              63.58 ms  214.29x the best   (rounds 63.79, 63.36)
+
+ndvi, 2492 x 2492 cells
+  Nova, GPU                                                           0.29 ms    1.00x the best   (rounds 0.29, 0.29)
+  Nova, CPU                                                           2.00 ms    6.79x the best   (rounds 2.03, 1.97)
+  Numba                                                               2.02 ms    6.85x the best   (rounds 2.09, 1.94)
+  CuPy, array expressions                                             2.84 ms    9.62x the best   (rounds 2.83, 2.84)
+  NumPy                                                              23.54 ms   79.81x the best   (rounds 23.33, 23.74)
+  gdal_calc.py (reads 2 GeoTIFF files)                              241.76 ms  819.76x the best   (rounds 242.82, 240.71)
+
+all four, 2492 x 2492 cells
+  Nova, GPU                                                           0.76 ms    1.00x the best   (rounds 0.76, 0.76)
+  Nova, CPU                                                           6.78 ms    8.90x the best   (rounds 6.68, 6.89)
+  Numba, all four in one loop                                        27.39 ms   35.94x the best   (rounds 27.53, 27.26)
+  CuPy, array expressions                                            32.45 ms   42.57x the best   (rounds 32.47, 32.43)
+  gdaldem, 4 runs                                                   290.53 ms  381.17x the best   (rounds 291.05, 290.01)
+  NumPy                                                             346.55 ms  454.67x the best   (rounds 343.67, 349.43)
+
+CuPy 14.3.0
+GDAL 3.8.4 (gdaldem and gdal_calc.py)
+Nova (CPU, C with OpenMP)
+Nova (GPU)
+NumPy 2.4.6
+Numba 0.68.1 (all cores)

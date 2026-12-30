@@ -1,0 +1,28 @@
+plugged in: yes
+
+aspect, 2492 x 2492 cells
+  Nova, CPU                                                           2.94 ms    1.00x the best   (rounds 2.97, 2.92)
+  terrio dem aspect                                                   9.65 ms    3.28x the best   (rounds 9.19, 10.10)
+
+tri, 2492 x 2492 cells
+  Nova, CPU                                                           2.05 ms    1.00x the best   (rounds 2.04, 2.07)
+  terrio dem TRI                                                      4.04 ms    1.97x the best   (rounds 4.07, 4.00)
+
+tpi, 2492 x 2492 cells
+  Nova, CPU                                                           2.28 ms    1.00x the best   (rounds 1.99, 2.57)
+  terrio dem TPI                                                      3.74 ms    1.64x the best   (rounds 3.72, 3.75)
+
+roughness, 2492 x 2492 cells
+  Nova, CPU                                                           2.25 ms    1.00x the best   (rounds 2.48, 2.01)
+  terrio dem roughness                                                3.80 ms    1.69x the best   (rounds 3.75, 3.85)
+
+ndvi, 2492 x 2492 cells
+  Nova, CPU                                                           3.03 ms    1.00x the best   (rounds 4.01, 2.06)
+  terrio calc (arrays in memory)                                      3.85 ms    1.27x the best   (rounds 3.68, 4.01)
+
+all four, 2492 x 2492 cells
+  Nova, CPU                                                           6.89 ms    1.00x the best   (rounds 6.82, 6.96)
+  terrio dem, 4 runs                                                 21.18 ms    3.08x the best   (rounds 21.45, 20.91)
+
+Nova (CPU, C with OpenMP)
+terrio 0.16.1 (Rust, all cores)

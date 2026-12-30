@@ -1,0 +1,73 @@
+plugged in: yes
+
+spectral, 4096 x 4096 cells
+  Nova, GPU                                                           2.61 ms    1.00x the best   (rounds 2.61, 2.61)
+  Nova, CPU                                                          21.92 ms    8.40x the best   (rounds 21.59, 22.25)
+  Numba                                                              22.25 ms    8.53x the best   (rounds 21.99, 22.50)
+  xarray-spatial, GPU                                                30.23 ms   11.59x the best   (rounds 32.04, 28.42)
+  CuPy, array expressions                                            33.43 ms   12.81x the best   (rounds 33.46, 33.40)
+  xarray-spatial, CPU                                               258.67 ms   99.15x the best   (rounds 259.80, 257.54)
+  NumPy                                                             310.58 ms  119.05x the best   (rounds 309.76, 311.41)
+  gdal_calc.py, 4 runs                                           not timed: ValueError: not enough values to unpack (expected 2, got 1)
+
+focal, 4096 x 4096 cells
+  Nova, GPU                                                           1.67 ms    1.00x the best   (rounds 1.67, 1.67)
+  Nova, CPU                                                          14.00 ms    8.38x the best   (rounds 14.09, 13.90)
+  CuPy, cupyx.scipy.ndimage filters                                  18.35 ms   10.99x the best   (rounds 18.35, 18.36)
+  OpenCV (blur, erode and dilate)                                    54.75 ms   32.78x the best   (rounds 54.63, 54.86)
+  CuPy, array expressions                                            84.46 ms   50.58x the best   (rounds 84.45, 84.48)
+  xarray-spatial, GPU                                                95.69 ms   57.31x the best   (rounds 95.69, 95.69)
+  Numba                                                             141.85 ms   84.95x the best   (rounds 141.35, 142.36)
+  NumPy                                                             827.89 ms  495.79x the best   (rounds 826.93, 828.85)
+  SciPy ndimage (uniform, minimum and maximum filters)              974.59 ms  583.64x the best   (rounds 975.24, 973.94)
+  xarray-spatial, CPU                                              4409.29 ms  2640.54x the best   (rounds 4384.01, 4434.57)
+
+downsample, 4096 x 4096 cells
+  Nova, GPU                                                           0.48 ms    1.00x the best   (rounds 0.47, 0.48)
+  xarray-spatial, GPU                                                 1.78 ms    3.76x the best   (rounds 1.78, 1.79)
+  CuPy, array expressions                                             1.86 ms    3.91x the best   (rounds 1.86, 1.86)
+  Numba                                                               2.64 ms    5.55x the best   (rounds 2.64, 2.64)
+  Nova, CPU                                                           2.76 ms    5.81x the best   (rounds 2.75, 2.77)
+  OpenCV resize (INTER_AREA)                                          2.78 ms    5.85x the best   (rounds 2.84, 2.71)
+  gdal.Translate (average)                                            8.63 ms   18.17x the best   (rounds 8.68, 8.58)
+  NumPy                                                              21.61 ms   45.49x the best   (rounds 21.56, 21.67)
+  xarray-spatial, CPU                                                67.02 ms  141.06x the best   (rounds 67.07, 66.96)
+
+upsample, 4096 x 4096 cells
+  Nova, GPU                                                           2.08 ms    1.00x the best   (rounds 2.07, 2.08)
+  Nova, CPU                                                          22.97 ms   11.06x the best   (rounds 22.49, 23.44)
+  OpenCV resize (INTER_LINEAR)                                       32.53 ms   15.67x the best   (rounds 32.64, 32.41)
+  Numba                                                              96.70 ms   46.58x the best   (rounds 97.37, 96.04)
+  CuPy, array expressions                                           161.60 ms   77.84x the best   (rounds 161.60, 161.61)
+  gdal.Translate (bilinear)                                         392.60 ms  189.10x the best   (rounds 397.01, 388.19)
+  SciPy ndimage.zoom (order 1)                                     1201.89 ms  578.89x the best   (rounds 1211.90, 1191.88)
+  NumPy                                                            1314.12 ms  632.95x the best   (rounds 1318.38, 1309.86)
+  xarray-spatial, CPU                                              2156.04 ms  1038.46x the best   (rounds 2160.85, 2151.22)
+  xarray-spatial, GPU                                            not timed: MemoryError: resample output of 8192x8192 would need ~1.1 GB of GPU working memory but only ~2.0 GB is free on the active device. Use a smaller scale_factor / larger target_resolution, or pass a dask+cupy DataArra
+
+d8, 4096 x 4096 cells
+  Nova, GPU                                                           0.62 ms    1.00x the best   (rounds 0.62, 0.62)
+  Nova, CPU                                                           4.49 ms    7.28x the best   (rounds 4.55, 4.42)
+  Numba                                                              18.56 ms   30.12x the best   (rounds 17.57, 19.55)
+  CuPy, array expressions                                            30.36 ms   49.28x the best   (rounds 30.37, 30.36)
+  xarray-spatial, GPU                                                63.29 ms  102.71x the best   (rounds 63.29, 63.29)
+  pysheds flowdir (64-bit)                                          173.75 ms  281.98x the best   (rounds 173.65, 173.86)
+  NumPy                                                             421.68 ms  684.33x the best   (rounds 420.70, 422.66)
+  xarray-spatial, CPU                                               442.06 ms  717.40x the best   (rounds 443.62, 440.49)
+
+curvature, 4096 x 4096 cells
+  Nova, GPU                                                           1.63 ms    1.00x the best   (rounds 1.63, 1.63)
+  xarray-spatial, GPU (total only)                                    8.86 ms    5.42x the best   (rounds 8.88, 8.84)
+  Nova, CPU                                                          13.85 ms    8.47x the best   (rounds 13.84, 13.85)
+  Numba                                                              19.31 ms   11.81x the best   (rounds 19.57, 19.05)
+  CuPy, array expressions                                            44.77 ms   27.39x the best   (rounds 44.76, 44.77)
+  xarray-spatial, CPU (total only)                                   54.29 ms   33.22x the best   (rounds 54.09, 54.50)
+  NumPy                                                             385.01 ms  235.56x the best   (rounds 383.85, 386.18)
+
+suitability, 4096 x 4096 cells
+  Nova, GPU                                                           1.30 ms    1.00x the best   (rounds 1.30, 1.31)
+  Nova, CPU                                                          11.99 ms    9.19x the best   (rounds 12.05, 11.93)
+  Numba                                                              48.88 ms   37.48x the best   (rounds 50.57, 47.18)
+  CuPy, array expressions                                            49.85 ms   38.23x the best   (rounds 49.87, 49.83)
+  NumPy                                                             636.62 ms  488.16x the best   (rounds 636.39, 636.86)
+  gdaldem slope, then gdal_calc.py                                 2476.24 ms  1898.78x the best   (rounds 2483.42, 2469.07)

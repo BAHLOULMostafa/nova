@@ -1,0 +1,1423 @@
+// made by examples/gallery.py data, from paper/results/: time per call in ms
+const SPEED = [
+ {
+  "group": "LiDAR, IGN tile: 53 M points, from NumPy arrays to NumPy results (GPU copies included)",
+  "tasks": [
+   {
+    "name": "Points to raster, with copies",
+    "times": [
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 104.33,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy (with copies)",
+      "ms": 228.42,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 283.73,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 335.99,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 1176.46,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio grid + cloud",
+      "ms": 2997.84,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Surface, ground, canopy height, density, with copies",
+    "times": [
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 85.57,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 183.33,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "CuPy (with copies)",
+      "ms": 222.59,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Numba",
+      "ms": 258.94,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 1106.59,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio 2 grids, filter + cloud",
+      "ms": 5156.4,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Height above ground, with copies",
+    "times": [
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 82.18,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 97.85,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba, parallel",
+      "ms": 103.54,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy (with copies)",
+      "ms": 409.3,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "SciPy map_coordinates",
+      "ms": 1788.54,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 2970.25,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "Reading LAZ files",
+  "tasks": [
+   {
+    "name": "Read the IGN tile (53 M points)",
+    "times": [
+     {
+      "tool": "Nova laz.read",
+      "ms": 3358.26,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "laspy + lazrs, NumPy",
+      "ms": 6010.24,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio, 8 threads over strips",
+      "ms": 8510.33,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio read_points (one core)",
+      "ms": 25742.43,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Read Autzen (10.7 M points)",
+    "times": [
+     {
+      "tool": "Nova laz.read",
+      "ms": 657.05,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "laspy + lazrs, NumPy",
+      "ms": 1317.16,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio read_points (one core)",
+      "ms": 5278.93,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "LiDAR, IGN tile: 53 M points, data already in place (GPU tools without their copies)",
+  "tasks": [
+   {
+    "name": "Points to raster (min, max, mean, count)",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 43.08,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 123.28,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 369.73,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 384.03,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 1217.18,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio grid",
+      "ms": 1368.26,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Surface, ground, canopy height, density",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 19.56,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 118.84,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 216.25,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 307.48,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 1303.27,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio 2 grids, filter",
+      "ms": 3636.84,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Height above ground",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 7.23,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 113.42,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba, parallel",
+      "ms": 120.64,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 285.59,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "SciPy map_coordinates",
+      "ms": 1897.75,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 3257.12,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Distance between flight lines (5.8 M vs 8.3 M points)",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 1012.72,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 1021.16,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "SciPy cKDTree with distance_upper_bound (all cores)",
+      "ms": 2743.86,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Open3D CPU (KD-tree)",
+      "ms": 5136.36,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Open3D GPU (index included)",
+      "ms": 416578.43,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "LiDAR, Autzen: 10.7 M points",
+  "tasks": [
+   {
+    "name": "Points to raster (min, max, mean, count)",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 7.24,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 40.05,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 71.04,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 110.58,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 238.04,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio grid",
+      "ms": 286.13,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Surface, ground, canopy height, density",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 4.09,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 37.91,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 62.26,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 83.8,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 210.57,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio 2 grids, filter",
+      "ms": 779.64,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Height above ground",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 1.3,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 22.7,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba, parallel",
+      "ms": 22.76,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 57.09,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "SciPy map_coordinates",
+      "ms": 380.63,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 644.6,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Distance between flight lines (1.4 M vs 1.5 M points)",
+    "times": [
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 189.83,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 369.66,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "SciPy cKDTree with distance_upper_bound (all cores)",
+      "ms": 506.01,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Open3D CPU (KD-tree)",
+      "ms": 587.68,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Open3D GPU (index included)",
+      "ms": 17431.78,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "Sentinel-2 and land cover, Alps: 8192 x 8192 cells",
+  "tasks": [
+   {
+    "name": "Statistics by land-cover class",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 12.41,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 29.24,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 44.7,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 165.12,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "xarray-spatial zonal.stats (CuPy)",
+      "ms": 206.27,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 1008.66,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio zonal_stats",
+      "ms": 1822.48,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "xarray-spatial zonal.stats (NumPy)",
+      "ms": 7704.44,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "SciPy ndimage",
+      "ms": 11964.43,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "NDVI statistics by land-cover class",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 12.9,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 36.18,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 60.85,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 189.13,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 1279.89,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy NDVI, then terrio zonal_stats (polygons made before)",
+      "ms": 2105.06,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "xarray-spatial zonal.stats (NumPy)",
+      "ms": 7740.35,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "SciPy ndimage",
+      "ms": 35058.92,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Elevation histogram",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 2.36,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 30.9,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Numba",
+      "ms": 42.09,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 55.26,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "GDAL GetHistogram",
+      "ms": 298.24,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "SciPy ndimage.histogram",
+      "ms": 354.51,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 375.73,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "Terrain like gdaldem: 8192 x 8192 cells",
+  "tasks": [
+   {
+    "name": "Aspect",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 3.67,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 35.76,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 102.25,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "terrio dem aspect",
+      "ms": 112.67,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "gdaldem aspect",
+      "ms": 1824.39,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 1906.29,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "TRI (Riley)",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 3.15,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 24.37,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio dem TRI",
+      "ms": 52.13,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 106.44,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "gdaldem TRI",
+      "ms": 584.9,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 1043.58,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "TPI",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 3.12,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 23.65,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 42.65,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "terrio dem TPI",
+      "ms": 49.48,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 302.59,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "gdaldem TPI",
+      "ms": 410.94,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Roughness",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 3.12,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 24.16,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio dem roughness",
+      "ms": 49.1,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 97.12,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "gdaldem roughness",
+      "ms": 567.57,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 651.26,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Aspect, TRI, TPI and roughness together",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 8.01,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 75.95,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio dem, 4 runs",
+      "ms": 263.96,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Numba, all four in one loop",
+      "ms": 307.02,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 348.15,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "gdaldem, 4 runs",
+      "ms": 3362.2,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 3905.24,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "NDVI from 16-bit bands",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 3.12,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 23.74,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 23.78,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 30.28,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "terrio calc (arrays in memory)",
+      "ms": 39.36,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 343.94,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "gdal_calc (from files)",
+      "ms": 1202.91,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "Real DEM, Alps: 2492 x 2492 cells of 30 m",
+  "tasks": [
+   {
+    "name": "Aspect",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 0.35,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 3.01,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 9.65,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "terrio dem aspect",
+      "ms": 9.65,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "gdaldem aspect",
+      "ms": 165.16,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 178.79,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "TRI (Riley)",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 0.31,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 2.07,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio dem TRI",
+      "ms": 4.04,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 9.93,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "gdaldem TRI",
+      "ms": 47.91,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 82.61,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Aspect, TRI, TPI and roughness together",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 0.76,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 6.78,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio dem, 4 runs",
+      "ms": 21.18,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Numba, all four in one loop",
+      "ms": 27.39,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 32.45,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "gdaldem, 4 runs",
+      "ms": 290.53,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 346.55,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Focal statistics 5 x 5 (mean, min, max)",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 0.63,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 5.32,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "CuPy ndimage",
+      "ms": 6.93,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "OpenCV",
+      "ms": 23.07,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 32.98,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "xarray-spatial, GPU",
+      "ms": 35.74,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Numba",
+      "ms": 52.31,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "SciPy ndimage",
+      "ms": 138.48,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 256.63,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "xarray-spatial, CPU",
+      "ms": 1592.31,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Downsampling 2 x 2",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 0.18,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 0.91,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "xarray-spatial, GPU",
+      "ms": 0.93,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 1.01,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "OpenCV resize (INTER_AREA)",
+      "ms": 1.11,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 1.18,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "gdal.Translate (average)",
+      "ms": 5.36,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 5.78,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio translate (average)",
+      "ms": 8.1,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "xarray-spatial, CPU",
+      "ms": 22.58,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Upsampling 2x (bilinear)",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 0.82,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 8.15,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "OpenCV resize (INTER_LINEAR)",
+      "ms": 13.36,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "xarray-spatial, GPU",
+      "ms": 22.23,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Numba",
+      "ms": 36.58,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 63.51,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "terrio translate (bilinear)",
+      "ms": 68.7,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "gdal.Translate (bilinear)",
+      "ms": 93.42,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "SciPy ndimage.zoom (order 1)",
+      "ms": 433.03,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 487.73,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "xarray-spatial, CPU",
+      "ms": 803.71,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "D8 flow direction",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 0.24,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 1.58,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 6.99,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 13.93,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "xarray-spatial, GPU",
+      "ms": 24.05,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "pysheds",
+      "ms": 63.39,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "xarray-spatial, CPU",
+      "ms": 140.72,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 155.23,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Curvature (total, profile, plan)",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 0.62,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "xarray-spatial, GPU",
+      "ms": 4.38,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 5.27,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 6.85,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "xarray-spatial, CPU",
+      "ms": 10.94,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 19.53,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 136.53,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Weighted-overlay suitability",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 0.54,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 4.23,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 19.37,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 21.55,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "terrio dem slope, then calc",
+      "ms": 30.95,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 224.03,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "gdaldem + gdal_calc",
+      "ms": 1268.29,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ }
+];

@@ -1,0 +1,14 @@
+\begin{tabular}{l r r l r l r r}
+\toprule
+Task & \multicolumn{2}{c}{Nova (ms)} & \multicolumn{2}{c}{Fastest other, CPU (ms)} & \multicolumn{2}{c}{Fastest other, GPU (ms)} & GDAL (ms) \\
+ & CPU & GPU & & & & & \\
+\midrule
+Spectral indices (NDWI, SAVI, EVI, NBR) & 87.9 & 10.7 & Numba & 90.4 & -- & -- & 6068 \\
+Focal statistics 5 x 5 (mean, min, max) & 61.1 & 7.58 & OpenCV & 182 & CuPy ndimage & 73.7 & -- \\
+Downsampling 2 x 2 (average) & 11.5 & 1.88 & Numba & 11.6 & xarray-spatial, GPU & 7.51 & 51.2 \\
+Upsampling 2x (bilinear) & 94.1 & 9.68 & OpenCV resize (INTER\_LINEAR) & 128 & -- & -- & 2014 \\
+D8 flow direction & 18.2 & 2.43 & Numba & 72.1 & CuPy & 153 & -- \\
+Curvature (total, profile, plan) & 58.3 & 6.98 & Numba & 76.3 & xarray-spatial, GPU & 33.3 & -- \\
+Weighted-overlay suitability & 49.3 & 5.97 & Numba & 191 & -- & -- & 6810 \\
+\bottomrule
+\end{tabular}

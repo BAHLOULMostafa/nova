@@ -1,0 +1,35 @@
+\section{Experimental method}
+\label{sec:method}
+
+\paragraph{Machine.} A Dell Precision 7550 laptop, plugged in: Intel Core i5-10400H (4 cores, 8 threads, AVX2), 32\,GB of memory,
+NVIDIA Quadro T2000 with 4\,GB (Turing, \texttt{sm\_75}), driver 550.163.01; Ubuntu 24.04, GCC 13, Clang 18.
+
+\paragraph{Tools.} GDAL 3.8.4~\cite{gdal} (Ubuntu package, Python bindings and \texttt{gdal\_calc.py}), NumPy 2.4.6~\cite{numpy}, SciPy 1.18.1~\cite{scipy}, Numba 0.68.1~\cite{numba},
+CuPy 14.3.0~\cite{cupy}, OpenCV 5.1.0~\cite{opencv}, xarray-spatial 0.10.20~\cite{xrspatial} (Numba on the CPU, CuPy and Numba-CUDA on the GPU), pysheds 0.5~\cite{pysheds}, Open3D 0.19.0~\cite{open3d} and terrio 0.16.1~\cite{terrio} (Section~\ref{sec:terrio}).
+Each tool is used as its documentation recommends and with its best available settings:
+all CPU cores where the tool supports it (Numba \texttt{parallel=True}, OpenCV's default threads, \texttt{cKDTree} with \texttt{workers=-1}),
+32-bit data where the tool accepts it, and data already in GPU memory for GPU tools.
+For NumPy and CuPy we wrote the operations as array expressions; for Numba, as parallel loops equivalent to the Nova kernels.
+
+\paragraph{Timing.} Each tool runs alone, in its own process, so that idle threads of one library cannot slow another.
+A time is one call from Python until the result is ready (for GPU tools, after the device has finished),
+with the inputs already in memory and compilation excluded. After a first, untimed call, the call is repeated at least three times
+and until 1.5\,s have passed (at most 15 times); the median is kept. The whole benchmark is run twice, with the order of the tools reversed in the second round,
+and the tables report the mean of the two medians. Nova's tuner runs before timing, on the same arrays.
+
+\paragraph{Correctness.} Before a tool is timed, its result is compared with a 64-bit NumPy reference.
+For continuous outputs the difference must be within a relative tolerance (for example $10^{-5}$ for focal statistics and resampling),
+excluding a two-cell border where conventions differ (GDAL leaves the border empty; Nova repeats the edge value).
+For classified outputs (D8 directions, suitability classes), 32-bit rounding can decide a near-tie either way, so at most $10^{-4}$ of the cells may differ.
+A tool that fails the check is not timed, and this is reported. Nova's CPU and GPU versions are, in addition, checked by a test suite
+of more than 32\,000 checks: against a simple interpreter on random programs, and against 64-bit references on all examples.
+
+\paragraph{Data.} The rasters are synthetic: a DEM of $4096^2$ or $8192^2$ cells (30\,m for the \texttt{gdaldem} products, 10\,m for the other analyses) made of overlapping waves of many sizes, with a flat field,
+and five 16-bit bands with smooth patterns and noise, in the style of Sentinel-2 surface reflectance ($\times10^4$).
+The point clouds are random boxes ($200\times200\times20$\,m) and hilly surfaces in the style of airborne LiDAR
+($1\times1$\,km, 2\,m of vertical noise). Synthetic data make the runs reproducible and the sizes adjustable;
+Section~\ref{sec:real} repeats the raster tests on a real DEM, and Section~\ref{sec:limits} discusses what synthetic data may hide.
+
+\paragraph{Reproduction.} Every result in this article comes from the scripts \texttt{bench/geo.py}, \texttt{bench/terrain.py}
+and \texttt{bench/analysis.py} in the repository; the raw outputs are in \texttt{paper/results}, and \texttt{paper/figures.py}
+makes every chart and table from them.

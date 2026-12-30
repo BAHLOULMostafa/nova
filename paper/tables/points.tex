@@ -1,0 +1,13 @@
+\begin{tabular}{l r r l r l r r}
+\toprule
+Task & \multicolumn{2}{c}{Nova (ms)} & \multicolumn{2}{c}{Fastest other, CPU (ms)} & \multicolumn{2}{c}{Fastest other, GPU (ms)} & GDAL (ms) \\
+ & CPU & GPU & & & & & \\
+\midrule
+Move and crop, 10M & 15.2 & 5.05 & Numba & 18.8 & Open3D, GPU & 10.9 & -- \\
+Height above ground, 10M & 77.0 & 18.1 & Numba & 126 & CuPy & 88.4 & -- \\
+C2C 50k vs 50k box & 7.81 & 5.36 & Open3D, CPU (KD-tree) & 19.1 & Open3D, GPU (index included) & 24.7 & -- \\
+C2C 200k vs 200k box & 35.8 & 21.3 & SciPy cKDTree (all cores) & 93.4 & Open3D, GPU (index included) & 343 & -- \\
+C2C 1M vs 1M box & 217 & 115 & SciPy cKDTree (all cores) & 740 & Open3D, GPU (index included) & 8622 & -- \\
+C2C 1M vs 1M flat & 173 & 108 & SciPy cKDTree (all cores) & 641 & Open3D, GPU (index included) & 8620 & -- \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,13 @@
+\begin{tabular}{l r r l r l r r}
+\toprule
+Task & \multicolumn{2}{c}{Nova (ms)} & \multicolumn{2}{c}{Fastest other, CPU (ms)} & \multicolumn{2}{c}{Fastest other, GPU (ms)} & GDAL (ms) \\
+ & CPU & GPU & & & & & \\
+\midrule
+Aspect & 35.8 & 3.67 & terrio dem aspect & 113 & CuPy & 102 & 1824 \\
+TRI (Riley) & 24.4 & 3.15 & terrio dem TRI & 52.1 & CuPy & 106 & 585 \\
+TPI & 23.6 & 3.12 & terrio dem TPI & 49.5 & CuPy & 42.6 & 411 \\
+Roughness & 24.2 & 3.12 & terrio dem roughness & 49.1 & CuPy & 97.1 & 568 \\
+All four together & 76.0 & 8.01 & terrio dem, 4 runs & 264 & CuPy & 348 & 3362 \\
+NDVI (16-bit bands) & 23.7 & 3.12 & Numba & 23.8 & CuPy & 30.3 & 1203 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,39 @@
+plugged in: yes
+
+zonal, 8192 x 8192 cells
+  Nova, GPU                                                    12.41 ms    1.00x the best   (rounds 12.44, 12.38)
+  Numba, 8 threads with their own tables                       29.24 ms    2.36x the best   (rounds 27.67, 30.81)
+  Nova, CPU                                                    44.70 ms    3.60x the best   (rounds 38.44, 50.97)
+  CuPy                                                        165.12 ms   13.30x the best   (rounds 164.64, 165.60)
+  xarray-spatial zonal.stats (CuPy)                           206.27 ms   16.62x the best   (rounds 206.18, 206.35)
+  NumPy                                                      1008.66 ms   81.27x the best   (rounds 991.86, 1025.45)
+  xarray-spatial zonal.stats (NumPy)                         7704.44 ms  620.75x the best   (rounds 7553.48, 7855.41)
+  SciPy ndimage sum_labels, minimum, maximum                11964.43 ms  963.98x the best   (rounds 11537.17, 12391.68)
+
+ndvi_zonal, 8192 x 8192 cells
+  Nova, GPU                                                    12.90 ms    1.00x the best   (rounds 12.95, 12.85)
+  Numba, 8 threads with their own tables                       36.18 ms    2.80x the best   (rounds 35.14, 37.22)
+  Nova, CPU                                                    60.85 ms    4.72x the best   (rounds 56.18, 65.51)
+  CuPy                                                        189.13 ms   14.66x the best   (rounds 188.84, 189.43)
+  NumPy                                                      1279.89 ms   99.22x the best   (rounds 1250.49, 1309.29)
+  xarray-spatial zonal.stats (NumPy)                         7740.35 ms  600.03x the best   (rounds 7559.52, 7921.17)
+  SciPy ndimage sum_labels, minimum, maximum                35058.92 ms  2717.78x the best   (rounds 34370.53, 35747.31)
+  xarray-spatial zonal.stats (CuPy)                        not timed: MemoryError: std::bad_alloc
+
+histogram, 8192 x 8192 cells
+  Nova, GPU                                                     2.36 ms    1.00x the best   (rounds 2.37, 2.36)
+  CuPy                                                         30.90 ms   13.07x the best   (rounds 30.86, 30.94)
+  Numba, 8 threads with their own tables                       42.09 ms   17.80x the best   (rounds 42.99, 41.19)
+  Nova, CPU                                                    55.26 ms   23.37x the best   (rounds 46.51, 64.00)
+  GDAL GetHistogram (in-memory raster)                        298.24 ms  126.13x the best   (rounds 293.70, 302.77)
+  SciPy ndimage.histogram                                     354.51 ms  149.93x the best   (rounds 352.38, 356.64)
+  NumPy                                                       375.73 ms  158.91x the best   (rounds 368.90, 382.57)
+
+CuPy 14.3.0 (bincount, cupyx.scatter_min and scatter_max)
+GDAL 3.8.4
+Nova (CPU, C with OpenMP)
+Nova (GPU)
+NumPy 2.4.6 (bincount and ufunc.at)
+Numba 0.68.1
+SciPy 1.18.1 (ndimage)
+xarray-spatial 0.10.20

@@ -1,0 +1,71 @@
+// LiDAR point clouds to rasters, in one pass over the points: statistics per cell, surface models and canopy height.
+// p: the points [N, 3] (x, y, z), cls: their ASPRS class (2 = ground). Use coordinates near 0 (subtract a corner first), so that f32 keeps centimetres.
+// The grid: x0 = its west edge, y0 = its north edge, cell = the cell size. A point falls in row floor((y0 - y) / cell) and column floor((x - x0) / cell).
+// Points outside the grid are skipped: Nova skips every write outside an array. Empty cells get the value nodata.
+
+// Smallest, largest and mean height, and the number of points in each cell (like PDAL's writers.gdal with binning).
+kernel bin4(p: Gpu[f32, N, 3], x0: f32, y0: f32, cell: f32, lo: mut Gpu[f32, H, W], hi: mut Gpu[f32, H, W], n: mut Gpu[i32, H, W], total: mut Gpu[f64, H, W]) {
+    let r = i32(floor((y0 - p[i, 1]) / cell))
+    let c = i32(floor((p[i, 0] - x0) / cell))
+    lo[r, c] min= p[i, 2]
+    hi[r, c] max= p[i, 2]
+    n[r, c] += 1
+    total[r, c] += f64(p[i, 2])
+}
+kernel finish4(lo: Gpu[f32, H, W], hi: Gpu[f32, H, W], n: Gpu[i32, H, W], total: Gpu[f64, H, W], nodata: f32,
+               zmin: mut Gpu[f32, H, W], zmax: mut Gpu[f32, H, W], zmean: mut Gpu[f32, H, W], count: mut Gpu[f32, H, W]) {
+    let some = n[y, x] > 0
+    zmin[y, x] = if some { lo[y, x] } else { nodata }
+    zmax[y, x] = if some { hi[y, x] } else { nodata }
+    zmean[y, x] = if some { f32(total[y, x] / f64(n[y, x])) } else { nodata }
+    count[y, x] = f32(n[y, x])
+}
+pipeline stats(p: Gpu[f32, N, 3], x0: f32, y0: f32, cell: f32, nodata: f32,
+               zmin: mut Gpu[f32, H, W], zmax: mut Gpu[f32, H, W], zmean: mut Gpu[f32, H, W], count: mut Gpu[f32, H, W]) {
+    let lo: Gpu[f32, H, W]
+    let hi: Gpu[f32, H, W]
+    let n: Gpu[i32, H, W]
+    let total: Gpu[f64, H, W]
+    bin4(p, x0, y0, cell, lo, hi, n, total)
+    finish4(lo, hi, n, total, nodata, zmin, zmax, zmean, count)
+}
+
+// Surface model (DSM: the highest point), ground model (DTM: the lowest ground point), canopy height (CHM = DSM - DTM) and points per square unit.
+kernel surface(p: Gpu[f32, N, 3], cls: Gpu[u8, N], x0: f32, y0: f32, cell: f32, top: mut Gpu[f32, H, W], ground: mut Gpu[f32, H, W], n: mut Gpu[i32, H, W]) {
+    let r = i32(floor((y0 - p[i, 1]) / cell))
+    let c = i32(floor((p[i, 0] - x0) / cell))
+    top[r, c] max= p[i, 2]
+    ground[if i32(cls[i]) == 2 { r } else { -1 }, c] min= p[i, 2]       // other classes go to row -1, outside the grid, so they are skipped
+    n[r, c] += 1
+}
+kernel models(top: Gpu[f32, H, W], ground: Gpu[f32, H, W], n: Gpu[i32, H, W], cell: f32, nodata: f32,
+              dsm: mut Gpu[f32, H, W], dtm: mut Gpu[f32, H, W], chm: mut Gpu[f32, H, W], density: mut Gpu[f32, H, W]) {
+    let some = n[y, x] > 0
+    let bare = ground[y, x] < 1.0e30                                     // a ground point fell in this cell (min= starts at infinity)
+    dsm[y, x] = if some { top[y, x] } else { nodata }
+    dtm[y, x] = if bare { ground[y, x] } else { nodata }
+    chm[y, x] = if some && bare { top[y, x] - ground[y, x] } else { nodata }
+    density[y, x] = f32(n[y, x]) / (cell * cell)
+}
+pipeline surfaces(p: Gpu[f32, N, 3], cls: Gpu[u8, N], x0: f32, y0: f32, cell: f32, nodata: f32,
+                  dsm: mut Gpu[f32, H, W], dtm: mut Gpu[f32, H, W], chm: mut Gpu[f32, H, W], density: mut Gpu[f32, H, W]) {
+    let top: Gpu[f32, H, W]
+    let ground: Gpu[f32, H, W]
+    let n: Gpu[i32, H, W]
+    surface(p, cls, x0, y0, cell, top, ground, n)
+    models(top, ground, n, cell, nodata, dsm, dtm, chm, density)
+}
+
+// Reading LAS/LAZ files: a file stores each point as a record of R bytes that starts with three 32-bit whole numbers X, Y, Z
+// (little-endian, with sign), and x = X * scale + offset. This makes the points [N, 3] in f32 near 0 (x - x0, y - y0, z) straight from
+// the records, in one pass, as the kernels above want them. examples/laz.py uses it. Every step is exact in f64.
+kernel local_points(rec: Gpu[u8, N, R], sx: f64, sy: f64, sz: f64, ox: f64, oy: f64, oz: f64, x0: f64, y0: f64, p: mut Gpu[f32, N, 3]) {
+    let b = 4 * k
+    // .edge: Nova cannot know that R >= 12; every LAS point format has at least 20 bytes, so the edge is never reached
+    let u = f64(rec.edge[i, b]) + 256.0 * f64(rec.edge[i, b + 1]) + 65536.0 * f64(rec.edge[i, b + 2]) + 16777216.0 * f64(rec.edge[i, b + 3])
+    let v = if u >= 2147483648.0 { u - 4294967296.0 } else { u }
+    p[i, k] = if k == 0 { f32((v * sx + ox) - x0) } else { if k == 1 { f32((v * sy + oy) - y0) } else { f32(v * sz + oz) } }
+}
+pipeline to_local(rec: Gpu[u8, N, R], sx: f64, sy: f64, sz: f64, ox: f64, oy: f64, oz: f64, x0: f64, y0: f64, p: mut Gpu[f32, N, 3]) {
+    local_points(rec, sx, sy, sz, ox, oy, oz, x0, y0, p)
+}

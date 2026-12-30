@@ -1,0 +1,8 @@
+command: for w in nova terrio8 terrio1 compare; do .venv-compare/small/bin/python bench/lidar_job.py $w; done
+nova     from the file to 4 rasters: 3.40 s (rounds 3.40, 3.41)
+terrio8  from the file to 4 rasters: 10.41 s (rounds 10.60, 10.41)
+terrio1  from the file to 4 rasters: 23.99 s (rounds 25.83, 23.99)
+min   largest difference: Nova - terrio strips 0, terrio strips - terrio one core 0
+max   largest difference: Nova - terrio strips 0, terrio strips - terrio one core 0
+mean  largest difference: Nova - terrio strips 6.1e-05, terrio strips - terrio one core 0
+count largest difference: Nova - terrio strips 0, terrio strips - terrio one core 0

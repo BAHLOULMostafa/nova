@@ -1,0 +1,62 @@
+{\footnotesize
+\begin{longtable}{l r r}
+\caption*{\textbf{Terrain products, $8192\times8192$ cells}}\\
+\toprule Tool & ms & vs.\ fastest\\ \midrule\endhead
+\multicolumn{3}{l}{\textbf{Aspect}} \\
+\midrule
+Nova, GPU & 3.67 & 1.0$\times$ \\
+Nova, CPU & 35.8 & 9.7$\times$ \\
+CuPy, array expressions & 102 & 27.9$\times$ \\
+terrio dem aspect & 113 & 30.7$\times$ \\
+gdaldem aspect & 1824 & 497.1$\times$ \\
+NumPy & 1906 & 519.4$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{TRI (Riley)}} \\
+\midrule
+Nova, GPU & 3.15 & 1.0$\times$ \\
+Nova, CPU & 24.4 & 7.7$\times$ \\
+terrio dem TRI & 52.1 & 16.5$\times$ \\
+CuPy, array expressions & 106 & 33.8$\times$ \\
+gdaldem TRI & 585 & 185.7$\times$ \\
+NumPy & 1044 & 331.3$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{TPI}} \\
+\midrule
+Nova, GPU & 3.12 & 1.0$\times$ \\
+Nova, CPU & 23.6 & 7.6$\times$ \\
+CuPy, array expressions & 42.6 & 13.7$\times$ \\
+terrio dem TPI & 49.5 & 15.9$\times$ \\
+NumPy & 303 & 97.0$\times$ \\
+gdaldem TPI & 411 & 131.7$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{Roughness}} \\
+\midrule
+Nova, GPU & 3.12 & 1.0$\times$ \\
+Nova, CPU & 24.2 & 7.7$\times$ \\
+terrio dem roughness & 49.1 & 15.7$\times$ \\
+CuPy, array expressions & 97.1 & 31.1$\times$ \\
+gdaldem roughness & 568 & 181.9$\times$ \\
+NumPy & 651 & 208.7$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{All four together}} \\
+\midrule
+Nova, GPU & 8.01 & 1.0$\times$ \\
+Nova, CPU & 76.0 & 9.5$\times$ \\
+terrio dem, 4 runs & 264 & 33.0$\times$ \\
+Numba, all four in one loop & 307 & 38.3$\times$ \\
+CuPy, array expressions & 348 & 43.5$\times$ \\
+gdaldem, 4 runs & 3362 & 419.8$\times$ \\
+NumPy & 3905 & 487.5$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{NDVI (16-bit bands)}} \\
+\midrule
+Nova, GPU & 3.12 & 1.0$\times$ \\
+Nova, CPU & 23.7 & 7.6$\times$ \\
+Numba & 23.8 & 7.6$\times$ \\
+CuPy, array expressions & 30.3 & 9.7$\times$ \\
+terrio calc (arrays in memory) & 39.4 & 12.6$\times$ \\
+NumPy & 344 & 110.2$\times$ \\
+gdal\_calc.py (reads 2 GeoTIFF files) & 1203 & 385.5$\times$ \\
+\addlinespace
+\bottomrule
+\end{longtable}}

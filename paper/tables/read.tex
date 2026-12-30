@@ -1,0 +1,10 @@
+\begin{tabular}{l r r}
+\toprule
+Reader & Autzen, 10.65\,M points & IGN, 52.96\,M points \\
+\midrule
+Nova \texttt{laz.read} (parallel, selective, Nova kernel) & \textbf{657} & \textbf{3358} \\
+\texttt{laspy.read} with lazrs, then NumPy & 1317 & 6010 \\
+terrio \texttt{read\_points} in 8 threads, one strip each (COPC only) & -- & 8510 \\
+terrio \texttt{read\_points} (one core), then NumPy & 5279 & 25742 \\
+\bottomrule
+\end{tabular}

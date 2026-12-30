@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use Nova, please cite it as below."
+title: "Nova: a safe, auto-tuned array language for fast raster and point-cloud processing on commodity CPUs and GPUs"
+authors:
+  - family-names: BAHLOUL
+    given-names: Mostafa
+    affiliation: "Independent researcher, Mnasra, Kénitra, Morocco"
+version: 1.0.0
+date-released: 2026-12-30
+license: Apache-2.0
+repository-code: "https://github.com/BAHLOULMostafa/nova"
+keywords: [array language, compiler, GPU, CUDA, OpenMP, geospatial, raster, point cloud, GDAL]

@@ -1,0 +1,36 @@
+plugged in: yes
+
+spectral, 4096 x 4096 cells
+  Nova, CPU                                                          22.07 ms    1.00x the best   (rounds 22.03, 22.10)
+  terrio calc (4 bands, one call)                                    47.42 ms    2.15x the best   (rounds 47.40, 47.44)
+
+downsample, 4096 x 4096 cells
+  Nova, CPU                                                           2.80 ms    1.00x the best   (rounds 2.81, 2.79)
+  terrio translate (average)                                         22.44 ms    8.03x the best   (rounds 22.59, 22.29)
+
+upsample, 4096 x 4096 cells
+  Nova, CPU                                                          22.90 ms    1.00x the best   (rounds 23.57, 22.22)
+  terrio translate (bilinear)                                       207.85 ms    9.08x the best   (rounds 208.15, 207.56)
+
+suitability, 4096 x 4096 cells
+  Nova, CPU                                                          11.65 ms    1.00x the best   (rounds 11.64, 11.67)
+  terrio dem slope, then calc                                        88.94 ms    7.63x the best   (rounds 89.16, 88.73)
+
+spectral, 8192 x 8192 cells
+  Nova, CPU                                                          87.16 ms    1.00x the best   (rounds 87.53, 86.79)
+  terrio calc (4 bands, one call)                                   171.34 ms    1.97x the best   (rounds 171.05, 171.63)
+
+downsample, 8192 x 8192 cells
+  Nova, CPU                                                          11.37 ms    1.00x the best   (rounds 11.44, 11.31)
+  terrio translate (average)                                         89.56 ms    7.87x the best   (rounds 89.82, 89.30)
+
+upsample, 8192 x 8192 cells
+  Nova, CPU                                                          93.37 ms    1.00x the best   (rounds 95.52, 91.22)
+  terrio translate (bilinear)                                      1103.97 ms   11.82x the best   (rounds 1108.66, 1099.28)
+
+suitability, 8192 x 8192 cells
+  Nova, CPU                                                          48.93 ms    1.00x the best   (rounds 49.60, 48.25)
+  terrio dem slope, then calc                                       343.00 ms    7.01x the best   (rounds 346.75, 339.24)
+
+Nova (CPU, C with OpenMP)
+terrio 0.16.1 (Rust, all cores)

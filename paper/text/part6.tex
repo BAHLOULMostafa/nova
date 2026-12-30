@@ -1,0 +1,29 @@
+\section{Limitations and threats to validity}
+\label{sec:limits}
+
+\paragraph{One machine.} All numbers come from one laptop with a 4-core CPU and a 4\,GB Turing GPU.
+On a CPU with more cores, tools that already use all cores (Nova, Numba, OpenCV) would gain more than single-threaded ones;
+on a larger GPU, memory-bound kernels would gain from higher bandwidth. The ranking between Nova and the other parallel tools may change.
+
+\paragraph{What is timed.} Times exclude reading and writing files and, for GPU tools, copying the data to the GPU (both are measured for the IGN tile in Section~\ref{sec:realdata}),
+except where stated (the nearest-neighbour search includes its copies and its grid construction, like the trees of the other tools).
+For a single operation on data that starts and ends on disk, file input and output can dominate:
+in an earlier measurement with GeoTIFF files, the advantage of Nova over \texttt{gdaldem} for slope and hillshade fell from $18\times$
+for the calculation alone to $3.4\times$ for the whole job. GDAL's times also include building its in-memory datasets.
+
+\paragraph{Synthetic data.} Synthetic rasters and clouds have no missing data except where added on purpose,
+and their value distributions are smoother than real ones. The speed of the stencil kernels does not depend on the values,
+but the nearest-neighbour search does: strongly clustered clouds with large empty areas produce more unsure points
+and therefore more work. Real data are reported in Sections~\ref{sec:real} (a Copernicus DEM tile) and~\ref{sec:realdata} (two LiDAR clouds and a Sentinel-2 grid with land cover);
+the adding steps were measured on real data only, because their speed depends strongly on how often neighbouring values go to the same place.
+
+\paragraph{Fairness.} We wrote the NumPy, CuPy and Numba versions ourselves, following each library's usual style;
+an expert could make some of them faster, for example with fused CuPy kernels or with hand-tuned Numba loops.
+Conversely, the libraries offer more than these single operations, with documentation, file formats and years of use.
+
+\paragraph{Busy machine.} During the zonal runs, other programs were open on the laptop; Nova's two CPU rounds for statistics by zone differed by 28\,\%
+(38 and 51\,ms), more than in the other runs. The GPU times varied by less than 1\,\%.
+
+\paragraph{What Nova cannot do.} Nova can add to places computed from the data, but has no data-dependent loops, so global operations such as flow accumulation,
+watershed delineation, viewsheds, connected components, one point per voxel and building a $k$-d tree
+cannot be written in it today. Statistics over polygon zones need the polygons rasterised first, which Nova does not do. Nova is a prototype, tested on one CPU family and one GPU, and its code has not yet been reviewed by others.

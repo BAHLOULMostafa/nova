@@ -1,0 +1,123 @@
+{\footnotesize
+\begin{longtable}{l r r}
+\caption*{\textbf{Real DEM (Copernicus GLO-30, Alps), $2492\times2492$ cells of 30\,m}}\\
+\toprule Tool & ms & vs.\ fastest\\ \midrule\endhead
+\multicolumn{3}{l}{\textbf{Aspect}} \\
+\midrule
+Nova, GPU & 0.35 & 1.0$\times$ \\
+Nova, CPU & 3.01 & 8.6$\times$ \\
+CuPy, array expressions & 9.65 & 27.6$\times$ \\
+terrio dem aspect & 9.65 & 27.6$\times$ \\
+gdaldem aspect & 165 & 471.9$\times$ \\
+NumPy & 179 & 510.8$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{TRI}} \\
+\midrule
+Nova, GPU & 0.31 & 1.0$\times$ \\
+Nova, CPU & 2.07 & 6.7$\times$ \\
+terrio dem TRI & 4.04 & 13.0$\times$ \\
+CuPy, array expressions & 9.93 & 32.0$\times$ \\
+gdaldem TRI & 47.9 & 154.5$\times$ \\
+NumPy & 82.6 & 266.5$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{TPI}} \\
+\midrule
+Nova, GPU & 0.30 & 1.0$\times$ \\
+Nova, CPU & 2.00 & 6.7$\times$ \\
+terrio dem TPI & 3.74 & 12.5$\times$ \\
+CuPy, array expressions & 3.99 & 13.3$\times$ \\
+NumPy & 28.6 & 95.5$\times$ \\
+gdaldem TPI & 32.0 & 106.8$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{Roughness}} \\
+\midrule
+Nova, GPU & 0.30 & 1.0$\times$ \\
+Nova, CPU & 1.98 & 6.6$\times$ \\
+terrio dem roughness & 3.80 & 12.7$\times$ \\
+CuPy, array expressions & 9.05 & 30.2$\times$ \\
+gdaldem roughness & 46.6 & 155.2$\times$ \\
+NumPy & 63.6 & 211.9$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{All four together}} \\
+\midrule
+Nova, GPU & 0.76 & 1.0$\times$ \\
+Nova, CPU & 6.78 & 8.9$\times$ \\
+terrio dem, 4 runs & 21.2 & 27.9$\times$ \\
+Numba, all four in one loop & 27.4 & 36.0$\times$ \\
+CuPy, array expressions & 32.5 & 42.7$\times$ \\
+gdaldem, 4 runs & 291 & 382.3$\times$ \\
+NumPy & 347 & 456.0$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{Focal statistics 5 x 5}} \\
+\midrule
+Nova, GPU & 0.63 & 1.0$\times$ \\
+Nova, CPU & 5.32 & 8.4$\times$ \\
+CuPy, cupyx.scipy.ndimage filters & 6.93 & 11.0$\times$ \\
+OpenCV (blur, erode and dilate) & 23.1 & 36.6$\times$ \\
+CuPy, array expressions & 33.0 & 52.3$\times$ \\
+xarray-spatial, GPU & 35.7 & 56.7$\times$ \\
+Numba & 52.3 & 83.0$\times$ \\
+SciPy ndimage (uniform, minimum and maximum filters) & 138 & 219.8$\times$ \\
+NumPy & 257 & 407.3$\times$ \\
+xarray-spatial, CPU & 1592 & 2527.5$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{Downsampling 2 x 2}} \\
+\midrule
+Nova, GPU & 0.18 & 1.0$\times$ \\
+Numba & 0.91 & 5.1$\times$ \\
+xarray-spatial, GPU & 0.93 & 5.2$\times$ \\
+Nova, CPU & 1.01 & 5.6$\times$ \\
+OpenCV resize (INTER\_AREA) & 1.11 & 6.2$\times$ \\
+CuPy, array expressions & 1.18 & 6.6$\times$ \\
+gdal.Translate (average) & 5.36 & 29.8$\times$ \\
+NumPy & 5.78 & 32.1$\times$ \\
+terrio translate (average) & 8.10 & 45.0$\times$ \\
+xarray-spatial, CPU & 22.6 & 125.4$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{Upsampling 2x}} \\
+\midrule
+Nova, GPU & 0.82 & 1.0$\times$ \\
+Nova, CPU & 8.15 & 9.9$\times$ \\
+OpenCV resize (INTER\_LINEAR) & 13.4 & 16.3$\times$ \\
+xarray-spatial, GPU & 22.2 & 27.1$\times$ \\
+Numba & 36.6 & 44.6$\times$ \\
+CuPy, array expressions & 63.5 & 77.5$\times$ \\
+terrio translate (bilinear) & 68.7 & 83.8$\times$ \\
+gdal.Translate (bilinear) & 93.4 & 113.9$\times$ \\
+SciPy ndimage.zoom (order 1) & 433 & 528.1$\times$ \\
+NumPy & 488 & 594.8$\times$ \\
+xarray-spatial, CPU & 804 & 980.1$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{D8 flow direction}} \\
+\midrule
+Nova, GPU & 0.24 & 1.0$\times$ \\
+Nova, CPU & 1.58 & 6.6$\times$ \\
+Numba & 6.99 & 29.1$\times$ \\
+CuPy, array expressions & 13.9 & 58.0$\times$ \\
+xarray-spatial, GPU & 24.1 & 100.2$\times$ \\
+pysheds flowdir (64-bit) & 63.4 & 264.1$\times$ \\
+xarray-spatial, CPU & 141 & 586.3$\times$ \\
+NumPy & 155 & 646.8$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{Curvature}} \\
+\midrule
+Nova, GPU & 0.62 & 1.0$\times$ \\
+xarray-spatial, GPU (total only) & 4.38 & 7.1$\times$ \\
+Nova, CPU & 5.27 & 8.5$\times$ \\
+Numba & 6.85 & 11.0$\times$ \\
+xarray-spatial, CPU (total only) & 10.9 & 17.6$\times$ \\
+CuPy, array expressions & 19.5 & 31.5$\times$ \\
+NumPy & 137 & 220.2$\times$ \\
+\addlinespace
+\multicolumn{3}{l}{\textbf{Suitability}} \\
+\midrule
+Nova, GPU & 0.54 & 1.0$\times$ \\
+Nova, CPU & 4.23 & 7.8$\times$ \\
+Numba & 19.4 & 35.9$\times$ \\
+CuPy, array expressions & 21.6 & 39.9$\times$ \\
+terrio dem slope, then calc & 30.9 & 57.3$\times$ \\
+NumPy & 224 & 414.9$\times$ \\
+gdaldem slope, then gdal\_calc.py & 1268 & 2348.7$\times$ \\
+\addlinespace
+\bottomrule
+\end{longtable}}

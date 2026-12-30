@@ -1,0 +1,53 @@
+# Changes
+
+## 1.0.0 (2026-12-30)
+The first complete version. Everything below is checked by the tests (`tests/`), on a CPU and on a real NVIDIA GPU.
+
+**Language**
+- Kernels (one formula per output element) and pipelines (steps, temporaries, `upload` and `download`).
+- Types: `f32`, `f64`, `i32`, `u8`, and new: `i16`, `u16`, `f16`, `bf16`. 16-bit numbers are stored in 16 bits and calculated in 32 bits; conversions round like NumPy and PyTorch.
+- Sums, maximums and minimums over a range, `.edge` for safe reads at the border, `if`/`else`, `let`.
+- Functions: `min`, `max`, `abs`, `sqrt`, `exp`, `log`, `sin`, `cos`, `floor`, `pow`, and new: `atan2`.
+- Safety: out-of-range reads and data races are refused before the program runs; sizes are checked at every call.
+- New: `out[r, c] += v`, `max= v` and `min= v` add to a place calculated from the data (scatter): rasters from point clouds, statistics by zone, histograms.
+  Places outside the array are skipped; `max=`/`min=` never choose NaN, and -0 counts as smaller than +0.
+  CPU: a copy of the outputs per thread, added in thread order (the same result every time), or atomic operations; chosen by size or by the tuner.
+  GPU: atomic operations; each thread first combines neighbouring positions that go to the same place, and small outputs can be added in shared memory first. The tuner chooses.
+
+**CPU**
+- C code with OpenMP, steps merged into one loop, rows in bands that stay in the cache, a matrix engine, and a tuner that measures.
+
+**GPU (NVIDIA)**
+- CUDA code compiled with clang, without the CUDA toolkit. Tiles in shared memory, a matrix engine, optional cuBLAS, a tuner.
+- Rows (softmax, layer normalization): rows kept in registers, wide reads and writes, several short rows per warp, and softmax's largest value and sum in one pass.
+- Column sums in slices.
+- Any number of rows: kernels loop when an array needs more than 65535 blocks along y or z.
+- Pipelines work directly on PyTorch tensors, without copies; a repeated call costs about 7 µs.
+
+**Examples** (`examples/`)
+- Images, AI operations (softmax, layer normalization, linear layers, with backward passes), terrain maps with missing cells and tiles (`terrain.nova`, `terrain.py`).
+- New: `geo.nova` (aspect, TRI, TPI, roughness like gdaldem; NDVI from 16-bit bands) and `points.nova` (point clouds: move and crop, height above ground, cloud-to-cloud distance).
+- New: `lidar.nova` (min, max, mean and count per cell; surface, ground, canopy-height and density rasters in one pass over the points) and `zonal.nova` (statistics by zone, NDVI by zone from 16-bit bands, histograms).
+
+**Benchmarks** (`bench/`): against NumPy, Numba, JAX, Taichi, Triton, CuPy, PyTorch, `torch.compile`, cuBLAS, OpenBLAS, GDAL, SciPy and Open3D. The results, including where Nova loses, are in the README.
+
+**Added before the release (2026-12-30)**
+- Exact nearest-point search with a grid (`examples/nearest.py`): 2.4 to 6.4 times faster than SciPy's and Open3D's k-d trees.
+- Compiler: work that doesn't change inside a sum is done once before it; work that depends only on the row is done once per row; costly work that depends only on the column goes into small tables.
+- A branch-free 32-bit `atan2`, which vectorises on the CPU: aspect became 8 times faster.
+- `examples/analysis.nova` and `bench/analysis.py`: spectral indices, focal statistics, down- and upsampling, D8 flow direction, curvature, suitability, compared with GDAL, NumPy, SciPy, OpenCV, Numba, CuPy, xarray-spatial and pysheds.
+- `GEO_DEM` and `ANALYSIS_DEM`: run the benchmarks on a real elevation map (a square .npy file).
+- `paper/`: an article with all results (LaTeX, figures, tables).
+- A normal package: `pip install` of the wheel or the source package works (the GPU headers moved from `tests/` to `nova_include/`, which is installed);
+  `.github/workflows/release.yml` builds, checks and publishes a release when a version tag is pushed, and can publish it on PyPI.
+- `examples/laz.py`: fast reading of LAS and LAZ files.
+- terrio (terrio.dev, a Rust rewrite of GDAL) added to `bench/geo.py`, `bench/analysis.py` and `bench/terrain.py`; `engines=` option for `bench/geo.py`.
+- `bench/files.py`: slope and hillshade from GeoTIFF files to GeoTIFF files, with and without missing cells: Nova, GDAL and terrio.
+- License: Apache License 2.0. `CITATION.cff` and `.zenodo.json` for citing and for a Zenodo DOI.
+- `examples/nearest.py`: `max_dist=` for clouds that overlap only in part (exact; points further away get infinity).
+- Real data: `bench/lidar.py` (PDAL's Autzen cloud, 10.65 million points, and one IGN LiDAR HD tile, 52.96 million points; against terrio, NumPy, SciPy, Numba, CuPy and Open3D),
+  `bench/realraster.py` and `bench/zonal.py` (Sentinel-2, Copernicus elevation and ESA WorldCover on one 8192 x 8192 grid in the Alps; against terrio, GDAL, NumPy, SciPy, Numba, CuPy and xarray-spatial).
+  `ANALYSIS_REAL` and `GEO_DEM=*.npz` run the other raster benchmarks on that grid.
+- Tests: `tests/test_scatter.py` (random programs against NumPy's `ufunc.at`: on the CPU in 12 versions each, in CUDA emulation, and on the GPU in every version the tuner may try).
+
+**Not in this version**: AMD GPUs, arrays over 3 dimensions, tensor cores, arithmetic directly on 16-bit numbers, loops whose length depends on the data (for example flow accumulation), one point per voxel, several GPUs.

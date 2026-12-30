@@ -1,0 +1,31 @@
+// Statistics by zone, and histograms. Zones are a raster of whole numbers, such as land-cover classes (0 to Z - 1).
+
+// For every zone: the number of valid cells, their sum, smallest and largest value. Cells equal to nodata, and NaN, are left out.
+kernel zonal(zone: Gpu[u8, H, W], v: Gpu[f32, H, W], nodata: f32, n: mut Gpu[i32, Z], total: mut Gpu[f64, Z], lo: mut Gpu[f32, Z], hi: mut Gpu[f32, Z]) {
+    let z = if v[y, x] != nodata && v[y, x] == v[y, x] { i32(zone[y, x]) } else { -1 }       // -1 is outside the outputs, so these cells are skipped
+    n[z] += 1
+    total[z] += f64(v[y, x])
+    lo[z] min= v[y, x]
+    hi[z] max= v[y, x]
+}
+pipeline zonal_stats(zone: Gpu[u8, H, W], v: Gpu[f32, H, W], nodata: f32, n: mut Gpu[i32, Z], total: mut Gpu[f64, Z], lo: mut Gpu[f32, Z], hi: mut Gpu[f32, Z]) {
+    zonal(zone, v, nodata, n, total, lo, hi)
+}
+
+// The same for the vegetation index (NDVI) of Sentinel-2 bands as they are stored (16-bit whole numbers), without keeping an NDVI raster in memory.
+kernel ndvi(red: Gpu[u16, H, W], nir: Gpu[u16, H, W], v: mut Gpu[f32, H, W]) {
+    let r = f32(red[y, x])
+    let q = f32(nir[y, x])
+    v[y, x] = if r + q > 0.0 { (q - r) / (q + r) } else { -9999.0 }
+}
+pipeline ndvi_by_zone(red: Gpu[u16, H, W], nir: Gpu[u16, H, W], zone: Gpu[u8, H, W], n: mut Gpu[i32, Z], total: mut Gpu[f64, Z], lo: mut Gpu[f32, Z], hi: mut Gpu[f32, Z]) {
+    let v: Gpu[f32, H, W]
+    ndvi(red, nir, v)
+    zonal(zone, v, -9999.0, n, total, lo, hi)
+}
+
+// Histogram: how many cells fall in each of B bins of the given width, from lo. Values outside the bins, and NaN, are not counted.
+kernel bins(v: Gpu[f32, H, W], lo: f32, width: f32, count: mut Gpu[i32, B]) {
+    count[if v[y, x] == v[y, x] { i32(floor((v[y, x] - lo) / width)) } else { -1 }] += 1       // NaN would become bin 0, so skip it
+}
+pipeline histogram(v: Gpu[f32, H, W], lo: f32, width: f32, count: mut Gpu[i32, B]) { bins(v, lo, width, count) }

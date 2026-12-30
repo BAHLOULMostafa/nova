@@ -1,0 +1,93 @@
+# Makes a release when a version tag is pushed:  git tag v1.0.0 && git push origin v1.0.0
+# 1. builds the package (a wheel, for pip, and the source package) and checks that the tag matches the version in pyproject.toml;
+# 2. installs the wheel in a fresh environment and checks it on the CPU (GitHub's machines have no NVIDIA GPU);
+# 3. makes the GitHub release, with the notes of this version from CHANGELOG.md and the two files to download;
+# 4. only when the repository variable PUBLISH_TO_PYPI is "true": publishes the package on PyPI (see docs/1-getting-started.md and the README).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The tag must match the version
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME but pyproject.toml says $version"; exit 1; }
+      - name: Build
+        run: pip install build && python -m build
+      - name: Install the wheel in a fresh environment and check it
+        run: |
+          python -m venv /tmp/check && /tmp/check/bin/pip install dist/*.whl
+          cd /tmp && /tmp/check/bin/nova --version
+          for f in $GITHUB_WORKSPACE/examples/*.nova; do /tmp/check/bin/nova check "$f" || [ "$(basename $f)" = unsafe.nova ]; done
+          /tmp/check/bin/python - <<'EOF'
+          import numpy as np, nova, os
+          p = nova.Program("""kernel k(a: Gpu[f32, N], out: mut Gpu[f32, N]) { out[i] = a[i] * 2.0 + 1.0 }
+          pipeline run(a: Gpu[f32, N], out: mut Gpu[f32, N]) { k(a, out) }""")["run"]
+          a = np.arange(1000, dtype="f4"); out = np.empty_like(a); p(a, out)
+          assert np.array_equal(out, a * 2 + 1), "wrong result"; print("CPU result correct, Nova from", os.path.dirname(nova.__file__))
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Make the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          awk -v v="$v" '$0 ~ "^## "v" " {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          w="nova_arrays-$v-py3-none-any.whl"
+          cat >> notes.md <<EOF
+
+          ## Install
+          Needs Linux, Python 3.10 or newer and GCC; for an NVIDIA GPU also its driver and clang (no CUDA toolkit).
+
+          1. Download \`$w\` below (under "Assets").
+          2. Install it, best in a virtual environment (\`python3 -m venv nova-env && source nova-env/bin/activate\`):
+
+                 pip install $w
+
+          Or in one step: \`pip install https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$w\`
+
+          Then \`nova --version\`. The examples, benchmarks, tests and article are in the source code (zip or tar.gz below);
+          the documentation starts at docs/1-getting-started.md.
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Nova $v" --notes-file notes.md
+
+  pypi:
+    needs: build
+    if: vars.PUBLISH_TO_PYPI == 'true'
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write          # PyPI's "trusted publishing": no password or token is stored anywhere
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

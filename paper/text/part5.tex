@@ -1,0 +1,95 @@
+\section{Results}
+\label{sec:results}
+
+Tables~\ref{tab:terrain}--\ref{tab:points} summarise the results: for each task, Nova's CPU and GPU times,
+the fastest other CPU tool and GPU tool, and GDAL where it offers the operation.
+Figures~\ref{fig:terrain}--\ref{fig:nearest} show every tool. Times are in milliseconds; lower is better.
+
+\subsection{Terrain products against \texttt{gdaldem}}
+
+\begin{table}[t]
+\centering\small
+\caption{Terrain products from a DEM of $8192\times8192$ cells. \texttt{gdaldem} computes on one core; ``all four'' is one Nova pipeline (one pass over the DEM)
+against four \texttt{gdaldem} runs. NDVI is computed from two 16-bit bands; \texttt{gdal\_calc.py} reads them from GeoTIFF files.}
+\label{tab:terrain}
+\resizebox{\linewidth}{!}{\input{tables/terrain}}
+\end{table}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/terrain.pdf}
+\caption{Terrain products, $8192\times8192$ cells. Nova in blue. Log scale.}
+\label{fig:terrain}
+\end{figure}
+
+Table~\ref{tab:terrain} and Figure~\ref{fig:terrain} compare Nova with \texttt{gdaldem} for aspect, the Terrain Ruggedness Index (TRI),
+the Topographic Position Index (TPI) and roughness, on an $8192\times8192$ DEM.
+On the CPU, Nova is 17 to 51 times faster than \texttt{gdaldem} (for example 35.8\,ms against 1\,824\,ms for aspect);
+computing all four products in one pipeline takes 76\,ms against 3\,362\,ms for four \texttt{gdaldem} runs ($44\times$).
+Part of this difference is parallelism: this GDAL version computes these products on one core, and Nova uses four.
+Against Numba, which also uses all cores and computes all four products in one loop, Nova's CPU code is $4.0\times$ faster (76 against 307\,ms);
+the main reason is Nova's branch-free \texttt{atan2}, which lets the aspect loop vectorise:
+before it, Nova's CPU aspect took 298\,ms, and Numba was faster for the four products together.
+On the GPU, Nova computes all four products in 8.0\,ms, $43\times$ faster than CuPy array expressions (348\,ms).
+For NDVI from 16-bit bands, Nova's CPU code and Numba are equal (23.7 and 23.8\,ms): both are limited by memory bandwidth.
+
+An earlier comparison with slope and hillshade, on a DEM of the same size with 8.6\,\% of cells missing (nodata),
+gave 160\,ms for Nova's CPU code against 2\,925\,ms for \texttt{gdaldem} (calculation only), with identical maps inside the border,
+and 1.64\,s against 5.69\,s for the whole job including reading and writing GeoTIFF files.
+
+\subsection{Everyday raster analysis}
+
+\begin{table}[t]
+\centering\small
+\caption{Raster analyses on $8192\times8192$ cells. ``--'': the operation is not offered, or (for GPU tools) did not fit in the GPU's 4\,GB at this size (see text).}
+\label{tab:analysis}
+\resizebox{\linewidth}{!}{\input{tables/analysis}}
+\end{table}
+
+\begin{figure}[p]
+\centering\includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{figures/analysis.pdf}
+\caption{Raster analyses, $8192\times8192$ cells. Nova in blue. Log scale. Tools that ran out of GPU memory at this size are missing; at $4096\times4096$ all of them ran (Table~\ref{tab:analysis4096}).}
+\label{fig:analysis}
+\end{figure}
+
+Table~\ref{tab:analysis} and Figure~\ref{fig:analysis} cover seven common analyses.
+On the GPU, Nova is the fastest tool in all seven. Where another GPU tool ran, Nova was $4.0\times$ to $63\times$ faster than the fastest of them
+(for example, focal statistics in 7.6\,ms against 73.7\,ms for CuPy's \texttt{ndimage} filters, and D8 flow directions in 2.4\,ms against 153\,ms for CuPy).
+At this size, CuPy array expressions ran out of the GPU's 4\,GB in four tasks, and xarray-spatial's GPU version in two
+(spectral indices and upsampling): their intermediate arrays do not fit. Nova computes each output in one pass without intermediates, and ran every task.
+At $4096\times4096$, where the other GPU tools ran in every task except xarray-spatial's upsampling, Nova's GPU code was $3.7\times$ to $78\times$ faster than the fastest of them
+(Table~\ref{tab:analysis4096} in the appendix).
+
+On the CPU, Nova is the fastest tool, or equal to the fastest, in all seven tasks.
+The margins are large where the work is computation:
+D8 flow direction ($4.0\times$ faster than Numba, $41\times$ faster than pysheds), suitability ($3.9\times$ Numba, $138\times$ GDAL),
+focal statistics ($3.0\times$ OpenCV, $66\times$ SciPy) and bilinear upsampling ($1.36\times$ OpenCV, $21\times$ GDAL).
+Where the work is mostly moving memory, the parallel tools converge: for the four spectral indices Nova takes 87.9\,ms and Numba 90.4\,ms,
+and for $2\times2$ averaging Nova takes 11.5\,ms and Numba 11.6\,ms. For curvature, Nova computes the three curvatures in 58\,ms,
+Numba in 76\,ms, and xarray-spatial computes the total curvature only, in 213\,ms.
+
+\subsection{Point clouds}
+
+\begin{table}[t]
+\centering\small
+\caption{Point clouds: times in ms. C2C: cloud-to-cloud distance, $|P|=|R|$. ``box'': random points in a $200\times200\times20$\,m box; ``flat'': a LiDAR-like surface.
+Nova's GPU times include copying the points to the GPU and the distances back; tree and index building is included for every tool.}
+\label{tab:points}
+\resizebox{\linewidth}{!}{\input{tables/points}}
+\end{table}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/nearest.pdf}
+\caption{Cloud-to-cloud distance, every tool. Nova in blue. Log scale.}
+\label{fig:nearest}
+\end{figure}
+
+Table~\ref{tab:points} and Figure~\ref{fig:nearest} show three point-cloud tasks.
+For a rigid transformation followed by a box crop of $10^7$ points, Nova took 15.2\,ms on the CPU (Numba 18.8\,ms, Open3D 369\,ms) and 5.05\,ms on the GPU
+(Open3D 10.9\,ms). For the height above ground of $10^7$ points, read from a DEM by bilinear interpolation, Nova took 77\,ms on the CPU against 126\,ms for Numba
+and 993\,ms for SciPy's \texttt{map\_coordinates}, and 18.1\,ms on the GPU against 88.4\,ms for CuPy.
+
+For the cloud-to-cloud distance, the grid search of Section~\ref{sec:nn} was faster than SciPy's \texttt{cKDTree} on all cores and Open3D's $k$-d tree at every size:
+on the CPU by $2.4\times$ (50\,000 points) to $3.7\times$ ($10^6$ points on a surface), and on the GPU by $3.6\times$ to $6.4\times$, copies included.
+Open3D's GPU nearest-neighbour search, with its index built each time, was slower than its CPU version at these sizes.
+Nova's own every-pair kernel, which was the starting point, remains useful only for small clouds: at 50\,000 points it took 17.9\,ms on the GPU, three times the grid search.
+All results agreed with a 64-bit brute-force reference to within 32-bit rounding.

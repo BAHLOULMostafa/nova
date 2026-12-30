@@ -1,0 +1,31 @@
+plugged in: yes
+
+slope and hillshade, whole job with GeoTIFF files, 8192 x 8192 cells, no missing cells
+  Nova, CPU (examples/terrain.py)            1.53 s    1.00x the best   (rounds 1.51 s, 1.53 s, 1.66 s)
+  terrio 0.16.1, terrio dem (2 runs)         1.85 s    1.21x the best   (rounds 1.78 s, 1.85 s, 1.88 s)
+  Nova, GPU (examples/terrain.py --gpu)      3.66 s    2.39x the best   (rounds 3.66 s, 1.62 s, 3.78 s)
+  GDAL 3.8.4, gdaldem (2 runs)               5.85 s    3.83x the best   (rounds 5.83 s, 5.90 s, 5.85 s)
+  terrio 0.16.1, terrio dem (2 runs)     same missing cells: True, slope max diff 0.0000 (percent points), hillshade cells differing 0.0000 % by at most 0
+  Nova, CPU (examples/terrain.py)        same missing cells: True, slope max diff 0.0013 (percent points), hillshade cells differing 0.0012 % by at most 1
+  Nova, GPU (examples/terrain.py --gpu)  same missing cells: True, slope max diff 0.0013 (percent points), hillshade cells differing 0.0012 % by at most 1
+
+slope and hillshade, calculation only (map in memory), 8192 x 8192 cells, no missing cells
+  Nova, CPU                                152.1 ms    1.00x the best   (rounds 151.0 ms, 152.8 ms, 152.1 ms)
+  terrio 0.16.1 (all cores)                243.8 ms    1.60x the best   (rounds 247.2 ms, 243.8 ms, 241.1 ms)
+  GDAL 3.8.4 (one core)                   3036.4 ms   19.97x the best   (rounds 3105.5 ms, 3036.4 ms, 3035.0 ms)
+
+slope and hillshade, whole job with GeoTIFF files, 8192 x 8192 cells, 8.6 % missing
+  Nova, CPU (examples/terrain.py)            1.60 s    1.00x the best   (rounds 1.80 s, 1.50 s, 1.60 s)
+  terrio 0.16.1, terrio dem (2 runs)         2.20 s    1.37x the best   (rounds 2.04 s, 2.34 s, 2.20 s)
+  Nova, GPU (examples/terrain.py --gpu)      3.69 s    2.30x the best   (rounds 3.69 s, 1.59 s, 3.78 s)
+  GDAL 3.8.4, gdaldem (2 runs)               5.63 s    3.51x the best   (rounds 5.56 s, 5.97 s, 5.63 s)
+  terrio 0.16.1, terrio dem (2 runs)     same missing cells: True, slope max diff 0.0000 (percent points), hillshade cells differing 0.0005 % by at most 1
+  Nova, CPU (examples/terrain.py)        same missing cells: True, slope max diff 0.0013 (percent points), hillshade cells differing 0.0011 % by at most 1
+  Nova, GPU (examples/terrain.py --gpu)  same missing cells: True, slope max diff 0.0013 (percent points), hillshade cells differing 0.0011 % by at most 1
+
+slope and hillshade, calculation only (map in memory), 8192 x 8192 cells, 8.6 % missing
+  Nova, CPU                                151.2 ms    1.00x the best   (rounds 150.4 ms, 151.2 ms, 152.8 ms)
+  terrio 0.16.1 (all cores)                507.1 ms    3.35x the best   (rounds 508.2 ms, 507.1 ms, 496.9 ms)
+  GDAL 3.8.4 (one core)                   2870.9 ms   18.98x the best   (rounds 2881.9 ms, 2870.9 ms, 2858.3 ms)
+
+GDAL 3.8.4 (gdaldem; GDAL_NUM_THREADS=ALL_CPUS for reading and compressing), terrio 0.16.1, Nova (examples/terrain.py, tiles of 4096)

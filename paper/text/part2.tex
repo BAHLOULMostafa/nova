@@ -1,0 +1,88 @@
+\section{Compiler}
+\label{sec:compiler}
+
+Figure~\ref{fig:compiler} shows the path from source to running code.
+The compiler is written in Python (about 2\,100 lines in total);
+it emits C for the CPU, compiled by GCC with OpenMP, and CUDA C++ for the GPU, compiled by Clang to PTX and loaded through the CUDA driver API.
+No NVIDIA toolkit is needed: the few device math functions Nova uses (\texttt{exp}, \texttt{log}, \texttt{sin}, \texttt{cos}, \texttt{atan2}, \texttt{pow})
+are its own, from Cephes-style polynomials, and are tested against 64-bit references.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=0.45cm and 0.5cm, every node/.style={font=\footnotesize},
+  box/.style={draw=ink2, rounded corners=2pt, align=center, minimum height=0.9cm, text width=2.15cm, fill=white},
+  hot/.style={box, draw=novablue, very thick}, arr/.style={-{Stealth[length=2mm]}, ink2}]
+\node[box] (src) {Nova source\\kernels, pipelines};
+\node[hot, right=of src] (chk) {Checks\\bounds, races, types};
+\node[box, right=of chk] (plan) {Plans\\which temporaries\\are stored};
+\node[box, right=of plan] (fuse) {Fusion and\\code generation};
+\node[box, above right=0.15cm and 0.5cm of fuse] (c) {C + OpenMP\\(GCC)};
+\node[box, below right=0.15cm and 0.5cm of fuse] (g) {CUDA C++\\(Clang $\to$ PTX)};
+\node[hot, right=of c] (tc) {Tuner\\bands, threads};
+\node[hot, right=of g] (tg) {Tuner\\tiles, rows, blocks};
+\draw[arr] (src) -- (chk); \draw[arr] (chk) -- (plan); \draw[arr] (plan) -- (fuse);
+\draw[arr] (fuse) |- (c); \draw[arr] (fuse) |- (g); \draw[arr] (c) -- (tc); \draw[arr] (g) -- (tg);
+\end{tikzpicture}
+\caption{From source to machine code. Every version the tuner times is generated from the same checked program and must give the same results as a simple interpreter in the tests.}
+\label{fig:compiler}
+\end{figure}
+
+\paragraph{Plans and fusion.} A pipeline's temporaries can either be stored in memory or recomputed inline where they are read.
+A \emph{plan} is the set of temporaries that are stored. Steps that are not stored are substituted into their readers,
+which turns a chain of passes over memory into one pass; equal sub-expressions are computed once (value numbering).
+Long reductions are always stored, because recomputing them for every reader would multiply the work.
+On the CPU, stored temporaries can also be computed in \emph{row bands}, so that a band of a temporary
+stays in cache while the next step reads it.
+
+\paragraph{CPU code.} Each group of steps becomes a loop nest over the output, parallel over rows with OpenMP,
+with the inner loop marked for vectorisation. Near the left and right borders, \texttt{.edge} needs clamping;
+the inner loop is split into a border part with clamped indexes and a middle part without, so the middle part vectorises.
+
+\paragraph{GPU code.} The GPU back end chooses, by timing, between several kernel shapes:
+tiles of the input kept in shared memory for neighbourhood operations, several outputs per thread,
+32-bit index arithmetic when arrays are small enough, one or more rows per thread block for reductions along rows,
+and a matrix-multiplication engine. Grids larger than the hardware limit are covered with grid-stride loops.
+GPU pipelines can run on data already on the GPU (including PyTorch tensors) without copies.
+
+\paragraph{Adding to computed places.}
+\label{sec:scatter}
+A step \texttt{out[e] += v} (or \texttt{max=}, \texttt{min=}) adds $v$ to the element whose index $e$ is computed from the data; places outside the array are skipped.
+Its outputs are always stored and the step runs alone. On the CPU there are two versions: each thread adds into its own copy of the outputs, and the copies are added
+in thread order at the end, which gives the same result on every run; or all threads add to the outputs with atomic compare-and-swap loops. The first is chosen when the
+copies are small next to the work, and the tuner times both. On the GPU, additions use the hardware's atomic operations; \texttt{max=} and \texttt{min=} of floating-point
+numbers use integer atomics on the bit patterns (signed maximum for positive values, unsigned minimum for negative ones). In geospatial data, neighbouring positions
+usually go to the same place (cells of one land-cover class, points of one raster cell), and atomic operations on one address wait for each other. The GPU versions
+therefore also include one in which each thread takes a run of 4, 8 or 16 neighbouring positions and combines the values for the same place in registers, with one
+atomic operation per run; and, for outputs of at most 24\,KB, one in which each block first adds into its own copy in shared memory. \texttt{max=} and \texttt{min=}
+ignore NaN and order $-0$ before $+0$, so every version gives exactly the same result as NumPy's \texttt{ufunc.at}; sums of floating-point numbers may differ in rounding.
+
+\paragraph{Tuning.} \texttt{tune()} generates the candidate versions (plans, bands and thread counts on the CPU;
+plans, tile shapes, block sizes and row layouts on the GPU), warms each one up, times it and keeps the fastest. On the GPU it also compares each version's result with the first one before accepting it;
+on the CPU, the equivalence of all versions is established by the test suite. Compiled versions are cached on disk by a hash of their source.
+
+\subsection{Three optimisations for geospatial kernels}
+\label{sec:opt}
+
+Profiling the geospatial examples showed that generic C compilers left three kinds of redundant work in Nova's loops.
+All three transformations are general (they are not specific to any example), and all are checked by the test suite,
+which compares every version with a simple interpreter on random programs.
+
+\paragraph{1. Work moved out of reductions.} A reduction such as \texttt{min(s in 0..C) (\ldots)} evaluates its body for every term.
+Parts of the body that do not depend on the reduction variable, for example the grid cell of the query point in the nearest-neighbour search,
+are now computed once before the loop. Whole-number divisions and inner reductions are not moved,
+so that nothing is evaluated that the original program could not evaluate.
+In the nearest-neighbour search this made the CPU kernel about $2.8\times$ faster (86\,ms to 30\,ms for $2\times10^5$ points).
+
+\paragraph{2. Row work once per row.} In a two- or three-dimensional output, values that depend only on the outer indexes
+(the row) are computed once per row, before the vectorised inner loop.
+The moved lines are guarded by the loop's bounds, so an empty loop still evaluates nothing.
+
+\paragraph{3. Column tables.} Values that depend only on the inner index (the column) and involve real work,
+such as \texttt{floor}, conversions and function calls, are the same for every row.
+They are now computed once per column into small tables before the parallel loop, and each row reads the tables.
+Only straight-line arithmetic moves: memory reads and whole-number divisions never do, so filling the tables cannot fail.
+Bilinear upsampling, whose source column, neighbour column and weight depend only on $x$, went from 68\,ms to 24\,ms
+for a $4096\times4096$ input (output $8192\times8192$), faster than OpenCV's hand-written resize (32\,ms).
+
+\paragraph{A branch-free \texttt{atan2}.} The C library's \texttt{atan2f} is a scalar call that prevents vectorisation of aspect maps.
+Nova now uses its own branch-free version, with the same Cephes polynomial as its GPU version, on both CPU and GPU.

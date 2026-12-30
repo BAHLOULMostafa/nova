@@ -1,0 +1,38 @@
+\section{Exact cloud-to-cloud distance with a uniform grid}
+\label{sec:nn}
+
+The cloud-to-cloud (C2C) distance assigns to each point $p$ of a cloud $P$ the distance to its nearest point in a reference cloud $R$.
+It is used for change detection between two LiDAR surveys and for checking registration.
+The usual tools build a $k$-d tree of $R$ and query it. A first Nova version compared every pair, which is simple and very fast on the GPU
+for small clouds, but grows as $|P|\,|R|$: on the CPU it was 27 times slower than SciPy's \texttt{cKDTree} already at $5\times10^4$ points, and on the GPU 3.1 times slower at $2\times10^5$ points.
+Nova cannot build a tree, which needs loops of data-dependent length. It can, however, search a grid that NumPy has sorted.
+
+\paragraph{Grid.} The grid covers both clouds. Its cells are either square columns (seen from above) or cubes, of side $h$,
+chosen so that a cell holds on average three points of $R$.
+NumPy computes each reference point's cell number and sorts the cell numbers with its radix sort
+(two passes of 16 bits when there are more than $2^{16}$ cells);
+Nova then fills an array of shape $[\text{cells}, C, 3]$, where $C$ is the largest cell count and empty slots hold a far-away point.
+The query points are also sorted, by a coarser block number that fits in 16 bits, so that neighbouring GPU threads read the same cells.
+
+\paragraph{Columns or cubes.} Airborne LiDAR is a thin surface over a large area: in a column of side $h$, the points
+span little height, so columns are the right cells even on hilly ground. A thick cloud (a building, a forest, a box of points)
+needs cubes. Nova decides from a sample of $R$: if the median height range of the points within one column exceeds $3h$,
+it uses cubes. Each query reads the $3\times3$ columns or $3\times3\times3$ cubes around its own cell.
+
+\paragraph{Exactness.} Let $q$ lie in cell $i$ along the $x$ axis, so $x_0 + ih \le q_x < x_0 + (i+1)h$.
+A reference point outside cells $i-1 \ldots i+1$ has $p_x < x_0 + (i-1)h$ or $p_x \ge x_0 + (i+2)h$, hence $|q_x - p_x| > h$,
+and the same holds along $y$ (and $z$ for cubes). Therefore, if the nearest point found in the neighbouring cells is at distance $d \le h$,
+no point outside them can be nearer, and $d$ is the exact answer.
+In 32-bit arithmetic, NumPy's and the kernel's cell computations can disagree for a point lying within a few $10^{-4}$ of a cell boundary
+(cell coordinates go up to 4\,000, and a 32-bit number has a relative precision of $6\times10^{-8}$).
+Nova therefore accepts an answer only if $d \le 0.995\,h$; the margin is more than ten times the largest rounding effect.
+
+\paragraph{Unsure points.} Points without a sure answer (in empty areas or at the edge of the reference cloud) are searched again
+with a grid whose cells are $\sqrt{8}\approx2.8$ times wider, up to two more levels, and any point still unsure is compared with every point of $R$
+in batches. On the GPU the batch comparison is cheap, and a second grid is used only when the batch would exceed $4\times10^9$ pairs.
+The method always finds the true nearest point (the distance itself is computed in 32-bit, like the inputs), which the tests check against a 64-bit brute-force reference on clouds that are tiny, flat, thick, clustered,
+partly outside the reference cloud, or given in projected map coordinates (UTM, where 32-bit steps are 3 to 25\,cm).
+
+\paragraph{Bounded search.} Two flight lines overlap only in part, so many points have no near neighbour and would all end in the batch comparison.
+With a limit \texttt{max\_dist}, the cells are made at least $\texttt{max\_dist}/0.995$ wide: an unsure point then has no reference point within the limit, and gets infinity.
+Before the search, points whose $3\times3$ neighbouring cells hold no reference point are set aside the same way. The answer stays exact: every distance up to the limit is found.

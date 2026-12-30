@@ -1,0 +1,49 @@
+// More terrain products from an elevation grid, calculated like gdaldem (GDAL), and NDVI from two 16-bit satellite bands.
+// Arrays are [rows from north to south, columns from west to east]. At the border the nearest cell is repeated.
+// The sums are written in the same order as in GDAL, so that the 32-bit results are the same.
+
+// Aspect: the direction the slope faces, in degrees clockwise from north (Horn's method, like gdaldem aspect). Flat cells get -9999.
+kernel aspect(z: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) {
+    let dx = (z.edge[y - 1, x + 1] + z.edge[y, x + 1] + z.edge[y, x + 1] + z.edge[y + 1, x + 1]) - (z.edge[y - 1, x - 1] + z.edge[y, x - 1] + z.edge[y, x - 1] + z.edge[y + 1, x - 1])
+    let dy = (z.edge[y + 1, x - 1] + z.edge[y + 1, x] + z.edge[y + 1, x] + z.edge[y + 1, x + 1]) - (z.edge[y - 1, x - 1] + z.edge[y - 1, x] + z.edge[y - 1, x] + z.edge[y - 1, x + 1])
+    let a = atan2(dy, 0.0 - dx) * 57.29578
+    let b = if a > 90.0 { 450.0 - a } else { 90.0 - a }
+    out[y, x] = if dx == 0.0 && dy == 0.0 { -9999.0 } else { if b == 360.0 { 0.0 } else { b } }
+}
+
+// Terrain Ruggedness Index (Riley): how much the 8 neighbours differ from the centre.
+kernel tri(z: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) {
+    let c = z[y, x]
+    out[y, x] = sqrt(sum(j in -1..2) sum(k in -1..2) (z.edge[y + j, x + k] - c) * (z.edge[y + j, x + k] - c))
+}
+
+// Topographic Position Index: the centre minus the average of its 8 neighbours. Above 0 on ridges, below 0 in valleys.
+kernel tpi(z: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) {
+    out[y, x] = z[y, x] - (z.edge[y - 1, x - 1] + z.edge[y - 1, x] + z.edge[y - 1, x + 1] + z.edge[y, x - 1] + z.edge[y, x + 1] + z.edge[y + 1, x - 1] + z.edge[y + 1, x] + z.edge[y + 1, x + 1]) / 8.0
+}
+
+// Roughness: the highest minus the lowest of the 3 x 3 cells.
+kernel roughness(z: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) {
+    out[y, x] = (max(j in -1..2) max(k in -1..2) z.edge[y + j, x + k]) - (min(j in -1..2) min(k in -1..2) z.edge[y + j, x + k])
+}
+
+// NDVI, a vegetation index, from the red and near-infrared bands (16-bit, as delivered by Sentinel-2 or Landsat). No signal gives -9999.
+kernel ndvi(red: Gpu[u16, H, W], nir: Gpu[u16, H, W], out: mut Gpu[f32, H, W]) {
+    let r = f32(red[y, x])
+    let n = f32(nir[y, x])
+    out[y, x] = if n + r == 0.0 { -9999.0 } else { (n - r) / (n + r) }
+}
+
+pipeline aspect_map(z: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) { aspect(z, out) }
+pipeline tri_map(z: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) { tri(z, out) }
+pipeline tpi_map(z: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) { tpi(z, out) }
+pipeline roughness_map(z: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) { roughness(z, out) }
+pipeline ndvi_map(red: Gpu[u16, H, W], nir: Gpu[u16, H, W], out: mut Gpu[f32, H, W]) { ndvi(red, nir, out) }
+
+// All four terrain products from one reading of the elevation grid. gdaldem needs four runs for this.
+pipeline all_maps(z: Gpu[f32, H, W], asp: mut Gpu[f32, H, W], rug: mut Gpu[f32, H, W], pos: mut Gpu[f32, H, W], rough: mut Gpu[f32, H, W]) {
+    aspect(z, asp)
+    tri(z, rug)
+    tpi(z, pos)
+    roughness(z, rough)
+}

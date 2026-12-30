@@ -1,0 +1,95 @@
+\subsection{Real LiDAR and satellite rasters}
+\label{sec:realdata}
+
+The tasks so far use per-cell and per-point formulas. Two common jobs need more: making rasters from points, where each point adds to a cell chosen by its coordinates,
+and statistics by zone, where each cell adds to the entry of its class. Both are written with Nova's adding steps (Section~\ref{sec:scatter}),
+and we measured them on real data only.
+
+\paragraph{Data.} Two airborne LiDAR clouds: PDAL's Autzen sample~\cite{autzen} (10.65 million points, Oregon State Plane in feet, classified, 9 flight lines)
+and one tile of the French national LiDAR HD programme~\cite{lidarhd} near Annecy (1\,km$^2$, 52.96 million points, 2021, Lambert-93).
+For rasters, an $8192\times8192$ grid of 10\,m cells (UTM zone 32N) in the Alps around Mont Blanc, holding the Sentinel-2 L2A bands of 15 September 2024 (0.09\,\% clouds)~\cite{sentinel2},
+Copernicus GLO-30 elevation resampled bilinearly, and ESA WorldCover 2021 land cover~\cite{worldcover} resampled to the nearest cell (\texttt{bench/realraster.py}, with GDAL).
+
+\paragraph{Tasks.} \emph{Points to raster}: the smallest, largest and mean height and the number of points of each cell (3\,ft for Autzen, 0.5\,m for the IGN tile), as PDAL's \texttt{writers.gdal}.
+\emph{Surfaces}: in one pass, the highest point (surface model), the lowest ground point (class 2; terrain model), their difference (canopy height) and the point density.
+\emph{Height above ground}: each point's height above a DEM, by bilinear interpolation (for the IGN tile, IGN's own terrain model at 0.5\,m).
+\emph{C2C}: the distance from each point of one flight line to the nearest point of an overlapping one, up to 10\,ft (Autzen) or 3\,m (IGN); points without a neighbour that close get infinity.
+The two lines overlap only in part: 49\,\% of the Autzen points have no neighbour within 10\,ft.
+\emph{Statistics by land cover}: the number of cells, sum, minimum and maximum of the elevation for each WorldCover class;
+the same for NDVI, computed from the stored 16-bit bands inside the same pass; and a 500-bin elevation histogram.
+Points use 32-bit coordinates relative to the grid's corner; cell edges are shifted by 5\,mm so that no point stored to 0.01 lies on an edge, which makes 32- and 64-bit tools agree in every cell.
+
+\begin{table}[t]
+\centering\small
+\caption{Real LiDAR: times in ms. Autzen: 10.65 million points; IGN: 52.96 million points. C2C: 1.36 against 1.49 million points (Autzen) and 5.83 against 8.26 million (IGN).
+GPU times exclude copying the points to the GPU, except for C2C. CuPy's height above ground on the IGN tile is computed in pieces of 8 million points (in one piece it ran out of memory).
+terrio's surfaces use two \texttt{grid} calls and a ground filter, with NumPy for the canopy height. Open3D's GPU search took 17.4\,s (Autzen) and 417\,s (IGN).}
+\label{tab:lidar}
+\resizebox{\linewidth}{!}{\input{tables/lidar}}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Real rasters, $8192\times8192$ cells: times in ms. terrio's zonal statistics take polygons, made from the land-cover raster with terrio's \texttt{polygonize} and \texttt{dissolve} before timing;
+for NDVI, terrio is given an NDVI raster computed with NumPy, included in its time. terrio was timed in a separate run, with Nova's CPU code and Numba again (44.4 and 34.8\,ms for statistics by land cover). xarray-spatial's GPU version ran out of memory for NDVI.}
+\label{tab:zonal}
+\resizebox{\linewidth}{!}{\input{tables/zonal}}
+\end{table}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/realdata.pdf}
+\caption{Real data: reading the IGN LAZ file into 32-bit points and classes (Table~\ref{tab:read}); points to rasters on the IGN tile, starting and ending with NumPy arrays, so with the GPU tools' copies (Table~\ref{tab:copies}; four surfaces: surface, ground, canopy height, density); and elevation statistics by land cover on the Sentinel-2 grid of the Alps, data in place. Nova in blue. Log scale. terrio's zonal time is from a separate run (Table~\ref{tab:zonal}).}
+\label{fig:realdata}
+\end{figure}
+
+\paragraph{Results.} Tables~\ref{tab:lidar} and~\ref{tab:zonal} and Figure~\ref{fig:realdata}.
+Nova's GPU code was the fastest tool in every gridding and zonal task. For points to raster it took 7.2\,ms (Autzen) and 43\,ms (IGN), against 40 and 123\,ms for CuPy
+and 286 and 1368\,ms for terrio; the four surfaces took 4.1 and 19.6\,ms, against 38 and 119\,ms for CuPy.
+Every tool's minimum, maximum and count agreed exactly with the 64-bit reference in every cell; on Autzen, Nova's means differ from terrio's by at most $6\times10^{-5}$\,ft, because Nova's heights are 32-bit.
+On the CPU, Nova was faster than Numba (our hand-written parallel loops with a private grid per thread) or equal to it in every LiDAR task, by only 4\,\% for gridding on the IGN tile and by nothing for height above ground on Autzen,
+and 3.7 to 17 times faster than terrio.
+For the bounded C2C, Nova's grid search was 1.4 (Autzen) and 2.7 (IGN) times faster than SciPy's \texttt{cKDTree} with \texttt{distance\_upper\_bound} on the CPU;
+on the GPU it was 1.9 times faster than its CPU version on Autzen and equal on the IGN tile.
+
+For statistics by land cover, Nova's GPU code took 12.4\,ms, 2.4 times less than Numba on the CPU and 13 times less than CuPy and 147 times less than terrio's \texttt{zonal\_stats} over the land-cover polygons (1822\,ms; in the same run, Nova's CPU code took 44\,ms).
+On the CPU, however, \emph{Numba was faster than Nova}: 29\,ms against 45\,ms, and 36 against 61\,ms for NDVI by class; for the histogram, 42 against 55\,ms.
+Neighbouring cells usually fall in the same class or bin, so successive additions go to the same few places. Our first GPU version suffered most from this,
+taking 100\,ms for the statistics by class; combining runs of positions in registers before the atomic operation (Section~\ref{sec:scatter}) brought it to 12.4\,ms.
+The same change made the CPU code slower, and the remaining gap to Numba's loop is not explained yet.
+
+\begin{table}[t]
+\centering\small
+\caption{The IGN tile from NumPy arrays in main memory to NumPy results there: times in ms, two rounds, with copies to and from the GPU included,
+and terrio's time including building its point cloud from the arrays (1.75\,s). Lower part: where the GPU tools' time goes.}
+\label{tab:copies}
+\resizebox{\linewidth}{!}{\input{tables/lidar_copies}}\\[4pt]
+\input{tables/lidar_split}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Reading a LAZ file into the 32-bit points and classes the tasks use: times in ms, two rounds. The results of all readers were checked to be equal.
+The two rounds of each reader differ by less than 2\,\%; terrio's one-core reader took 24.0\,s in the run of Table~\ref{tab:copies}.}
+\label{tab:read}
+\input{tables/read}
+\end{table}
+
+\paragraph{Copies and files.} The times above start with the points already where each tool needs them. Table~\ref{tab:copies} starts from NumPy arrays in main memory instead.
+Copying 53 million points to the GPU then costs more than the calculation itself (55\,ms against 43\,ms for points to raster),
+yet Nova's GPU code stayed the fastest in every task: 104\,ms for points to raster, against 228\,ms for CuPy, 284\,ms for Nova's CPU code and 2998\,ms for terrio.
+For height above ground the lead over the CPU shrinks to 1.2 times.
+
+Reading the compressed file costs much more than any of these (Table~\ref{tab:read}). Every reader there gives the same 32-bit points and classes, checked value by value.
+terrio's \texttt{read\_points} took 25.7\,s for the IGN tile, on one core: setting \texttt{set\_max\_threads(8)} or \texttt{RAYON\_NUM\_THREADS=8}, or reading in chunks, did not change this.
+Its fastest way we found was to read the COPC tile in 8 threads, each asking for one strip of the tile with \texttt{bounds}: 8.5\,s.
+Each thread then decodes only the parts of the file that meet its strip, but parts that cross a strip's edge are decoded twice, and 4 or 16 strips were slower.
+For Autzen, a plain LAZ file without COPC's index, every thread would decode the whole file (7.7\,s), so its one-core time is reported.
+Nova's reader, \texttt{examples/laz.py}, took 3.4\,s for the IGN tile, 2.5 times less than terrio's best, and 0.66\,s for Autzen, 8.0 times less;
+\texttt{laspy.read} followed by NumPy took 6.0 and 1.3\,s.
+Most of this gain is not Nova's: it comes from the open-source Rust decoder lazrs~\cite{lazrs}, used through laspy, which decompresses the file's chunks on all cores
+and, for LAS 1.4 point formats, only the fields asked for (here coordinates and classes, which saved 2.0\,s in a separate measurement).
+Nova's own part is the last step: one Nova kernel turns the stored records (32-bit integers with a scale and an offset) into 32-bit coordinates relative to the grid's corner in 0.08\,s,
+where the usual NumPy expressions took 1.1\,s; it gives exactly NumPy's result, and \texttt{tests/test\_laz.py} checks this on the CPU and the GPU.
+A whole job from the IGN file to the four rasters of points to raster, in NumPy arrays (\texttt{bench/lidar\_job.py}, each tool in its own process), took 3.40\,s with Nova (GPU copies included),
+10.41\,s with terrio read in strips and 23.99\,s with its one-core reader; minima, maxima and counts were identical in every cell, and means differed by at most $6\times10^{-5}$\,m. The remaining time is LAZ decompression;
+for a file used repeatedly, \texttt{laz.read} can keep an uncompressed copy, which loaded in 0.1 to 0.2\,s from the operating system's file cache.

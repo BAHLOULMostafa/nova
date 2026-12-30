@@ -1,0 +1,94 @@
+// Terrain maps from an elevation grid: smoothing, slope and hillshade. All arrays are [rows from north to south, columns from west to east].
+
+// Average of 5 x 5 cells, to remove noise. At the border the nearest cell is repeated.
+kernel smooth_x(z: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) {
+    out[y, x] = (sum(k in -2..3) z.edge[y, x + k]) * 0.2
+}
+kernel smooth_y(z: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) {
+    out[y, x] = (sum(k in -2..3) z.edge[y + k, x]) * 0.2
+}
+
+// How fast the ground falls towards the east (gx) and the north (gy), from the 8 neighbours (Horn's method, like GDAL). cell: size of a cell in metres.
+kernel fall(z: Gpu[f32, H, W], cell: f32, gx: mut Gpu[f32, H, W], gy: mut Gpu[f32, H, W]) {
+    gx[y, x] = ((z.edge[y - 1, x - 1] - z.edge[y - 1, x + 1]) + 2.0 * (z.edge[y, x - 1] - z.edge[y, x + 1]) + (z.edge[y + 1, x - 1] - z.edge[y + 1, x + 1])) / (8.0 * cell)
+    gy[y, x] = ((z.edge[y + 1, x - 1] - z.edge[y - 1, x - 1]) + 2.0 * (z.edge[y + 1, x] - z.edge[y - 1, x]) + (z.edge[y + 1, x + 1] - z.edge[y - 1, x + 1])) / (8.0 * cell)
+}
+
+// Slope in percent, and light from 1 (dark) to 255. The sun's direction: east, north and up.
+kernel shade(gx: Gpu[f32, H, W], gy: Gpu[f32, H, W], east: f32, north: f32, up: f32, slope: mut Gpu[f32, H, W], light: mut Gpu[f32, H, W]) {
+    let s = gx[y, x] * gx[y, x] + gy[y, x] * gy[y, x]
+    slope[y, x] = 100.0 * sqrt(s)
+    light[y, x] = 1.0 + 254.0 * max((up + gx[y, x] * east + gy[y, x] * north) / sqrt(1.0 + s), 0.0)
+}
+
+pipeline terrain(z: Gpu[f32, H, W], cell: f32, east: f32, north: f32, up: f32, slope: mut Gpu[f32, H, W], light: mut Gpu[f32, H, W]) {
+    let a: Gpu[f32, H, W]
+    let b: Gpu[f32, H, W]
+    let gx: Gpu[f32, H, W]
+    let gy: Gpu[f32, H, W]
+    smooth_x(z, a)
+    smooth_y(a, b)
+    fall(b, cell, gx, gy)
+    shade(gx, gy, east, north, up, slope, light)
+}
+
+// The same without smoothing, like "gdaldem slope -p" and "gdaldem hillshade" together.
+pipeline relief(z: Gpu[f32, H, W], cell: f32, east: f32, north: f32, up: f32, slope: mut Gpu[f32, H, W], light: mut Gpu[f32, H, W]) {
+    let gx: Gpu[f32, H, W]
+    let gy: Gpu[f32, H, W]
+    fall(z, cell, gx, gy)
+    shade(gx, gy, east, north, up, slope, light)
+}
+
+// ---- Maps with cells without data (nodata), such as sea or gaps. Those cells stay "no data" in the results:
+// slope gets -9999 and light gets 0, like GDAL. A missing neighbour is replaced by the cell itself, as GDAL does with -compute_edges.
+
+// Smoothing that only averages the cells with data. s: their sum along the row, c: how many there are.
+kernel valid_x(z: Gpu[f32, H, W], nodata: f32, s: mut Gpu[f32, H, W], c: mut Gpu[f32, H, W]) {
+    s[y, x] = sum(k in -2..3) if z.edge[y, x + k] == nodata { 0.0 } else { z.edge[y, x + k] }
+    c[y, x] = sum(k in -2..3) if z.edge[y, x + k] == nodata { 0.0 } else { 1.0 }
+}
+kernel valid_y(z: Gpu[f32, H, W], s: Gpu[f32, H, W], c: Gpu[f32, H, W], nodata: f32, out: mut Gpu[f32, H, W]) {
+    let total = sum(k in -2..3) s.edge[y + k, x]
+    let count = sum(k in -2..3) c.edge[y + k, x]
+    out[y, x] = if z[y, x] == nodata { nodata } else { total / count }
+}
+
+kernel fall_nodata(z: Gpu[f32, H, W], nodata: f32, cell: f32, gx: mut Gpu[f32, H, W], gy: mut Gpu[f32, H, W]) {
+    let c = z[y, x]
+    let nw = if z.edge[y - 1, x - 1] == nodata { c } else { z.edge[y - 1, x - 1] }
+    let n = if z.edge[y - 1, x] == nodata { c } else { z.edge[y - 1, x] }
+    let ne = if z.edge[y - 1, x + 1] == nodata { c } else { z.edge[y - 1, x + 1] }
+    let w = if z.edge[y, x - 1] == nodata { c } else { z.edge[y, x - 1] }
+    let e = if z.edge[y, x + 1] == nodata { c } else { z.edge[y, x + 1] }
+    let sw = if z.edge[y + 1, x - 1] == nodata { c } else { z.edge[y + 1, x - 1] }
+    let s = if z.edge[y + 1, x] == nodata { c } else { z.edge[y + 1, x] }
+    let se = if z.edge[y + 1, x + 1] == nodata { c } else { z.edge[y + 1, x + 1] }
+    gx[y, x] = ((nw - ne) + 2.0 * (w - e) + (sw - se)) / (8.0 * cell)
+    gy[y, x] = ((sw - nw) + 2.0 * (s - n) + (se - ne)) / (8.0 * cell)
+}
+
+kernel shade_nodata(z: Gpu[f32, H, W], nodata: f32, gx: Gpu[f32, H, W], gy: Gpu[f32, H, W], east: f32, north: f32, up: f32, slope: mut Gpu[f32, H, W], light: mut Gpu[f32, H, W]) {
+    let s = gx[y, x] * gx[y, x] + gy[y, x] * gy[y, x]
+    slope[y, x] = if z[y, x] == nodata { -9999.0 } else { 100.0 * sqrt(s) }
+    light[y, x] = if z[y, x] == nodata { 0.0 } else { 1.0 + 254.0 * max((up + gx[y, x] * east + gy[y, x] * north) / sqrt(1.0 + s), 0.0) }
+}
+
+pipeline terrain_nodata(z: Gpu[f32, H, W], cell: f32, east: f32, north: f32, up: f32, nodata: f32, slope: mut Gpu[f32, H, W], light: mut Gpu[f32, H, W]) {
+    let s: Gpu[f32, H, W]
+    let c: Gpu[f32, H, W]
+    let b: Gpu[f32, H, W]
+    let gx: Gpu[f32, H, W]
+    let gy: Gpu[f32, H, W]
+    valid_x(z, nodata, s, c)
+    valid_y(z, s, c, nodata, b)
+    fall_nodata(b, nodata, cell, gx, gy)
+    shade_nodata(b, nodata, gx, gy, east, north, up, slope, light)
+}
+
+pipeline relief_nodata(z: Gpu[f32, H, W], cell: f32, east: f32, north: f32, up: f32, nodata: f32, slope: mut Gpu[f32, H, W], light: mut Gpu[f32, H, W]) {
+    let gx: Gpu[f32, H, W]
+    let gy: Gpu[f32, H, W]
+    fall_nodata(z, nodata, cell, gx, gy)
+    shade_nodata(z, nodata, gx, gy, east, north, up, slope, light)
+}

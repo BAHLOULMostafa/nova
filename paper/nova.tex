@@ -1,0 +1,36 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\definecolor{novablue}{HTML}{257DE0}
+\definecolor{ink2}{HTML}{666666}
+\lstdefinelanguage{nova}{morekeywords={kernel,pipeline,let,mut,if,else,sum,min,max,in,Gpu,Cpu,f32,f64,i32,u8,u16,i16,f16,bf16},
+  sensitive=true, morecomment=[l]{//}}
+\lstset{language=nova, basicstyle=\ttfamily\footnotesize, keywordstyle=\color{novablue}\bfseries, commentstyle=\color{ink2}\itshape,
+  frame=single, framerule=0.3pt, rulecolor=\color{ink2}, xleftmargin=4pt, xrightmargin=4pt, columns=fullflexible, keepspaces=true, breaklines=true}
+\captionsetup{font=small, labelfont=bf}
+
+\title{\textbf{Nova: a safe, auto-tuned array language for fast raster and point-cloud processing on commodity CPUs and GPUs}}
+\author{Mostafa BAHLOUL\\[2pt]\small Engineer in Geoinformation, independent researcher\\\small Mnasra, K\'enitra, Morocco\\[2pt]\small\texttt{https://github.com/BAHLOULMostafa/nova}}
+\date{30 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{text/abstract}
+\end{abstract}
+
+\input{text/body}
+
+\end{document}

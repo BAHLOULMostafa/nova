@@ -1,0 +1,23 @@
+plugged in: yes
+
+spectral, 4096 x 4096 cells
+  Nova, GPU                                                           2.61 ms    1.00x the best   (rounds 2.61, 2.61)
+  Numba                                                              22.62 ms    8.67x the best   (rounds 22.77, 22.47)
+  Nova, CPU                                                          22.81 ms    8.75x the best   (rounds 22.92, 22.69)
+  xarray-spatial, GPU                                                30.34 ms   11.64x the best   (rounds 28.68, 32.01)
+  CuPy, array expressions                                            39.05 ms   14.98x the best   (rounds 39.05, 39.06)
+  xarray-spatial, CPU                                               262.60 ms  100.71x the best   (rounds 262.72, 262.48)
+  NumPy                                                             310.51 ms  119.08x the best   (rounds 310.04, 310.98)
+  gdal_calc.py, 4 runs                                             2580.49 ms  989.60x the best   (rounds 2557.40, 2603.58)
+
+CuPy 14.3.0
+GDAL 3.8.4 (gdal_calc.py, gdal.Translate, gdaldem)
+Nova (CPU, C with OpenMP)
+Nova (GPU)
+NumPy 2.4.6 (array expressions, 32-bit)
+Numba 0.68.1 (all cores)
+OpenCV 5.1.0 (8 threads)
+SciPy 1.18.1 (scipy.ndimage)
+pysheds 0.5
+xarray-spatial 0.10.20 (CPU, Numba)
+xarray-spatial 0.10.20 (GPU, CuPy)

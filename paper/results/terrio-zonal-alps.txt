@@ -1,0 +1,15 @@
+plugged in: yes
+
+zonal, 8192 x 8192 cells
+  Numba, 8 threads with their own tables                       34.83 ms    1.00x the best   (rounds 35.15, 34.52)
+  Nova, CPU                                                    44.39 ms    1.27x the best   (rounds 46.20, 42.58)
+  terrio zonal_stats (polygons of each class, made before)   1822.48 ms   52.32x the best   (rounds 1814.81, 1830.15)
+
+ndvi_zonal, 8192 x 8192 cells
+  Numba, 8 threads with their own tables                       40.38 ms    1.00x the best   (rounds 41.52, 39.25)
+  Nova, CPU                                                    70.67 ms    1.75x the best   (rounds 72.76, 68.58)
+  NumPy NDVI, then terrio zonal_stats (polygons made before)   2105.06 ms   52.13x the best   (rounds 2113.58, 2096.55)
+
+Nova (CPU, C with OpenMP)
+Numba 0.68.1
+terrio 0.16.1

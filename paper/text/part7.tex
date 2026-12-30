@@ -1,0 +1,51 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Where the speed comes from.} Three effects explain most of the differences, and they are worth separating, because only one of them is specific to Nova.
+(1) \emph{Parallelism}: \texttt{gdaldem}, \texttt{gdal\_calc.py} and SciPy's filters compute on one core in these versions, while Nova, Numba and OpenCV use all four;
+this alone accounts for up to about $4\times$ on this CPU.
+(2) \emph{One pass instead of many}: NumPy, CuPy array expressions and \texttt{gdal\_calc.py} evaluate one operation at a time and write each intermediate result to memory;
+Nova evaluates the whole formula for a cell in registers and writes only the outputs. This is also why Nova's GPU code ran every task at $8192\times8192$
+on a 4\,GB GPU, where CuPy and xarray-spatial ran out of memory.
+(3) \emph{Code generation and tuning}: against tools that are already parallel and fused (Numba loops, OpenCV, CuPy's \texttt{ndimage} kernels),
+the remaining advantage comes from Nova's generated code: vectorised inner loops with the border split off, work moved out of loops, column tables,
+a vectorisable \texttt{atan2}, and on the GPU, shared-memory tiles and several outputs per thread chosen by timing.
+These gains are between $1.4\times$ and $4.6\times$ on the CPU in our measurements, and they vanish when a task is limited by memory bandwidth.
+
+\paragraph{Where Nova does not win.} On the CPU, tasks that read and write each value once with little arithmetic (spectral indices, NDVI, $2\times2$ averaging)
+run at memory speed in every parallel tool, and Nova and Numba were within 3\,\% of each other on the synthetic rasters.
+On the real DEM, Numba was 10\,\% faster for averaging, in both rounds. On the GPU, Nova's grid search for nearest points runs partly in NumPy (sorting the cells),
+so for clouds much smaller than 50\,000 points the fixed costs dominate. In earlier work on AI kernels (not repeated here),
+PyTorch's softmax was faster than Nova's. Finally, Nova cannot express the global, irregular algorithms listed in Section~\ref{sec:limits},
+and on this hardware it was not compared with commercial GIS software.
+On real rasters, Numba's simple loop computed statistics by zone 1.5 to 1.7 times faster than Nova's CPU code, and a histogram 1.3 times faster (Section~\ref{sec:realdata}).
+There, every cell adds to one of a few places, and Nova's generated loop does not yet handle this as well; on the GPU, combining runs of positions made Nova the fastest tool.
+
+\paragraph{Safety at run time.} Nova's checks run at compile time; the generated code contains no bounds checks in its inner loops,
+only the clamping that \texttt{.edge} asks for, which is split off at the borders. The safety rules therefore add no work at run time,
+but they do restrict what can be written (Section~\ref{sec:limits}). The file \texttt{examples/unsafe.nova} in the repository shows a rejected out-of-range read with the compiler's explanation,
+and \texttt{docs/4-safety.md} lists the other errors it rejects, such as write races and mixed number types.
+
+\section{Conclusion}
+
+Nova shows that a small, checked array language can make common geospatial operations much faster on ordinary hardware without asking the user
+to write parallel code. On a laptop with a 4-core CPU and a 4\,GB GPU, short Nova programs that read like the formulas in the literature
+ran 16 to 56 times faster than \texttt{gdaldem} on the CPU, were the fastest of the four GPU tools for every raster task we measured,
+were the fastest or within 10\,\% of the fastest of the CPU tools,
+and, with a grid-based search, computed exact cloud-to-cloud distances 2.4 to 3.7 times faster than SciPy's and Open3D's $k$-d trees on the CPU,
+and 3.6 to 6.4 times faster on the GPU.
+The same results held on a real elevation model of the Alps. On real data, Nova's adding steps made rasters from 53 million LiDAR points 2.9 times faster than CuPy and 32 times faster than terrio on the GPU,
+and computed statistics by land cover on an $8192\times8192$ Sentinel-2 grid 2.4 times faster than Numba; on the CPU, Numba remained faster for statistics by zone.
+
+The most useful next steps are the ones the limitations point to: a faster CPU version of the adding steps, safe data-dependent loops, which would allow flow accumulation; tiled processing of rasters larger than memory with GDAL for input and output;
+and measurements on more machines, in particular on larger GPUs and on CPUs with many cores.
+Nova, its benchmarks and the scripts that produced every number in this article are available at \url{https://github.com/BAHLOULMostafa/nova}.
+
+\paragraph{Code availability.} Nova is open-source software under the Apache License, version~2.0, at \url{https://github.com/BAHLOULMostafa/nova}, with the benchmark scripts and raw results used here.
+
+\paragraph{Acknowledgements.} The code and the text of this article were written with the help of an AI assistant (Claude, by Anthropic). The author directed the work, checked the results and is responsible for all content.
+
+\paragraph{Data availability.} Copernicus DEM GLO-30: produced using Copernicus WorldDEM-30 \copyright{} DLR e.V.\ 2010--2014 and \copyright{} Airbus Defence and Space GmbH 2014--2018,
+provided under COPERNICUS by the European Union and ESA; all rights reserved. Contains modified Copernicus Sentinel data 2024 (Sentinel-2 L2A, from Element~84's Earth Search).
+ESA WorldCover 2021, \copyright{} ESA WorldCover project, CC BY 4.0. LiDAR HD \copyright{} IGN, Etalab Open Licence 2.0. The Autzen cloud is PDAL's sample data.
+All other data are synthetic and generated by the benchmark scripts.

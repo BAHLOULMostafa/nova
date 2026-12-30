@@ -1,0 +1,114 @@
+// More everyday GIS analysis: spectral indices, focal (moving-window) statistics, resampling, D8 flow direction,
+// curvature and a weighted-overlay suitability map. bench/analysis.py compares each one with GDAL, SciPy, OpenCV and others.
+
+// ---------------- Spectral indices from 16-bit bands (Sentinel-2 style: reflectance x 10000). Where a ratio has no signal the answer is -9999.
+// NDWI (water, McFeeters), SAVI (soil-adjusted vegetation), EVI (enhanced vegetation) and NBR (burn ratio), all from one reading of the bands.
+kernel indices(blue: Gpu[u16, H, W], green: Gpu[u16, H, W], red: Gpu[u16, H, W], nir: Gpu[u16, H, W], swir: Gpu[u16, H, W],
+               ndwi: mut Gpu[f32, H, W], savi: mut Gpu[f32, H, W], evi: mut Gpu[f32, H, W], nbr: mut Gpu[f32, H, W]) {
+    let b = f32(blue[y, x]) * 0.0001
+    let g = f32(green[y, x]) * 0.0001
+    let r = f32(red[y, x]) * 0.0001
+    let n = f32(nir[y, x]) * 0.0001
+    let s = f32(swir[y, x]) * 0.0001
+    ndwi[y, x] = if g + n == 0.0 { -9999.0 } else { (g - n) / (g + n) }
+    savi[y, x] = 1.5 * (n - r) / (n + r + 0.5)
+    evi[y, x] = if n + 6.0 * r - 7.5 * b + 1.0 == 0.0 { -9999.0 } else { 2.5 * (n - r) / (n + 6.0 * r - 7.5 * b + 1.0) }
+    nbr[y, x] = if n + s == 0.0 { -9999.0 } else { (n - s) / (n + s) }
+}
+pipeline spectral(blue: Gpu[u16, H, W], green: Gpu[u16, H, W], red: Gpu[u16, H, W], nir: Gpu[u16, H, W], swir: Gpu[u16, H, W],
+                  ndwi: mut Gpu[f32, H, W], savi: mut Gpu[f32, H, W], evi: mut Gpu[f32, H, W], nbr: mut Gpu[f32, H, W]) {
+    indices(blue, green, red, nir, swir, ndwi, savi, evi, nbr)
+}
+
+// ---------------- Focal statistics: mean, minimum and maximum in a 5 x 5 window. Outside the map, the nearest edge cell is used.
+kernel focal(z: Gpu[f32, H, W], mean: mut Gpu[f32, H, W], low: mut Gpu[f32, H, W], high: mut Gpu[f32, H, W]) {
+    mean[y, x] = (sum(j in -2..3) sum(k in -2..3) z.edge[y + j, x + k]) * 0.04
+    low[y, x] = min(j in -2..3) min(k in -2..3) z.edge[y + j, x + k]
+    high[y, x] = max(j in -2..3) max(k in -2..3) z.edge[y + j, x + k]
+}
+pipeline focal_stats(z: Gpu[f32, H, W], mean: mut Gpu[f32, H, W], low: mut Gpu[f32, H, W], high: mut Gpu[f32, H, W]) { focal(z, mean, low, high) }
+
+// ---------------- Resampling. half: half the resolution, each cell the average of 2 x 2 cells (GDAL's "average").
+// twice: double the resolution with bilinear interpolation between cell centres (GDAL's and OpenCV's "bilinear"), edges repeated.
+kernel half(z: Gpu[f32, H, W], out: mut Gpu[f32, H2, W2]) {
+    out[y, x] = ((z.edge[2 * y, 2 * x] + z.edge[2 * y, 2 * x + 1]) + (z.edge[2 * y + 1, 2 * x] + z.edge[2 * y + 1, 2 * x + 1])) * 0.25
+}
+kernel twice(z: Gpu[f32, H, W], out: mut Gpu[f32, H2, W2]) {
+    let fy = f32(y) * 0.5 - 0.25
+    let fx = f32(x) * 0.5 - 0.25
+    let r = i32(floor(fy))
+    let c = i32(floor(fx))
+    let ty = fy - floor(fy)
+    let tx = fx - floor(fx)
+    let top = z.edge[r, c] + (z.edge[r, c + 1] - z.edge[r, c]) * tx
+    let low = z.edge[r + 1, c] + (z.edge[r + 1, c + 1] - z.edge[r + 1, c]) * tx
+    out[y, x] = top + (low - top) * ty
+}
+pipeline downsample(z: Gpu[f32, H, W], out: mut Gpu[f32, H2, W2]) { half(z, out) }
+pipeline upsample(z: Gpu[f32, H, W], out: mut Gpu[f32, H2, W2]) { twice(z, out) }
+
+// ---------------- Hydrology: D8 flow direction, the neighbour with the steepest drop (diagonals are sqrt(2) cells away).
+// ESRI codes: east 1, south-east 2, south 4, south-west 8, west 16, north-west 32, north 64, north-east 128; 0 for pits and flats.
+// On equal drops the first in that order wins. Rows go south, so south is y + 1.
+kernel d8(z: Gpu[f32, H, W], dir: mut Gpu[u8, H, W]) {
+    let c = z[y, x]
+    let d1 = c - z.edge[y, x + 1]
+    let d2 = (c - z.edge[y + 1, x + 1]) * 0.70710678
+    let d3 = c - z.edge[y + 1, x]
+    let d4 = (c - z.edge[y + 1, x - 1]) * 0.70710678
+    let d5 = c - z.edge[y, x - 1]
+    let d6 = (c - z.edge[y - 1, x - 1]) * 0.70710678
+    let d7 = c - z.edge[y - 1, x]
+    let d8 = (c - z.edge[y - 1, x + 1]) * 0.70710678
+    let b2 = max(d1, d2)
+    let k2 = if d2 > d1 { 2 } else { 1 }
+    let b3 = max(b2, d3)
+    let k3 = if d3 > b2 { 4 } else { k2 }
+    let b4 = max(b3, d4)
+    let k4 = if d4 > b3 { 8 } else { k3 }
+    let b5 = max(b4, d5)
+    let k5 = if d5 > b4 { 16 } else { k4 }
+    let b6 = max(b5, d6)
+    let k6 = if d6 > b5 { 32 } else { k5 }
+    let b7 = max(b6, d7)
+    let k7 = if d7 > b6 { 64 } else { k6 }
+    let k8 = if d8 > b7 { 128 } else { k7 }
+    dir[y, x] = u8(if max(b7, d8) > 0.0 { k8 } else { 0 })
+}
+pipeline flow_direction(z: Gpu[f32, H, W], dir: mut Gpu[u8, H, W]) { d8(z, dir) }
+
+// ---------------- Curvature (Zevenbergen and Thorne, with ArcGIS's signs and units: 1/100 m). Cells of size cell metres.
+// total: positive on hills, negative in valleys. profile: along the slope. plan: across it. Flat cells have 0 for profile and plan.
+kernel curvature(z: Gpu[f32, H, W], cell: f32, total: mut Gpu[f32, H, W], profile: mut Gpu[f32, H, W], plan: mut Gpu[f32, H, W]) {
+    let c = z[y, x]
+    let l2 = cell * cell
+    let d = ((z.edge[y, x - 1] + z.edge[y, x + 1]) * 0.5 - c) / l2
+    let e = ((z.edge[y - 1, x] + z.edge[y + 1, x]) * 0.5 - c) / l2
+    let f = ((z.edge[y - 1, x + 1] + z.edge[y + 1, x - 1]) - (z.edge[y - 1, x - 1] + z.edge[y + 1, x + 1])) / (4.0 * l2)
+    let g = (z.edge[y, x + 1] - z.edge[y, x - 1]) / (2.0 * cell)
+    let h = (z.edge[y - 1, x] - z.edge[y + 1, x]) / (2.0 * cell)
+    let s = g * g + h * h
+    total[y, x] = -200.0 * (d + e)
+    profile[y, x] = if s == 0.0 { 0.0 } else { -200.0 * (d * g * g + e * h * h + f * g * h) / s }
+    plan[y, x] = if s == 0.0 { 0.0 } else { 200.0 * (d * h * h + e * g * g - f * g * h) / s }
+}
+pipeline curvatures(z: Gpu[f32, H, W], cell: f32, total: mut Gpu[f32, H, W], profile: mut Gpu[f32, H, W], plan: mut Gpu[f32, H, W]) {
+    curvature(z, cell, total, profile, plan)
+}
+
+// ---------------- Site suitability, a weighted overlay: slope (Horn, like gdaldem slope), elevation and NDVI are each scored 1 to 5,
+// then combined 50 / 30 / 20 %. Slopes over 30 degrees are excluded (0). One pass, where a GIS usually writes 4 to 6 rasters.
+kernel suit(z: Gpu[f32, H, W], red: Gpu[u16, H, W], nir: Gpu[u16, H, W], cell: f32, score: mut Gpu[f32, H, W]) {
+    let gx = ((z.edge[y - 1, x + 1] + 2.0 * z.edge[y, x + 1] + z.edge[y + 1, x + 1]) - (z.edge[y - 1, x - 1] + 2.0 * z.edge[y, x - 1] + z.edge[y + 1, x - 1])) / (8.0 * cell)
+    let gy = ((z.edge[y + 1, x - 1] + 2.0 * z.edge[y + 1, x] + z.edge[y + 1, x + 1]) - (z.edge[y - 1, x - 1] + 2.0 * z.edge[y - 1, x] + z.edge[y - 1, x + 1])) / (8.0 * cell)
+    let slope = atan2(sqrt(gx * gx + gy * gy), 1.0) * 57.29578
+    let ss = if slope < 5.0 { 5.0 } else { if slope < 10.0 { 4.0 } else { if slope < 15.0 { 3.0 } else { if slope < 25.0 { 2.0 } else { 1.0 } } } }
+    let el = z[y, x]
+    let es = if el < 200.0 { 2.0 } else { if el < 600.0 { 5.0 } else { if el < 1000.0 { 3.0 } else { 1.0 } } }
+    let r = f32(red[y, x])
+    let n = f32(nir[y, x])
+    let v = if n + r == 0.0 { 0.0 } else { (n - r) / (n + r) }
+    let vs = if v < 0.1 { 1.0 } else { if v < 0.3 { 3.0 } else { if v < 0.6 { 5.0 } else { 2.0 } } }
+    score[y, x] = if slope > 30.0 { 0.0 } else { 0.5 * ss + 0.3 * es + 0.2 * vs }
+}
+pipeline suitability(z: Gpu[f32, H, W], red: Gpu[u16, H, W], nir: Gpu[u16, H, W], cell: f32, score: mut Gpu[f32, H, W]) { suit(z, red, nir, cell, score) }

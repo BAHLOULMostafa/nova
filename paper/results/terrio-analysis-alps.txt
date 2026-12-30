@@ -1,0 +1,20 @@
+plugged in: yes
+
+spectral, 2492 x 2492 cells
+  Nova, CPU                                                           7.90 ms    1.00x the best   (rounds 7.79, 8.02)
+  terrio calc (4 bands, one call)                                    17.91 ms    2.27x the best   (rounds 17.71, 18.11)
+
+downsample, 2492 x 2492 cells
+  Nova, CPU                                                           0.98 ms    1.00x the best   (rounds 0.99, 0.98)
+  terrio translate (average)                                          8.10 ms    8.23x the best   (rounds 8.02, 8.18)
+
+upsample, 2492 x 2492 cells
+  Nova, CPU                                                           8.50 ms    1.00x the best   (rounds 7.70, 9.31)
+  terrio translate (bilinear)                                        68.70 ms    8.08x the best   (rounds 68.56, 68.85)
+
+suitability, 2492 x 2492 cells
+  Nova, CPU                                                           4.01 ms    1.00x the best   (rounds 4.06, 3.97)
+  terrio dem slope, then calc                                        30.95 ms    7.71x the best   (rounds 30.81, 31.10)
+
+Nova (CPU, C with OpenMP)
+terrio 0.16.1 (Rust, all cores)

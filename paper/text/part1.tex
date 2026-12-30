@@ -1,0 +1,112 @@
+\section{Introduction}
+
+Much of geospatial computing repeats one small calculation over a large grid or a large set of points:
+slope, aspect and hillshade from a digital elevation model (DEM), vegetation and water indices from satellite bands,
+moving-window statistics, resampling, flow directions, and distances between two point clouds.
+The standard tools for this work, such as GDAL's \texttt{gdaldem} and \texttt{gdal\_calc.py}, NumPy and SciPy,
+are reliable and widely used, but most of them run each operation as a separate pass over memory, often on a single CPU core,
+and few of them use a graphics card (GPU).
+
+Writing faster code by hand is possible, but costly and risky.
+Hand-written CUDA or C with OpenMP must be correct at every border of the grid,
+must never let two threads write the same cell, and must be tuned again for each machine and grid size.
+A small mistake gives a wrong map or a crash, often without a clear error.
+
+Nova is an experimental language built to remove these three problems for array calculations used from Python.
+A Nova program is a set of short \emph{kernels}, each saying how one output value is calculated,
+and \emph{pipelines} that chain kernels. Before anything runs, the compiler proves that every array read
+is inside its array (or explicitly clamped to the border with \texttt{.edge}),
+that no two threads write the same element, and that number types are never mixed silently.
+The name states the rule that makes these proofs possible: \emph{NO mutable VAriables}.
+Every \texttt{let} value is set once, there are no loop counters, and each output element is written once,
+except through the explicit \texttt{+=}, \texttt{max=} and \texttt{min=} of Section~\ref{sec:scatter}.
+The compiler then merges steps, generates C with OpenMP for the CPU and CUDA-style kernels for NVIDIA GPUs,
+and times many versions on the user's own machine to pick the fastest.
+
+This article makes four contributions:
+\begin{enumerate}
+\item The design of a small, checked array language whose programs read like the textbook formulas of GIS operations
+      (Sections~\ref{sec:lang} and~\ref{sec:compiler}).
+\item Three general compiler transformations that made geospatial kernels markedly faster on the CPU:
+      loop-invariant work moved out of reductions, per-row work done once per row, and costly per-column work
+      tabulated once per column (Section~\ref{sec:opt}).
+\item An exact nearest-neighbour method for cloud-to-cloud distances, built from a uniform grid prepared in NumPy and searched in Nova,
+      with a correctness argument that includes 32-bit rounding (Section~\ref{sec:nn}).
+\item A broad, reproducible comparison with GDAL, terrio, xarray-spatial, SciPy, OpenCV, Open3D, pysheds, NumPy, Numba and CuPy
+      on 16 geospatial and point-cloud tasks, every result checked against a 64-bit reference before timing,
+      including the cases where Nova loses (Sections~\ref{sec:method} and~\ref{sec:results}).
+\end{enumerate}
+
+All measurements were made on one laptop with a 4-core CPU and an entry-level 4\,GB workstation GPU.
+This is deliberate: a large part of the world's geospatial work is done on such machines,
+and the question this article asks is how much of their available speed common tools leave unused.
+
+\section{Related work}
+\label{sec:related}
+
+Nova's ideas are not new, and the projects it is compared with are far more mature.
+Halide~\cite{halide} separates an image-processing algorithm from its schedule and searches schedules automatically;
+Nova follows the same split in a much smaller form, with the schedule (fusion plan, row bands, GPU tiling) chosen by timing.
+Futhark~\cite{futhark} is a data-parallel functional language that compiles to GPU code.
+Numba~\cite{numba} compiles Python functions to machine code; Taichi~\cite{taichi} and Triton~\cite{triton} embed parallel kernels in Python;
+JAX and \texttt{torch.compile} fuse array operations for AI workloads.
+None of these checks a kernel for out-of-range reads and write races before it runs, which is Nova's main difference.
+
+In geospatial computing, GDAL~\cite{gdal} is the reference library for raster processing, and \texttt{gdaldem} implements
+Horn's slope and aspect~\cite{horn}, the Terrain Ruggedness Index of Riley et al.~\cite{riley}, TPI and roughness.
+terrio~\cite{terrio} re-implements GDAL's and PDAL's operations in Rust and runs them on all cores.
+xarray-spatial~\cite{xrspatial} implements many raster analyses with Numba on the CPU and CuPy on the GPU;
+pysheds~\cite{pysheds} implements hydrological routing; WhiteboxTools and RichDEM~\cite{richdem} offer many terrain analyses.
+For point clouds, Open3D~\cite{open3d} and SciPy's \texttt{cKDTree}~\cite{scipy} provide nearest-neighbour search with $k$-d trees.
+Uniform grids for exact nearest-neighbour search are classical~\cite{bentley}; GPU variants are common in particle simulation.
+Curvature follows Zevenbergen and Thorne~\cite{zt}, the D8 flow direction O'Callaghan and Mark~\cite{d8},
+and the spectral indices their usual definitions (NDVI, NDWI~\cite{ndwi}, SAVI~\cite{savi}, EVI~\cite{evi}, NBR).
+
+\section{The language}
+\label{sec:lang}
+
+A Nova file contains kernels and pipelines (Listing~\ref{lst:curv}). A kernel writes one or more outputs;
+the index names on the left of an assignment (\texttt{y}, \texttt{x}) are its positions, and the kernel runs once for each.
+Arrays have an element type and one to three sizes; sizes are names (\texttt{H}, \texttt{W}) shared by all arrays that use them,
+or constants. Element types are \texttt{f32}, \texttt{f64}, \texttt{i32}, \texttt{u8}, and the 16-bit storage types
+\texttt{u16}, \texttt{i16}, \texttt{f16} and \texttt{bf16}, which are read and written in 16 bits and converted explicitly for arithmetic.
+Satellite bands, for example, are usually delivered as \texttt{u16}.
+
+\begin{lstlisting}[caption={Curvature after Zevenbergen and Thorne, as written in Nova (abridged from \texttt{examples/analysis.nova}).},label=lst:curv,float=t]
+kernel curvature(z: Gpu[f32, H, W], cell: f32, total: mut Gpu[f32, H, W],
+                 profile: mut Gpu[f32, H, W], plan: mut Gpu[f32, H, W]) {
+    let c = z[y, x]
+    let l2 = cell * cell
+    let d = ((z.edge[y, x - 1] + z.edge[y, x + 1]) * 0.5 - c) / l2
+    let e = ((z.edge[y - 1, x] + z.edge[y + 1, x]) * 0.5 - c) / l2
+    let f = ((z.edge[y - 1, x + 1] + z.edge[y + 1, x - 1])
+           - (z.edge[y - 1, x - 1] + z.edge[y + 1, x + 1])) / (4.0 * l2)
+    let g = (z.edge[y, x + 1] - z.edge[y, x - 1]) / (2.0 * cell)
+    let h = (z.edge[y - 1, x] - z.edge[y + 1, x]) / (2.0 * cell)
+    let s = g * g + h * h
+    total[y, x] = -200.0 * (d + e)
+    profile[y, x] = if s == 0.0 { 0.0 } else { -200.0 * (d*g*g + e*h*h + f*g*h) / s }
+    plan[y, x] = if s == 0.0 { 0.0 } else { 200.0 * (d*h*h + e*g*g - f*g*h) / s }
+}
+\end{lstlisting}
+
+Expressions include arithmetic, comparisons, \texttt{if}/\texttt{else} as a value, elementary functions
+(\texttt{sqrt}, \texttt{exp}, \texttt{log}, \texttt{sin}, \texttt{cos}, \texttt{atan2}, \texttt{floor}, \texttt{pow}),
+conversions, and reductions \texttt{sum}, \texttt{min} and \texttt{max} over a constant or named range, such as
+\texttt{min(j in -1..2) min(k in -1..2) z.edge[y + j, x + k]}.
+Indexes may be computed from data, for example \texttt{z.edge[i32(floor(fy)), c]} for bilinear interpolation.
+
+\paragraph{Safety rules.} The compiler rejects a program unless it can prove three properties.
+(i) \emph{In-bounds reads}: every index is an affine expression of a position or reduction variable whose range is known,
+and its range is inside the array; otherwise the program must use \texttt{.edge}, which clamps the index to the nearest valid one.
+(ii) \emph{No write races}: each kernel writes an output only at its own position, so no two threads can write the same element,
+and a temporary array is written once and read only after it is complete. The one exception is explicit: \texttt{out[h[i]] += v}, \texttt{max=} and \texttt{min=} add to a place computed from the data,
+with an order-independent operation; such an output cannot be read in the same kernel, and a kernel cannot both write its own positions and add to computed ones.
+(iii) \emph{No silent type mixing}: an \texttt{i32} is never combined with an \texttt{f32} without an explicit conversion,
+whole numbers can only be divided by positive constants (so no division by zero), and every conversion is defined for all inputs
+(out-of-range values saturate, NaN becomes 0). There is no plain assignment to a computed place (\texttt{out[h[i]] = \ldots}) and no user-written loop;
+this restriction is what makes the checks complete, and it is also the main limit of the language (Section~\ref{sec:limits}).
+
+\paragraph{Use from Python.} A pipeline is loaded from Python and called with NumPy arrays (CPU) or with NumPy arrays or PyTorch tensors (GPU).
+The call checks the sizes against the declared names, compiles once per version (with a cache on disk), and runs.
+\texttt{tune(\ldots)} times the candidate versions on the given arrays and keeps the fastest.

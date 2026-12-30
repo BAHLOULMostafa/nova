@@ -1,0 +1,69 @@
+// Point clouds (for example from LiDAR). Points are [N, 3] arrays: x, y and z of each point, in metres.
+
+// Move and turn the points with a 3 x 3 matrix m and a shift t, and mark the points inside a box (1 inside, 0 outside).
+kernel place(p: Gpu[f32, N, 3], m: Gpu[f32, 3, 3], t: Gpu[f32, 3], q: mut Gpu[f32, N, 3]) {
+    q[i, c] = m[c, 0] * p[i, 0] + m[c, 1] * p[i, 1] + m[c, 2] * p[i, 2] + t[c]
+}
+kernel inside(q: Gpu[f32, N, 3], lo: Gpu[f32, 3], hi: Gpu[f32, 3], keep: mut Gpu[u8, N]) {
+    keep[i] = if q[i, 0] >= lo[0] && q[i, 0] <= hi[0] && q[i, 1] >= lo[1] && q[i, 1] <= hi[1] && q[i, 2] >= lo[2] && q[i, 2] <= hi[2] { 1 } else { 0 }
+}
+pipeline move_and_crop(p: Gpu[f32, N, 3], m: Gpu[f32, 3, 3], t: Gpu[f32, 3], lo: Gpu[f32, 3], hi: Gpu[f32, 3], q: mut Gpu[f32, N, 3], keep: mut Gpu[u8, N]) {
+    place(p, m, t, q)
+    inside(q, lo, hi, keep)
+}
+
+// Height above ground: each point's height minus the ground height under it, read from a terrain grid (DEM) with bilinear interpolation.
+// x0, y0: the centre of the grid's first cell (west, north). Outside the grid the nearest border cell is used.
+kernel above_ground(p: Gpu[f32, N, 3], dem: Gpu[f32, H, W], x0: f32, y0: f32, cell: f32, hag: mut Gpu[f32, N]) {
+    let fx = (p[i, 0] - x0) / cell
+    let fy = (y0 - p[i, 1]) / cell
+    let c = i32(floor(fx))
+    let r = i32(floor(fy))
+    let tx = fx - floor(fx)
+    let ty = fy - floor(fy)
+    let top = dem.edge[r, c] + (dem.edge[r, c + 1] - dem.edge[r, c]) * tx
+    let low = dem.edge[r + 1, c] + (dem.edge[r + 1, c + 1] - dem.edge[r + 1, c]) * tx
+    hag[i] = p[i, 2] - (top + (low - top) * ty)
+}
+pipeline height_above_ground(p: Gpu[f32, N, 3], dem: Gpu[f32, H, W], x0: f32, y0: f32, cell: f32, hag: mut Gpu[f32, N]) { above_ground(p, dem, x0, y0, cell, hag) }
+
+// Cloud-to-cloud distance: for each point of p, the distance to the nearest point of the reference cloud r. It compares every pair (no search tree).
+kernel nearest(p: Gpu[f32, N, 3], r: Gpu[f32, M, 3], dist: mut Gpu[f32, N]) {
+    dist[i] = sqrt(min(k in 0..M) ((p[i, 0] - r[k, 0]) * (p[i, 0] - r[k, 0]) + (p[i, 1] - r[k, 1]) * (p[i, 1] - r[k, 1]) + (p[i, 2] - r[k, 2]) * (p[i, 2] - r[k, 2])))
+}
+pipeline cloud_distance(p: Gpu[f32, N, 3], r: Gpu[f32, M, 3], dist: mut Gpu[f32, N]) { nearest(p, r, dist) }
+
+// The same, much faster for large clouds: the reference points are first put in a grid of square cells (seen from above),
+// so that each point only looks at the 3 x 3 cells around it. examples/nearest.py prepares the grid and checks that every answer is exact.
+// fill: slot s of cell c holds point order[start[c] + s] of r, or a far-away point when the cell has fewer points.
+kernel fill(r: Gpu[f32, M, 3], order: Gpu[i32, M], start: Gpu[i32, G], count: Gpu[i32, G], slots: Gpu[i32, C], g: mut Gpu[f32, G, C, 3]) {
+    g[c, s, k] = if slots[s] < count[c] { r.edge[order.edge[start[c] + slots[s]], k] } else { 1.0e15 }
+}
+// near: for each point of p, the distance to the nearest point in the 3 x 3 cells around its cell. The grid starts at (x0, y0), with cells of size h, gx cells per row.
+kernel near(p: Gpu[f32, N, 3], g: Gpu[f32, G, C, 3], x0: f32, y0: f32, h: f32, gx: i32, gy: i32, dist: mut Gpu[f32, N]) {
+    let cx = i32(floor((p[i, 0] - x0) / h))
+    let cy = i32(floor((p[i, 1] - y0) / h))
+    dist[i] = sqrt(min(j in -1..2) min(k in -1..2) min(s in 0..C) ((p[i, 0] - g.edge[min(max(cy + j, 0), gy - 1) * gx + min(max(cx + k, 0), gx - 1), s, 0]) * (p[i, 0] - g.edge[min(max(cy + j, 0), gy - 1) * gx + min(max(cx + k, 0), gx - 1), s, 0])
+        + (p[i, 1] - g.edge[min(max(cy + j, 0), gy - 1) * gx + min(max(cx + k, 0), gx - 1), s, 1]) * (p[i, 1] - g.edge[min(max(cy + j, 0), gy - 1) * gx + min(max(cx + k, 0), gx - 1), s, 1])
+        + (p[i, 2] - g.edge[min(max(cy + j, 0), gy - 1) * gx + min(max(cx + k, 0), gx - 1), s, 2]) * (p[i, 2] - g.edge[min(max(cy + j, 0), gy - 1) * gx + min(max(cx + k, 0), gx - 1), s, 2])))
+}
+pipeline grid_distance(p: Gpu[f32, N, 3], r: Gpu[f32, M, 3], order: Gpu[i32, M], start: Gpu[i32, G], count: Gpu[i32, G], slots: Gpu[i32, C],
+                       x0: f32, y0: f32, h: f32, gx: i32, gy: i32, dist: mut Gpu[f32, N]) {
+    let g: Gpu[f32, G, C, 3]
+    fill(r, order, start, count, slots, g)
+    near(p, g, x0, y0, h, gx, gy, dist)
+}
+
+// The same in 3D: cubic cells and the 3 x 3 x 3 cells around each point, for clouds that are deep as well as wide. gz: layers of cells, from z0 up.
+kernel near3(p: Gpu[f32, N, 3], g: Gpu[f32, G, C, 3], x0: f32, y0: f32, z0: f32, h: f32, gx: i32, gy: i32, gz: i32, dist: mut Gpu[f32, N]) {
+    let cx = i32(floor((p[i, 0] - x0) / h))
+    let cy = i32(floor((p[i, 1] - y0) / h))
+    let cz = i32(floor((p[i, 2] - z0) / h))
+    dist[i] = sqrt(min(l in -1..2) min(j in -1..2) min(k in -1..2) min(s in 0..C) ((p[i, 0] - g.edge[((min(max(cz + l, 0), gz - 1) * gy + min(max(cy + j, 0), gy - 1)) * gx + min(max(cx + k, 0), gx - 1)), s, 0]) * (p[i, 0] - g.edge[((min(max(cz + l, 0), gz - 1) * gy + min(max(cy + j, 0), gy - 1)) * gx + min(max(cx + k, 0), gx - 1)), s, 0]) + (p[i, 1] - g.edge[((min(max(cz + l, 0), gz - 1) * gy + min(max(cy + j, 0), gy - 1)) * gx + min(max(cx + k, 0), gx - 1)), s, 1]) * (p[i, 1] - g.edge[((min(max(cz + l, 0), gz - 1) * gy + min(max(cy + j, 0), gy - 1)) * gx + min(max(cx + k, 0), gx - 1)), s, 1]) + (p[i, 2] - g.edge[((min(max(cz + l, 0), gz - 1) * gy + min(max(cy + j, 0), gy - 1)) * gx + min(max(cx + k, 0), gx - 1)), s, 2]) * (p[i, 2] - g.edge[((min(max(cz + l, 0), gz - 1) * gy + min(max(cy + j, 0), gy - 1)) * gx + min(max(cx + k, 0), gx - 1)), s, 2])))
+}
+pipeline grid_distance3(p: Gpu[f32, N, 3], r: Gpu[f32, M, 3], order: Gpu[i32, M], start: Gpu[i32, G], count: Gpu[i32, G], slots: Gpu[i32, C],
+                        x0: f32, y0: f32, z0: f32, h: f32, gx: i32, gy: i32, gz: i32, dist: mut Gpu[f32, N]) {
+    let g: Gpu[f32, G, C, 3]
+    fill(r, order, start, count, slots, g)
+    near3(p, g, x0, y0, z0, h, gx, gy, gz, dist)
+}

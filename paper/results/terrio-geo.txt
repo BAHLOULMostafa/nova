@@ -1,0 +1,65 @@
+plugged in: yes
+
+aspect, 4096 x 4096 cells
+  Nova, CPU                                                           8.35 ms    1.00x the best   (rounds 8.14, 8.56)
+  terrio dem aspect                                                  27.78 ms    3.33x the best   (rounds 27.54, 28.02)
+  gdaldem aspect                                                    460.95 ms   55.18x the best   (rounds 466.00, 455.89)
+
+tri, 4096 x 4096 cells
+  Nova, CPU                                                           5.71 ms    1.00x the best   (rounds 5.65, 5.76)
+  terrio dem TRI                                                     13.49 ms    2.36x the best   (rounds 13.84, 13.13)
+  gdaldem TRI                                                       145.29 ms   25.46x the best   (rounds 146.21, 144.38)
+
+tpi, 4096 x 4096 cells
+  Nova, CPU                                                           6.08 ms    1.00x the best   (rounds 6.54, 5.63)
+  terrio dem TPI                                                     12.53 ms    2.06x the best   (rounds 12.56, 12.50)
+  gdaldem TPI                                                       102.46 ms   16.85x the best   (rounds 102.47, 102.46)
+
+roughness, 4096 x 4096 cells
+  Nova, CPU                                                           6.28 ms    1.00x the best   (rounds 6.71, 5.85)
+  terrio dem roughness                                               12.58 ms    2.00x the best   (rounds 12.69, 12.48)
+  gdaldem roughness                                                 141.07 ms   22.47x the best   (rounds 140.87, 141.27)
+
+ndvi, 4096 x 4096 cells
+  Nova, CPU                                                           6.03 ms    1.00x the best   (rounds 6.23, 5.84)
+  terrio calc (arrays in memory)                                     10.91 ms    1.81x the best   (rounds 10.84, 10.98)
+  gdal_calc.py (reads 2 GeoTIFF files)                              464.26 ms   76.97x the best   (rounds 467.48, 461.03)
+
+all four, 4096 x 4096 cells
+  Nova, CPU                                                          19.20 ms    1.00x the best   (rounds 20.24, 18.16)
+  terrio dem, 4 runs                                                 66.77 ms    3.48x the best   (rounds 66.72, 66.82)
+  gdaldem, 4 runs                                                   849.78 ms   44.26x the best   (rounds 846.04, 853.51)
+
+aspect, 8192 x 8192 cells
+  Nova, CPU                                                          36.78 ms    1.00x the best   (rounds 37.27, 36.29)
+  terrio dem aspect                                                 112.67 ms    3.06x the best   (rounds 112.97, 112.37)
+  gdaldem aspect                                                   1792.60 ms   48.74x the best   (rounds 1798.19, 1787.00)
+
+tri, 8192 x 8192 cells
+  Nova, CPU                                                          23.93 ms    1.00x the best   (rounds 23.65, 24.22)
+  terrio dem TRI                                                     52.13 ms    2.18x the best   (rounds 51.88, 52.38)
+  gdaldem TRI                                                       579.99 ms   24.23x the best   (rounds 579.64, 580.34)
+
+tpi, 8192 x 8192 cells
+  Nova, CPU                                                          24.05 ms    1.00x the best   (rounds 24.65, 23.45)
+  terrio dem TPI                                                     49.48 ms    2.06x the best   (rounds 49.58, 49.39)
+  gdaldem TPI                                                       412.34 ms   17.14x the best   (rounds 408.50, 416.17)
+
+roughness, 8192 x 8192 cells
+  Nova, CPU                                                          24.49 ms    1.00x the best   (rounds 24.93, 24.05)
+  terrio dem roughness                                               49.10 ms    2.00x the best   (rounds 48.92, 49.28)
+  gdaldem roughness                                                 559.14 ms   22.83x the best   (rounds 559.62, 558.67)
+
+ndvi, 8192 x 8192 cells
+  Nova, CPU                                                          23.89 ms    1.00x the best   (rounds 23.40, 24.39)
+  terrio calc (arrays in memory)                                     39.36 ms    1.65x the best   (rounds 39.17, 39.55)
+  gdal_calc.py (reads 2 GeoTIFF files)                             1197.11 ms   50.10x the best   (rounds 1188.65, 1205.57)
+
+all four, 8192 x 8192 cells
+  Nova, CPU                                                          75.84 ms    1.00x the best   (rounds 75.12, 76.56)
+  terrio dem, 4 runs                                                263.96 ms    3.48x the best   (rounds 263.34, 264.58)
+  gdaldem, 4 runs                                                  3350.11 ms   44.17x the best   (rounds 3343.29, 3356.93)
+
+GDAL 3.8.4 (gdaldem and gdal_calc.py)
+Nova (CPU, C with OpenMP)
+terrio 0.16.1 (Rust, all cores)

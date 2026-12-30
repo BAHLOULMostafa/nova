@@ -1,0 +1,138 @@
+// Operations from language models. Every row is one word (or one attention row), K is the number of values in it.
+
+// softmax: turn scores into probabilities. The largest score is subtracted first, so exp can't overflow.
+kernel largest(x: Gpu[f32, N, K], top: mut Gpu[f32, N]) {
+    top[i] = max(k in 0..K) x[i, k]
+}
+kernel total(x: Gpu[f32, N, K], top: Gpu[f32, N], s: mut Gpu[f32, N]) {
+    s[i] = sum(k in 0..K) exp(x[i, k] - top[i])
+}
+kernel share(x: Gpu[f32, N, K], top: Gpu[f32, N], s: Gpu[f32, N], out: mut Gpu[f32, N, K]) {
+    out[i, k] = exp(x[i, k] - top[i]) / s[i]
+}
+pipeline softmax(x: Gpu[f32, N, K], out: mut Gpu[f32, N, K]) {
+    let top: Gpu[f32, N]
+    let s: Gpu[f32, N]
+    largest(x, top)
+    total(x, top, s)
+    share(x, top, s, out)
+}
+
+// The backward pass of softmax: y is its result, g the gradient that arrives.
+kernel dot(y: Gpu[f32, N, K], g: Gpu[f32, N, K], d: mut Gpu[f32, N]) {
+    d[i] = sum(k in 0..K) y[i, k] * g[i, k]
+}
+kernel softmax_grad(y: Gpu[f32, N, K], g: Gpu[f32, N, K], d: Gpu[f32, N], dx: mut Gpu[f32, N, K]) {
+    dx[i, k] = y[i, k] * (g[i, k] - d[i])
+}
+pipeline softmax_back(y: Gpu[f32, N, K], g: Gpu[f32, N, K], dx: mut Gpu[f32, N, K]) {
+    let d: Gpu[f32, N]
+    dot(y, g, d)
+    softmax_grad(y, g, d, dx)
+}
+
+// Layer normalization: every row gets average 0 and spread 1, then a learned scale and shift.
+kernel average(x: Gpu[f32, N, K], m: mut Gpu[f32, N]) {
+    m[i] = (sum(k in 0..K) x[i, k]) / f32(K)
+}
+kernel spread(x: Gpu[f32, N, K], m: Gpu[f32, N], eps: f32, r: mut Gpu[f32, N]) {
+    r[i] = 1.0 / sqrt((sum(k in 0..K) (x[i, k] - m[i]) * (x[i, k] - m[i])) / f32(K) + eps)
+}
+kernel rescale(x: Gpu[f32, N, K], m: Gpu[f32, N], r: Gpu[f32, N], w: Gpu[f32, K], b: Gpu[f32, K], out: mut Gpu[f32, N, K]) {
+    out[i, k] = (x[i, k] - m[i]) * r[i] * w[k] + b[k]
+}
+pipeline layer_norm(x: Gpu[f32, N, K], w: Gpu[f32, K], b: Gpu[f32, K], eps: f32, out: mut Gpu[f32, N, K]) {
+    let m: Gpu[f32, N]
+    let r: Gpu[f32, N]
+    average(x, m)
+    spread(x, m, eps, r)
+    rescale(x, m, r, w, b, out)
+}
+
+// The same for training: it also returns the averages m and the scales r, because the backward pass needs them.
+pipeline layer_norm_train(x: Gpu[f32, N, K], w: Gpu[f32, K], b: Gpu[f32, K], eps: f32, m: mut Gpu[f32, N], r: mut Gpu[f32, N], out: mut Gpu[f32, N, K]) {
+    average(x, m)
+    spread(x, m, eps, r)
+    rescale(x, m, r, w, b, out)
+}
+
+// The backward pass of layer normalization, first for x. g is the gradient that arrives.
+kernel pull(x: Gpu[f32, N, K], m: Gpu[f32, N], r: Gpu[f32, N], w: Gpu[f32, K], g: Gpu[f32, N, K], p: mut Gpu[f32, N], q: mut Gpu[f32, N]) {
+    p[i] = (sum(k in 0..K) g[i, k] * w[k]) / f32(K)
+    q[i] = (sum(k in 0..K) g[i, k] * w[k] * (x[i, k] - m[i])) * r[i] / f32(K)
+}
+kernel norm_grad(x: Gpu[f32, N, K], m: Gpu[f32, N], r: Gpu[f32, N], w: Gpu[f32, K], g: Gpu[f32, N, K], p: Gpu[f32, N], q: Gpu[f32, N], dx: mut Gpu[f32, N, K]) {
+    dx[i, k] = r[i] * (g[i, k] * w[k] - p[i] - (x[i, k] - m[i]) * r[i] * q[i])
+}
+pipeline layer_norm_back(x: Gpu[f32, N, K], m: Gpu[f32, N], r: Gpu[f32, N], w: Gpu[f32, K], g: Gpu[f32, N, K], dx: mut Gpu[f32, N, K]) {
+    let p: Gpu[f32, N]
+    let q: Gpu[f32, N]
+    pull(x, m, r, w, g, p, q)
+    norm_grad(x, m, r, w, g, p, q, dx)
+}
+
+// Then for the learned scale and shift: sums down the columns.
+kernel weight_grad(x: Gpu[f32, N, K], m: Gpu[f32, N], r: Gpu[f32, N], g: Gpu[f32, N, K], dw: mut Gpu[f32, K], db: mut Gpu[f32, K]) {
+    dw[k] = sum(i in 0..N) g[i, k] * (x[i, k] - m[i]) * r[i]
+    db[k] = sum(i in 0..N) g[i, k]
+}
+pipeline layer_norm_weights(x: Gpu[f32, N, K], m: Gpu[f32, N], r: Gpu[f32, N], g: Gpu[f32, N, K], dw: mut Gpu[f32, K], db: mut Gpu[f32, K]) {
+    weight_grad(x, m, r, g, dw, db)
+}
+
+// A linear layer: every row of x times the weights, plus a shift. PyTorch stores the weights as [results, inputs], so they are turned first.
+kernel turn(w: Gpu[f32, M, K], t: mut Gpu[f32, K, M]) {
+    t[k, j] = w[j, k]
+}
+kernel multiply_add(x: Gpu[f32, N, K], t: Gpu[f32, K, M], b: Gpu[f32, M], out: mut Gpu[f32, N, M]) {
+    out[i, j] = (sum(k in 0..K) x[i, k] * t[k, j]) + b[j]
+}
+pipeline linear(x: Gpu[f32, N, K], w: Gpu[f32, M, K], b: Gpu[f32, M], out: mut Gpu[f32, N, M]) {
+    let t: Gpu[f32, K, M]
+    turn(w, t)
+    multiply_add(x, t, b, out)
+}
+
+// The backward pass of a linear layer for x. g is the gradient that arrives.
+kernel multiply(g: Gpu[f32, N, M], w: Gpu[f32, M, K], dx: mut Gpu[f32, N, K]) {
+    dx[i, k] = sum(j in 0..M) g[i, j] * w[j, k]
+}
+pipeline linear_back(g: Gpu[f32, N, M], w: Gpu[f32, M, K], dx: mut Gpu[f32, N, K]) {
+    multiply(g, w, dx)
+}
+
+// Softmax on f16 data: read and written in 16 bits, calculated in 32 bits, like PyTorch does it.
+kernel largest_f16(x: Gpu[f16, N, K], top: mut Gpu[f32, N]) {
+    top[i] = max(k in 0..K) f32(x[i, k])
+}
+kernel total_f16(x: Gpu[f16, N, K], top: Gpu[f32, N], s: mut Gpu[f32, N]) {
+    s[i] = sum(k in 0..K) exp(f32(x[i, k]) - top[i])
+}
+kernel share_f16(x: Gpu[f16, N, K], top: Gpu[f32, N], s: Gpu[f32, N], out: mut Gpu[f16, N, K]) {
+    out[i, k] = f16(exp(f32(x[i, k]) - top[i]) / s[i])
+}
+pipeline softmax_f16(x: Gpu[f16, N, K], out: mut Gpu[f16, N, K]) {
+    let top: Gpu[f32, N]
+    let s: Gpu[f32, N]
+    largest_f16(x, top)
+    total_f16(x, top, s)
+    share_f16(x, top, s, out)
+}
+
+// Softmax on bf16 data: read and written in 16 bits, calculated in 32 bits, like PyTorch does it.
+kernel largest_bf16(x: Gpu[bf16, N, K], top: mut Gpu[f32, N]) {
+    top[i] = max(k in 0..K) f32(x[i, k])
+}
+kernel total_bf16(x: Gpu[bf16, N, K], top: Gpu[f32, N], s: mut Gpu[f32, N]) {
+    s[i] = sum(k in 0..K) exp(f32(x[i, k]) - top[i])
+}
+kernel share_bf16(x: Gpu[bf16, N, K], top: Gpu[f32, N], s: Gpu[f32, N], out: mut Gpu[bf16, N, K]) {
+    out[i, k] = bf16(exp(f32(x[i, k]) - top[i]) / s[i])
+}
+pipeline softmax_bf16(x: Gpu[bf16, N, K], out: mut Gpu[bf16, N, K]) {
+    let top: Gpu[f32, N]
+    let s: Gpu[f32, N]
+    largest_bf16(x, top)
+    total_bf16(x, top, s)
+    share_bf16(x, top, s, out)
+}

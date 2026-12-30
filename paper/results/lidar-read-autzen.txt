@@ -1,0 +1,23 @@
+command: python3 bench/lidar.py autzen rounds=2 read
+prepared: (10653336, 1552, 1142)
+plugged in: yes
+autzen: 10653336 points, grid 1552 x 1142 cells of 3.0; c2c: 1362598 points against 1488013
+Progress: each line is one tool and task, with its time; the full table comes at the end.
+times: data already in memory, on the GPU for GPU tools (LIDAR_COPIES=1 to include the copies)
+[     3 s] round 1/2  nova_read   read       655.1 ms
+[     7 s] round 1/2  laspy       read       1326.9 ms
+[    13 s] round 1/2  terrio      read       5289.4 ms
+[    34 s] round 2/2  terrio      read       5268.5 ms
+[    56 s] round 2/2  laspy       read       1307.4 ms
+[    62 s] round 2/2  nova_read   read       659.1 ms
+
+read, autzen
+  Nova laz.read (points [N, 3] f32 + classes)                           657.05 ms    1.00x the best   (rounds 655.05, 659.05)
+  laspy.read + NumPy (points [N, 3] f32 + classes)                     1317.16 ms    2.00x the best   (rounds 1326.92, 1307.40)
+  terrio read_points + NumPy (points [N, 3] f32 + classes; one core)   5278.93 ms    8.03x the best   (rounds 5289.41, 5268.46)
+
+Nova's examples/laz.py (laspy 2.7.0 with lazrs, parallel and selective; local points by a Nova kernel)
+laspy 2.7.0 with lazrs (laspy.read, then NumPy)
+terrio 0.16.1 (reading: read_points on one core, and in 8 threads over strips for COPC files)
+
+The whole benchmark took 65 s (with checking every result, tuning and starting one process per tool and task).

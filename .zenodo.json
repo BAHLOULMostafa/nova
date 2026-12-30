@@ -1,0 +1,8 @@
+{
+  "title": "Nova: a safe, auto-tuned array language for fast raster and point-cloud processing on commodity CPUs and GPUs",
+  "creators": [{"name": "BAHLOUL, Mostafa", "affiliation": "Independent researcher, Mnasra, K\u00e9nitra, Morocco"}],
+  "description": "Nova is a small, checked array language that compiles to C with OpenMP and to CUDA. It includes geospatial raster and point-cloud examples, benchmarks against GDAL, terrio, NumPy, SciPy, Numba, CuPy, OpenCV, xarray-spatial, pysheds and Open3D, and the article with all results (paper/).",
+  "license": "Apache-2.0",
+  "upload_type": "software",
+  "keywords": ["array language", "compiler", "GPU", "geospatial", "raster", "point cloud"]
+}

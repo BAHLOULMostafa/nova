@@ -1,0 +1,103 @@
+command: LIDAR_COPIES=1 python3 bench/lidar.py ign rounds=2 read grid surfaces hag c2c engines=nova_gpu,nova_cpu,cupy,numba,numpy,scipy,terrio,open3d_cpu
+plugged in: yes
+ign: 52955937 points, grid 2000 x 2000 cells of 0.5; c2c: 5828225 points against 8260954
+Progress: each line is one tool and task, with its time; the full table comes at the end.
+times: from NumPy arrays in memory to NumPy results in memory, copies to and from the GPU included
+[     0 s] round 1/2  nova_cpu    grid       286.9 ms
+[    67 s] round 1/2  nova_cpu    surfaces   185.8 ms
+[   114 s] round 1/2  nova_cpu    hag        97.6 ms
+[   134 s] round 1/2  nova_cpu    c2c        936.5 ms
+[   198 s] round 1/2  nova_gpu    grid       104.3 ms
+[   232 s] round 1/2  nova_gpu    surfaces   85.9 ms
+[   251 s] round 1/2  nova_gpu    hag        82.0 ms
+[   258 s] round 1/2  nova_gpu    c2c        903.5 ms
+[   287 s] round 1/2  terrio      grid       3009.5 ms
+[   300 s] round 1/2  terrio      surfaces   5146.0 ms
+[   321 s] round 1/2  terrio      read       24058.0 ms
+[   418 s] round 1/2  numpy       grid       1087.9 ms
+[   423 s] round 1/2  numpy       surfaces   1085.8 ms
+[   428 s] round 1/2  numpy       hag        2938.1 ms
+[   441 s] round 1/2  scipy       hag        1781.3 ms
+[   449 s] round 1/2  scipy       c2c        2584.1 ms
+[   460 s] round 1/2  numba       grid       335.2 ms
+[   466 s] round 1/2  numba       surfaces   260.0 ms
+[   470 s] round 1/2  numba       hag        103.9 ms
+[   474 s] round 1/2  cupy        grid       228.7 ms
+[   479 s] round 1/2  cupy        surfaces   222.9 ms
+[   483 s] round 1/2  cupy        hag        409.7 ms
+[   486 s] round 1/2  open3d_cpu  c2c        4639.6 ms
+[   508 s] round 2/2  open3d_cpu  c2c        4611.2 ms
+[   529 s] round 2/2  cupy        grid       228.2 ms
+[   532 s] round 2/2  cupy        surfaces   222.3 ms
+[   535 s] round 2/2  cupy        hag        408.9 ms
+[   539 s] round 2/2  numba       grid       336.8 ms
+[   542 s] round 2/2  numba       surfaces   257.9 ms
+[   545 s] round 2/2  numba       hag        103.2 ms
+[   548 s] round 2/2  scipy       hag        1795.7 ms
+[   557 s] round 2/2  scipy       c2c        2575.2 ms
+[   568 s] round 2/2  numpy       grid       1265.0 ms
+[   574 s] round 2/2  numpy       surfaces   1127.4 ms
+[   579 s] round 2/2  numpy       hag        3002.4 ms
+[   593 s] round 2/2  terrio      grid       2986.2 ms
+[   605 s] round 2/2  terrio      surfaces   5166.8 ms
+[   627 s] round 2/2  terrio      read       23974.0 ms
+[   724 s] round 2/2  nova_gpu    grid       104.3 ms
+[   758 s] round 2/2  nova_gpu    surfaces   85.3 ms
+[   776 s] round 2/2  nova_gpu    hag        82.4 ms
+[   784 s] round 2/2  nova_gpu    c2c        882.6 ms
+[   812 s] round 2/2  nova_cpu    grid       280.6 ms
+[   874 s] round 2/2  nova_cpu    surfaces   180.8 ms
+[   919 s] round 2/2  nova_cpu    hag        98.1 ms
+[   938 s] round 2/2  nova_cpu    c2c        933.9 ms
+
+grid, ign
+  Nova, GPU (with copies)                                               104.33 ms    1.00x the best   (rounds 104.32, 104.33)
+    copy in 55.32 ms + calculation 43.11 ms + copy out 5.85 ms
+  CuPy (with copies)                                                    228.42 ms    2.19x the best   (rounds 228.68, 228.15)
+    copy in 91.91 ms + calculation 122.90 ms + copy out 13.26 ms
+  Nova, CPU                                                             283.73 ms    2.72x the best   (rounds 286.87, 280.59)
+  Numba, 8 threads with their own grids                                 335.99 ms    3.22x the best   (rounds 335.17, 336.81)
+  NumPy                                                                1176.46 ms   11.28x the best   (rounds 1087.92, 1264.99)
+  terrio grid, bin mode (as PDAL writers.gdal) (with building its point cloud)   2997.84 ms   28.73x the best   (rounds 3009.49, 2986.19)
+    copy in 1752.06 ms + calculation 1241.71 ms
+
+surfaces, ign
+  Nova, GPU (with copies)                                                85.57 ms    1.00x the best   (rounds 85.85, 85.29)
+    copy in 60.07 ms + calculation 19.56 ms + copy out 5.79 ms
+  Nova, CPU                                                             183.33 ms    2.14x the best   (rounds 185.82, 180.84)
+  CuPy (with copies)                                                    222.59 ms    2.60x the best   (rounds 222.88, 222.30)
+    copy in 91.55 ms + calculation 118.60 ms + copy out 12.28 ms
+  Numba, 8 threads with their own grids                                 258.94 ms    3.03x the best   (rounds 259.97, 257.92)
+  NumPy                                                                1106.59 ms   12.93x the best   (rounds 1085.79, 1127.40)
+  terrio grid max, count, ground filter + grid min, NumPy for CHM (with building its point cloud)   5156.40 ms   60.26x the best   (rounds 5146.01, 5166.79)
+    copy in 1742.92 ms + calculation 3413.42 ms
+
+hag, ign
+  Nova, GPU (with copies)                                                82.18 ms    1.00x the best   (rounds 81.95, 82.41)
+    copy in 56.79 ms + calculation 6.90 ms + copy out 18.49 ms
+  Nova, CPU                                                              97.85 ms    1.19x the best   (rounds 97.55, 98.14)
+  Numba, parallel                                                       103.54 ms    1.26x the best   (rounds 103.88, 103.20)
+  CuPy, array expressions (with copies)                                 409.30 ms    4.98x the best   (rounds 409.74, 408.87)
+    copy in 91.86 ms + calculation 285.56 ms + copy out 31.94 ms
+  SciPy map_coordinates                                                1788.54 ms   21.76x the best   (rounds 1781.35, 1795.73)
+  NumPy                                                                2970.25 ms   36.14x the best   (rounds 2938.07, 3002.43)
+
+c2c, ign
+  Nova, GPU (grid search, with copies)                                  893.06 ms    1.00x the best   (rounds 903.54, 882.58)
+  Nova, CPU (grid search, examples/nearest.py)                          935.21 ms    1.05x the best   (rounds 936.54, 933.88)
+  SciPy cKDTree with distance_upper_bound, all cores (with building the tree)   2579.62 ms    2.89x the best   (rounds 2584.08, 2575.16)
+  Open3D CPU (compute_point_cloud_distance, KD-tree)                   4625.43 ms    5.18x the best   (rounds 4639.63, 4611.24)
+
+read, ign
+  terrio read_points (a point cloud with every field, no f32 points)  24016.00 ms    1.00x the best   (rounds 24057.98, 23974.02)
+
+CuPy 14.3.0 (cupyx.scatter_max, scatter_min, bincount)
+Nova (CPU, C with OpenMP)
+Nova (GPU)
+NumPy 2.4.6 (bincount and ufunc.at)
+Numba 0.68.1
+Open3D 0.19.0
+SciPy 1.18.1
+terrio 0.16.1
+
+The whole benchmark took 1003 s (with checking every result, tuning and starting one process per tool and task).

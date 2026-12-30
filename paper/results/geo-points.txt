@@ -1,0 +1,57 @@
+plugged in: yes
+
+move and crop, 10,000,000 points
+  Nova, GPU                                                           5.05 ms    1.00x the best   (rounds 5.04, 5.07)
+  Open3D, GPU (transform, then crop: returns the points inside)      10.92 ms    2.16x the best   (rounds 10.94, 10.90)
+  CuPy, array expressions                                            14.22 ms    2.81x the best   (rounds 14.19, 14.26)
+  Nova, CPU                                                          15.25 ms    3.02x the best   (rounds 14.97, 15.53)
+  Numba                                                              18.77 ms    3.71x the best   (rounds 18.88, 18.66)
+  Open3D, CPU (transform, then crop: returns the points inside)     369.46 ms   73.10x the best   (rounds 371.06, 367.86)
+  NumPy                                                             396.67 ms   78.48x the best   (rounds 395.98, 397.37)
+
+height above ground, 10,000,000 points
+  Nova, GPU                                                          18.13 ms    1.00x the best   (rounds 18.11, 18.16)
+  Nova, CPU                                                          77.01 ms    4.25x the best   (rounds 78.23, 75.78)
+  CuPy, array expressions                                            88.41 ms    4.88x the best   (rounds 88.41, 88.41)
+  Numba                                                             126.04 ms    6.95x the best   (rounds 123.58, 128.50)
+  SciPy map_coordinates                                             992.97 ms   54.76x the best   (rounds 977.38, 1008.56)
+  NumPy                                                            1119.97 ms   61.76x the best   (rounds 1117.66, 1122.27)
+
+cloud distance, 50,000 points against 50,000, box
+  Nova, GPU (grid, with copies to and from the GPU)                   5.36 ms    1.00x the best   (rounds 5.44, 5.29)
+  Nova, CPU (grid)                                                    7.81 ms    1.46x the best   (rounds 7.93, 7.70)
+  Nova, GPU (every pair)                                             17.79 ms    3.32x the best   (rounds 17.87, 17.72)
+  Open3D, CPU (compute_point_cloud_distance, KD-tree)                19.11 ms    3.56x the best   (rounds 19.13, 19.09)
+  SciPy cKDTree, all cores (with building the tree)                  19.94 ms    3.72x the best   (rounds 19.92, 19.96)
+  Open3D, GPU (nearest-neighbour search, with building the index)     24.74 ms    4.61x the best   (rounds 24.74, 24.73)
+  Nova, CPU (every pair)                                            538.55 ms  100.38x the best   (rounds 556.15, 520.94)
+
+cloud distance, 200,000 points against 200,000, box
+  Nova, GPU (grid, with copies to and from the GPU)                  21.28 ms    1.00x the best   (rounds 21.25, 21.31)
+  Nova, CPU (grid)                                                   35.83 ms    1.68x the best   (rounds 34.93, 36.74)
+  SciPy cKDTree, all cores (with building the tree)                  93.44 ms    4.39x the best   (rounds 95.65, 91.23)
+  Open3D, CPU (compute_point_cloud_distance, KD-tree)               100.81 ms    4.74x the best   (rounds 99.67, 101.95)
+  Nova, GPU (every pair)                                            288.31 ms   13.55x the best   (rounds 288.11, 288.51)
+  Open3D, GPU (nearest-neighbour search, with building the index)    343.08 ms   16.12x the best   (rounds 342.18, 343.98)
+
+cloud distance, 1,000,000 points against 1,000,000, box
+  Nova, GPU (grid, with copies to and from the GPU)                 115.07 ms    1.00x the best   (rounds 114.98, 115.16)
+  Nova, CPU (grid)                                                  216.54 ms    1.88x the best   (rounds 214.70, 218.38)
+  SciPy cKDTree, all cores (with building the tree)                 739.67 ms    6.43x the best   (rounds 735.31, 744.04)
+  Open3D, CPU (compute_point_cloud_distance, KD-tree)               930.16 ms    8.08x the best   (rounds 930.03, 930.29)
+  Open3D, GPU (nearest-neighbour search, with building the index)   8621.68 ms   74.93x the best   (rounds 8616.69, 8626.67)
+
+cloud distance, 1,000,000 points against 1,000,000, flat
+  Nova, GPU (grid, with copies to and from the GPU)                 107.97 ms    1.00x the best   (rounds 107.11, 108.84)
+  Nova, CPU (grid)                                                  173.16 ms    1.60x the best   (rounds 174.40, 171.92)
+  SciPy cKDTree, all cores (with building the tree)                 640.57 ms    5.93x the best   (rounds 636.36, 644.78)
+  Open3D, CPU (compute_point_cloud_distance, KD-tree)               877.35 ms    8.13x the best   (rounds 877.72, 876.98)
+  Open3D, GPU (nearest-neighbour search, with building the index)   8620.49 ms   79.84x the best   (rounds 8610.13, 8630.85)
+
+CuPy 14.3.0
+Nova (CPU, C with OpenMP)
+Nova (GPU)
+NumPy 2.4.6
+Numba 0.68.1 (all cores)
+Open3D 0.19.0
+SciPy 1.18.1

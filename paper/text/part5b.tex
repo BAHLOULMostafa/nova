@@ -1,0 +1,80 @@
+\subsection{A real elevation model}
+\label{sec:real}
+
+To check that the results do not depend on the synthetic terrain, we repeated the raster benchmarks on a real DEM:
+the Copernicus GLO-30 tile N45 E006~\cite{copdem}, which covers the Mont Blanc massif, reprojected to UTM zone 32N at 30\,m with \texttt{gdalwarp}
+(bilinear) and cut to the largest square without missing cells: $2492\times2492$ cells, heights from 253 to 4\,808\,m.
+The spectral bands stay synthetic, so the spectral indices and NDVI are omitted from Table~\ref{tab:real}.
+
+\begin{table}[t]
+\centering\small
+\caption{Real DEM (Copernicus GLO-30, Alps, $2492\times2492$ cells of 30\,m). The suitability map uses synthetic red and near-infrared bands.}
+\label{tab:real}
+\resizebox{\linewidth}{!}{\input{tables/real}}
+\end{table}
+
+The picture is the same as with synthetic terrain (Table~\ref{tab:real}). Nova's GPU code was the fastest tool for every product.
+On the CPU, Nova was 16 to 55 times faster than \texttt{gdaldem} for each terrain product, and 43 times faster for all four together (6.8 against 291\,ms);
+$4.0\times$ faster than Numba for the four products, $4.4\times$ for D8 flow directions and $4.6\times$ for suitability.
+Two results go the other way: for $2\times2$ averaging Numba took 0.91\,ms and Nova 1.01\,ms, and for the four spectral indices
+(synthetic bands of the same size) Numba took 8.08\,ms and Nova 8.17\,ms. Both tasks mostly move memory;
+the 1\,\% difference for the indices is within run-to-run variation, but Numba's 10\,\% lead for averaging was the same in both rounds.
+
+The real terrain revealed one methodological point. On this DEM, the D8 directions of pysheds differed from our reference in 948 cells (0.02\,\%).
+All of these were exact ties, where two neighbours have the same drop (bilinear reprojection makes such ties frequent);
+pysheds breaks ties in a different order. Our check now accepts a different direction when its drop equals the best drop,
+and pysheds then passes. All other tools agreed with the 64-bit reference within the tolerances of Section~\ref{sec:method}.
+
+\subsection{Against terrio, a GDAL rewrite in Rust}
+\label{sec:terrio}
+
+terrio~\cite{terrio} is a recent open-source library that re-implements GDAL's and PDAL's operations in Rust, without C dependencies,
+aiming to reproduce GDAL's results; unlike the GDAL build we used, it runs on all cores. It offers the \texttt{gdaldem} products,
+\texttt{calc} (band math like \texttt{gdal\_calc.py}) and resampling with \texttt{translate}, so it covers eleven of our raster tasks; it has no GPU code,
+and no focal statistics, D8 directions or curvature. We installed terrio 0.16.1 from PyPI, built its rasters from the arrays in memory
+(\texttt{Raster.from\_array}) and timed only the operation, as for GDAL. Every terrio result passed the same checks as the other tools.
+These runs were made after the main runs, and Nova's CPU code was timed again in the same runs, one process per tool;
+at $8192\times8192$ its times agreed with the main runs within 3\,\%, while on the smaller real DEM, where tasks take about 2\,ms, they varied by up to 50\,\% between rounds.
+
+\begin{table}[t]
+\centering\small
+\caption{Nova (CPU) against terrio 0.16.1 and GDAL 3.8.4, all on the CPU, times in ms. Nova and terrio use all four cores; this GDAL computes on one.
+GDAL's times for the spectral indices, resampling and suitability come from the main runs.}
+\label{tab:terrio}
+\input{tables/terrio}
+\end{table}
+
+terrio is much faster than GDAL: 8 to 16 times for the terrain products and 10.5 times for slope and hillshade, mostly because it uses all four cores
+(Table~\ref{tab:terrio}). The exception is $2\times2$ averaging, where terrio's \texttt{translate} took 89.6\,ms and GDAL's 51.2\,ms.
+Nova's CPU code was faster than terrio in every task: 1.6 to 3.5 times for the terrain products and band math, where both tools are parallel and compiled,
+and 7 to 12 times for resampling and suitability. On the real DEM the ratios were similar (3.1 times for all four products, 7.7 times for suitability), except for the tasks that take about 2\,ms, where they were smaller: 1.3 times for NDVI and 1.6 times for TPI.
+The gap is larger where Nova fuses several steps into one pass (all four products, suitability: slope, then the overlay) and where its
+resampling kernel is a simple formula per output cell, while a general warping engine handles arbitrary transforms.
+
+\paragraph{From GeoTIFF file to GeoTIFF files.} The comparisons above start from arrays in memory. The script \texttt{bench/files.py} times the job as people run it:
+slope (in percent) and hillshade from a deflate-compressed, tiled GeoTIFF of $8192\times8192$ cells, written as two compressed GeoTIFF files,
+with \texttt{gdaldem} (two runs, reading and compressing on all cores), \texttt{terrio dem} (two runs) and Nova's \texttt{examples/terrain.py}
+(one run, in tiles of 4096 cells; Table~\ref{tab:files}). It also times the calculation alone with missing cells declared, each tool in its own process.
+
+\begin{table}[t]
+\centering\small
+\caption{Slope and hillshade, $8192\times8192$ cells, median of 3 rounds. ``Whole job'': read a GeoTIFF file, compute, write two compressed GeoTIFF files.
+``Calculation'': the map in memory, with its nodata value declared; Nova's time includes a copy of the input and new outputs.}
+\label{tab:files}
+\begin{tabular}{l r r r r}
+\toprule
+ & \multicolumn{2}{c}{No missing cells} & \multicolumn{2}{c}{8.6\,\% missing} \\
+Tool & Whole job (s) & Calculation (ms) & Whole job (s) & Calculation (ms) \\
+\midrule
+Nova, CPU & 1.53 & 152 & 1.60 & 151 \\
+terrio 0.16.1 & 1.85 & 244 & 2.20 & 507 \\
+GDAL 3.8.4 & 5.85 & 3036 & 5.63 & 2871 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nova's whole job was 1.21 times faster than terrio's without missing cells and 1.37 times with them, and 3.5 to 3.8 times faster than \texttt{gdaldem}'s;
+reading and compressing files take most of the time for every tool. For the calculation alone, Nova was 1.6 times faster than terrio without missing cells
+and 3.4 times with them: terrio's time doubles with missing cells, Nova's does not change. terrio's maps were identical to GDAL's inside the map, except for
+0.0005\,\% of hillshade cells that differ by 1; Nova's slope differs from GDAL's by at most 0.0013 percentage points, and 0.0012\,\% of its hillshade cells differ by 1.
+Nova's GPU version took 1.6\,s in one round and 3.7\,s in the two others for the whole job; we did not find the reason, and report the median (3.7\,s).

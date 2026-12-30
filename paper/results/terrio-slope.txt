@@ -1,0 +1,15 @@
+plugged in: yes
+
+gdal, 2048 x 2048 cells (no smoothing)
+  Nova, not tuned                           2.310 ms    0.98x Nova's time  (rounds 2.309, 2.310)  default
+  Nova                                      2.351 ms    1.00x Nova's time  (rounds 2.329, 2.374)  (['gy'], 0, 16)
+  terrio (all cores)                       10.636 ms    4.52x Nova's time  (rounds 11.457, 9.816)  slope and hillshade
+  GDAL (1 thread)                          86.456 ms   36.77x Nova's time  (rounds 86.313, 86.600)  slope and hillshade
+
+gdal, 8192 x 8192 cells (no smoothing)
+  Nova                                     40.572 ms    1.00x Nova's time  (rounds 40.582, 40.563)  ([], 0, 0)
+  Nova, not tuned                          40.762 ms    1.00x Nova's time  (rounds 40.849, 40.675)  default
+  terrio (all cores)                      133.041 ms    3.28x Nova's time  (rounds 140.641, 125.442)  slope and hillshade
+  GDAL (1 thread)                        1401.472 ms   34.54x Nova's time  (rounds 1406.472, 1396.472)  slope and hillshade
+
+Nova, GDAL 3.8.4, terrio 0.16.1 (Rust, all cores)

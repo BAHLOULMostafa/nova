@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Using Nova from Python | Nova documentation</title>
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<script>try { const t = localStorage.getItem("nova-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body class="docs">
+<!-- made by website/build_docs.py from docs/3-python.md: edit that file, not this one -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="28" height="28"> Nova <span class="ver">1.0.0</span></a>
+    <nav class="links" id="links" aria-label="Sections">
+      <a href="../index.html#how">How it works</a>
+      <a href="../index.html#gallery">Results</a>
+      <a href="../index.html#speed">Speed</a>
+      <a href="../index.html#start">Get started</a>
+      <a href="../index.html#docs">Docs</a>
+      <a href="https://github.com/BAHLOULMostafa/nova/blob/main/paper/nova.pdf">Article</a>
+    </nav>
+    <div class="actions">
+      <button class="icon" id="theme" type="button" aria-label="Switch between light and dark"><svg class="sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg><svg class="moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+      <a class="icon" href="https://github.com/BAHLOULMostafa/nova" aria-label="Nova on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      <button class="icon menu" id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="wrap docs-grid">
+  <nav class="side" aria-label="Documentation"><p class="side-title">Documentation</p><ul><li><a href="index.html">Overview</a></li>
+<li><a href="1-getting-started.html">Getting started</a></li>
+<li><a href="2-language.html">The language</a></li>
+<li><a href="3-python.html" aria-current="page">Using Nova from Python</a></li>
+<li><a href="4-safety.html">Safety checks and errors</a></li>
+<li><a href="5-examples.html">Examples</a></li></ul>
+    <p class="side-title">More</p><ul><li><a href="https://github.com/BAHLOULMostafa/nova/tree/main/examples">Examples folder</a></li><li><a href="https://github.com/BAHLOULMostafa/nova/blob/main/paper/nova.pdf">The article (PDF)</a></li><li><a href="https://github.com/BAHLOULMostafa/nova/blob/main/CHANGELOG.md">Changelog</a></li></ul></nav>
+  <main id="main" class="doc">
+<h1 id="3-using-nova-from-python">3. Using Nova from Python</h1>
+<h2 id="on-the-cpu">On the CPU</h2>
+<div class="codebox"><button class="copy" type="button">Copy</button><pre><code><span class="k">import</span> nova
+prog = nova.load(&quot;examples/image.nova&quot;)      <span class="c"># checks the whole file</span>
+edges = prog[&quot;edges&quot;]                        <span class="c"># one pipeline</span>
+edges(rgb, out)                              <span class="c"># NumPy arrays; outputs are arguments too</span>
+</code></pre></div>
+<ul>
+<li>Arrays must be NumPy arrays with the exact element type (<code>np.float32</code> for <code>f32</code>, <code>np.uint8</code> for <code>u8</code>, ...) and stored in one piece (<code>np.ascontiguousarray</code>).</li>
+<li>Single values (such as <code>k: f32</code>) are passed as Python numbers.</li>
+<li>A wrong type or shape raises a <code>TypeError</code> before anything runs.</li>
+</ul>
+<h2 id="tuning-find-the-fastest-version">Tuning: find the fastest version</h2>
+<p>Nova can try many versions (which steps to merge, number of threads, row bands) and keep the fastest for your sizes:</p>
+<div class="codebox"><button class="copy" type="button">Copy</button><pre><code>edges.tune(rgb, out)        <span class="c"># takes some seconds</span>
+edges(rgb, out)             <span class="c"># now uses the fastest version</span>
+</code></pre></div>
+<p>From the command line: <code>python3 nova.py tune examples/image.nova edges H=1080 W=1920</code></p>
+<h2 id="on-an-nvidia-gpu">On an NVIDIA GPU</h2>
+<div class="codebox"><button class="copy" type="button">Copy</button><pre><code><span class="k">import</span> nova_gpu
+gpu = nova_gpu.Gpu()                                     <span class="c"># one per program is enough</span>
+fast = nova_gpu.GpuPipeline(gpu, prog[&quot;edges&quot;].P)
+fast.tune(rgb, out)                                      <span class="c"># optional</span>
+fast(rgb, out)                                           <span class="c"># copies in, calculates, copies out</span>
+</code></pre></div>
+<p>Copies are slow. To keep the data on the GPU between calls, use <code>bind</code>:</p>
+<div class="codebox"><button class="copy" type="button">Copy</button><pre><code><span class="k">with</span> fast.bind(rgb, out) <span class="k">as</span> b:
+    b.upload()              <span class="c"># copy the inputs once</span>
+    <span class="k">for</span> _ <span class="k">in</span> range(100):
+        b.run()             <span class="c"># only the calculation</span>
+    b.download()            <span class="c"># copy the outputs back into out</span>
+</code></pre></div>
+<p>If you change <code>rgb</code> in Python, call <code>b.upload()</code> again.</p>
+<h2 id="with-pytorch-tensors">With PyTorch tensors</h2>
+<p>A <code>GpuPipeline</code> also accepts float32 PyTorch tensors that are already on the GPU. Nothing is copied, and the call only starts the work, like PyTorch's own operations:</p>
+<div class="codebox"><button class="copy" type="button">Copy</button><pre><code><span class="k">import</span> torch
+soft = nova_gpu.GpuPipeline(gpu, nova.load(&quot;examples/ai.nova&quot;)[&quot;softmax&quot;].P)
+x = torch.randn(4096, 768, device=&quot;cuda&quot;)
+y = torch.empty_like(x)
+soft(x, y)
+</code></pre></div>
+<p>Tensors must be stored in one piece (<code>.contiguous()</code>), and an output may not share memory with an input.
+For training, <code>examples/torch_softmax.py</code>, <code>examples/torch_layer_norm.py</code> and <code>examples/torch_linear.py</code> show how to give a pipeline gradients.</p>
+<h2 id="the-command-line">The command line</h2>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python3 nova.py check FILE</code></td>
+<td>Checks a program and explains every error</td>
+</tr>
+<tr>
+<td><code>python3 nova.py emit FILE</code></td>
+<td>Prints the C code (add <code>-t cuda</code> for GPU code)</td>
+</tr>
+<tr>
+<td><code>python3 nova.py tune FILE PIPELINE N=...</code></td>
+<td>Finds the fastest CPU version for these sizes</td>
+</tr>
+</tbody>
+</table></div>
+<p>The C code from <code>emit</code> can be called from other languages too.</p>
+<h2 id="where-compiled-code-is-kept">Where compiled code is kept</h2>
+<p>In a cache folder. Set <code>NOVA_CACHE=/some/folder</code> to choose it, for example on a disk with more space.</p>
+<p>Next: <a href="4-safety.html">4. Safety checks and errors</a></p>
+    <div class="pager"><a class="pn prev" href="2-language.html"><small>Previous</small>The language</a><a class="pn next" href="4-safety.html"><small>Next</small>Safety checks and errors</a></div>
+    <p class="edit"><a href="https://github.com/BAHLOULMostafa/nova/blob/main/docs/3-python.md">Edit this page on GitHub</a></p>
+  </main>
+  <aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul><li><a href="#on-the-cpu">On the CPU</a></li><li><a href="#tuning-find-the-fastest-version">Tuning: find the fastest version</a></li><li><a href="#on-an-nvidia-gpu">On an NVIDIA GPU</a></li><li><a href="#with-pytorch-tensors">With PyTorch tensors</a></li><li><a href="#the-command-line">The command line</a></li><li><a href="#where-compiled-code-is-kept">Where compiled code is kept</a></li></ul></aside>
+</div>
+<footer><div class="wrap"><p><b>Nova 1.0.0</b> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE">Apache-2.0 license</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova">GitHub</a></p></div></footer>
+<script src="../app.js"></script>
+</body>
+</html>

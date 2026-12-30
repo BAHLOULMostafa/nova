@@ -1,0 +1,68 @@
+// Prepare an RGB image for an AI model: 5 small steps, written separately.
+kernel to_float(a: Gpu[u8, C, H, W], out: mut Gpu[f32, C, H, W]) {
+    out[c, y, x] = f32(a[c, y, x]) / 255.0
+}
+kernel contrast(a: Gpu[f32, C, H, W], k: f32, out: mut Gpu[f32, C, H, W]) {
+    out[c, y, x] = (a[c, y, x] - 0.5) * k + 0.5
+}
+kernel limit(a: Gpu[f32, C, H, W], out: mut Gpu[f32, C, H, W]) {
+    out[c, y, x] = min(max(a[c, y, x], 0.0), 1.0)
+}
+kernel gamma2(a: Gpu[f32, C, H, W], out: mut Gpu[f32, C, H, W]) {
+    out[c, y, x] = sqrt(a[c, y, x])
+}
+kernel normalize(a: Gpu[f32, C, H, W], mean: f32, scale: f32, out: mut Gpu[f32, C, H, W]) {
+    out[c, y, x] = (a[c, y, x] - mean) * scale
+}
+pipeline prepare(img: Cpu[u8, 3, H, W], k: f32, mean: f32, scale: f32, result: mut Cpu[f32, 3, H, W]) {
+    let g = upload(img)
+    let a: Gpu[f32, 3, H, W]
+    let b: Gpu[f32, 3, H, W]
+    let c: Gpu[f32, 3, H, W]
+    let d: Gpu[f32, 3, H, W]
+    let e: Gpu[f32, 3, H, W]
+    to_float(g, a)
+    contrast(a, k, b)
+    limit(b, c)
+    gamma2(c, d)
+    normalize(d, mean, scale, e)
+    download(e, result)
+}
+
+// Edge detection: steps that read neighbouring pixels.
+kernel gray(rgb: Gpu[f32, 3, H, W], out: mut Gpu[f32, H, W]) {
+    out[y, x] = 0.299 * rgb[0, y, x] + 0.587 * rgb[1, y, x] + 0.114 * rgb[2, y, x]
+}
+kernel blur_x(a: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) {
+    out[y, x] = (sum(k in -2..3) a.edge[y, x + k]) * 0.2
+}
+kernel blur_y(a: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) {
+    out[y, x] = (sum(k in -2..3) a.edge[y + k, x]) * 0.2
+}
+kernel gradient(a: Gpu[f32, H, W], gx: mut Gpu[f32, H, W], gy: mut Gpu[f32, H, W]) {
+    gx[y, x] = a.edge[y, x + 1] - a.edge[y, x - 1]
+    gy[y, x] = a.edge[y + 1, x] - a.edge[y - 1, x]
+}
+kernel strength(gx: Gpu[f32, H, W], gy: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) {
+    out[y, x] = sqrt(gx[y, x] * gx[y, x] + gy[y, x] * gy[y, x])
+}
+pipeline edges(rgb: Gpu[f32, 3, H, W], out: mut Gpu[f32, H, W]) {
+    let g: Gpu[f32, H, W]
+    let bx: Gpu[f32, H, W]
+    let by: Gpu[f32, H, W]
+    let gx: Gpu[f32, H, W]
+    let gy: Gpu[f32, H, W]
+    gray(rgb, g)
+    blur_x(g, bx)
+    blur_y(bx, by)
+    gradient(by, gx, gy)
+    strength(gx, gy, out)
+}
+
+// Matrix multiplication: here to show where Nova loses to tuned libraries.
+kernel mul(a: Gpu[f32, N, K], b: Gpu[f32, K, M], out: mut Gpu[f32, N, M]) {
+    out[i, j] = sum(k in 0..K) a[i, k] * b[k, j]
+}
+pipeline matmul(a: Gpu[f32, N, K], b: Gpu[f32, K, M], out: mut Gpu[f32, N, M]) {
+    mul(a, b, out)
+}
