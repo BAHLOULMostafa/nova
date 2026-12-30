@@ -106,14 +106,14 @@ For training, <code>examples/torch_softmax.py</code>, <code>examples/torch_layer
 </table></div>
 <p>The C code from <code>emit</code> can be called from other languages too.</p>
 <h2 id="where-compiled-code-is-kept">Where compiled code is kept</h2>
-<p>In a cache folder. Set <code>NOVA_CACHE=/some/folder</code> to choose it, for example on a disk with more space.</p>
+<p>In a cache folder, <code>~/.cache/nova</code>. Set <code>NOVA_CACHE=/some/folder</code> to choose another, for example on a disk with more space. The folder must be yours: Nova runs the code in it, so it refuses a folder that other users can change.</p>
 <p>Next: <a href="4-safety.html">4. Safety checks and errors</a></p>
     <div class="pager"><a class="pn prev" href="2-language.html"><small>Previous</small>The language</a><a class="pn next" href="4-safety.html"><small>Next</small>Safety checks and errors</a></div>
     <p class="edit"><a href="https://github.com/BAHLOULMostafa/nova/blob/main/docs/3-python.md">Edit this page on GitHub</a></p>
   </main>
   <aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul><li><a href="#on-the-cpu">On the CPU</a></li><li><a href="#tuning-find-the-fastest-version">Tuning: find the fastest version</a></li><li><a href="#on-an-nvidia-gpu">On an NVIDIA GPU</a></li><li><a href="#with-pytorch-tensors">With PyTorch tensors</a></li><li><a href="#the-command-line">The command line</a></li><li><a href="#where-compiled-code-is-kept">Where compiled code is kept</a></li></ul></aside>
 </div>
-<footer><div class="wrap"><p><b>Nova 1.0.0</b> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE">Apache-2.0 license</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova">GitHub</a></p></div></footer>
+<footer><div class="wrap"><p><b>Nova 1.0.0</b> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE">Apache-2.0 license</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE-THIRD-PARTY.md">Third-party licenses</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova">GitHub</a></p></div></footer>
 <script src="../app.js"></script>
 </body>
 </html>

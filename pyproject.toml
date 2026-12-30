@@ -11,7 +11,7 @@ requires-python = ">=3.10"
 dependencies = ["numpy"]
 authors = [{ name = "Mostafa BAHLOUL" }]
 license = "Apache-2.0"
-license-files = ["LICENSE", "NOTICE"]
+license-files = ["LICENSE", "NOTICE", "LICENSE-THIRD-PARTY.md"]
 
 [project.optional-dependencies]
 bf16 = ["ml_dtypes"]          # NumPy arrays of bf16 numbers

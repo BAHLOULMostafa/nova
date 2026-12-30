@@ -1,0 +1,12 @@
+\begin{tabular}{l l r r r r}
+\toprule
+Task & Cores & Nova & Numba, by hand & terrio & GDAL \\
+\midrule
+Slope and hillshade & one & 67.8 & \textbf{61.4} & 530 & 1426 \\
+ & all & 45.0 & \textbf{42.7} & 136 & 323 \\
+Slope and hillshade, 8.6\,\% missing & one & 108 & \textbf{83.5} & 2122 & 2958 \\
+ & all & 44.8 & \textbf{43.6} & 550 & 642 \\
+Aspect, TRI, TPI, roughness & one & \textbf{272} & 1364 & 797 & 3534 \\
+ & all & \textbf{96.3} & 328 & 289 & 877 \\
+\bottomrule
+\end{tabular}

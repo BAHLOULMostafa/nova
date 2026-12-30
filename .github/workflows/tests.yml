@@ -1,0 +1,33 @@
+# The CPU tests on every push and pull request. GitHub's machines have no NVIDIA GPU, so the tests skip their
+# real-GPU parts (the CUDA code is still generated, compiled with clang and checked in emulation by test_nova).
+# The GPU tests (tests/test_gpu.py, tests/test_torch.py) run on the author's laptop before each release.
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [test_nova, test_scatter, test_types, test_laz]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install NumPy
+        run: pip install numpy ml_dtypes
+      - name: Compilers
+        run: gcc --version | head -1 && clang++ --version | head -1
+      - name: Run tests/${{ matrix.test }}.py
+        env:
+          NOVA_CACHE: ${{ runner.temp }}/nova
+          OMP_WAIT_POLICY: passive
+        run: python -W ignore tests/${{ matrix.test }}.py

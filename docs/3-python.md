@@ -70,6 +70,6 @@ For training, `examples/torch_softmax.py`, `examples/torch_layer_norm.py` and `e
 The C code from `emit` can be called from other languages too.
 
 ## Where compiled code is kept
-In a cache folder. Set `NOVA_CACHE=/some/folder` to choose it, for example on a disk with more space.
+In a cache folder, `~/.cache/nova`. Set `NOVA_CACHE=/some/folder` to choose another, for example on a disk with more space. The folder must be yours: Nova runs the code in it, so it refuses a folder that other users can change.
 
 Next: [4. Safety checks and errors](4-safety.md)

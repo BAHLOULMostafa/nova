@@ -676,6 +676,185 @@ const SPEED = [
   ]
  },
  {
+  "group": "Equal cores for every tool: terrain, 8192 x 8192 cells, CPU",
+  "tasks": [
+   {
+    "name": "Slope and hillshade, one core",
+    "times": [
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 61.4,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 67.8,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 530.4,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 1426.1,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Slope and hillshade, all cores",
+    "times": [
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 42.7,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 45.0,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 136.0,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 322.9,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Slope and hillshade, 8.6 % missing, one core",
+    "times": [
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 83.5,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 107.7,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 2122.0,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 2957.5,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Slope and hillshade, 8.6 % missing, all cores",
+    "times": [
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 43.6,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 44.8,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 549.6,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 642.4,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Aspect, TRI, TPI, roughness, one core",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 271.6,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 796.8,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 1363.5,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 3534.1,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Aspect, TRI, TPI, roughness, all cores",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 96.3,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 289.4,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 327.9,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 876.7,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ },
+ {
   "group": "Terrain like gdaldem: 8192 x 8192 cells",
   "tasks": [
    {

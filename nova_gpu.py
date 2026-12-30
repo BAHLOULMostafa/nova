@@ -27,8 +27,7 @@ def compile_ptx(code, arch):
     """CUDA source -> PTX text, using clang and the small stub headers in tests/."""
     stubs = {out: open(os.path.join(STUBS, src)).read() for out, src in (("cuda_runtime.h", "cuda_stub.h"), ("math.h", "math_stub.h"))}
     cmd = ["clang++", "-x", "cuda", "--cuda-device-only", f"--cuda-gpu-arch={arch}", "-nocudainc", "-nocudalib", "-Wno-unknown-cuda-version", "-O3", "-S"]
-    os.makedirs(nova.CACHE, mode=0o700, exist_ok=True)
-    path = os.path.join(nova.CACHE, hashlib.sha256("\0".join([*cmd, code, *stubs.values()]).encode()).hexdigest()[:24] + ".ptx")
+    path = os.path.join(nova.cache_dir(), hashlib.sha256("\0".join([*cmd, code, *stubs.values()]).encode()).hexdigest()[:24] + ".ptx")
     if not os.path.exists(path):
         if not shutil.which("clang++"): raise GpuError("clang++ is needed to compile GPU code")
         with tempfile.TemporaryDirectory() as tmp:

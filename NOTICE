@@ -2,3 +2,10 @@ Nova
 Copyright 2026 Mostafa BAHLOUL
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It contains polynomial coefficients from the Cephes Math Library,
+Copyright 1984, 1987, 1989, 1992, 1995, 2000 by Stephen L. Moshier.
+Third-party code, data and tools, with their licenses, are listed in LICENSE-THIRD-PARTY.md.
+
+Nova is provided "AS IS", without warranties or conditions of any kind, and its author and contributors
+are not liable for damages from its use: see sections 7 and 8 of the LICENSE.

@@ -11,7 +11,7 @@ From Python:  nova.load(FILE)[PIPELINE](input_array, 0.5, output_array)
 """
 __version__ = "1.0.0"
 import matmul_gen
-import ctypes, hashlib, itertools, json, os, re, subprocess, sys, tempfile, time
+import ctypes, hashlib, itertools, json, os, re, subprocess, sys, time
 
 # ---------------------------------------------------------------- errors
 class NovaError(Exception):
@@ -696,7 +696,8 @@ static NV_FN float nv_logf(float x) {
     p = fmaf(p, m, -0.166895032f); p = fmaf(p, m, 0.200107709f); p = fmaf(p, m, -0.249995068f); p = fmaf(p, m, 0.333332092f); p = fmaf(p, m, -0.5f);
     r = fmaf(p, m * m, e * 1.42860677e-06f) + m; r = fmaf(e, 0.693145752f, r); b.i = 0x7f800000;
     return x > 0.0f && x < b.f ? r : x == 0.0f ? -b.f : x < 0.0f ? b.f - b.f : x; }
-/* atan2 without branches, so the CPU can do 8 at once: the same formulas as atan2f in nova_include/math_stub.h (Cephes polynomials). */
+/* atan2 without branches, so the CPU can do 8 at once: the same formulas as atan2f in nova_include/math_stub.h
+   (polynomial from the Cephes Math Library, Copyright 1984, 1987, 1989, 1992 by Stephen L. Moshier: see LICENSE-THIRD-PARTY.md). */
 static NV_FN float nv_atan2f(float y, float x) {
     float ax = __builtin_fabsf(x), ay = __builtin_fabsf(y), n = ax < ay ? ax : ay, d = ax < ay ? ay : ax, inf = __builtin_inff();
     float t = d == 0.0f ? 0.0f : n == inf ? 1.0f : n / d; int big = t > 0.414213562f;
@@ -1144,7 +1145,17 @@ def emit_cuda(P, plan=None, suffix="", block=0, head=True, launches=None):
     return "\n".join(L)
 
 # ---------------------------------------------------------------- compile, run, tune
-CACHE = os.environ.get("NOVA_CACHE", os.path.join(tempfile.gettempdir(), f"nova-cache-{os.getuid() if hasattr(os, 'getuid') else 0}"))
+CACHE = os.environ.get("NOVA_CACHE") or os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache"), "nova")
+def cache_dir():
+    """The folder of compiled code, which Nova loads and runs. It must be a real folder (not a link) owned by this user,
+    and nobody else may write to it: otherwise another user could put a library there for Nova to load."""
+    os.makedirs(CACHE, mode=0o700, exist_ok=True)
+    st = os.lstat(CACHE)
+    import stat
+    if not stat.S_ISDIR(st.st_mode): raise RuntimeError(f"the Nova cache {CACHE} is not a folder (set NOVA_CACHE to another place)")
+    if hasattr(os, "getuid") and (st.st_uid != os.getuid() or st.st_mode & 0o002 or (st.st_mode & 0o020 and st.st_gid != os.getgid())):     # group write only for the user's own group
+        raise RuntimeError(f"the Nova cache {CACHE} belongs to another user or others can write to it, so Nova won't load code from it (set NOVA_CACHE to a folder of your own)")
+    return CACHE
 CFLAGS = ["-O3", "-march=native", "-fopenmp", "-fno-math-errno", "-fno-trapping-math", "-shared", "-fPIC"]
 CT = {"f32": ctypes.c_float, "f64": ctypes.c_double, "i32": ctypes.c_int32, "u8": ctypes.c_uint8, "i16": ctypes.c_int16, "u16": ctypes.c_uint16, "f16": ctypes.c_uint16, "bf16": ctypes.c_uint16}
 NUMPY = {"f32": "float32", "f64": "float64", "i32": "int32", "u8": "uint8", "i16": "int16", "u16": "uint16", "f16": "float16"}
@@ -1158,9 +1169,8 @@ def np_dtype(elem):
 CODES = {1: "a size is out of range", 2: "an array is missing", 3: "an output overlaps another array", 4: "out of memory"}
 
 def build(code, flags=()):
-    os.makedirs(CACHE, mode=0o700, exist_ok=True)
     cmd = ["gcc", *CFLAGS, *flags]
-    so = os.path.join(CACHE, hashlib.sha256((" ".join(cmd) + code).encode()).hexdigest()[:24] + ".so")
+    so = os.path.join(cache_dir(), hashlib.sha256((" ".join(cmd) + code).encode()).hexdigest()[:24] + ".so")
     if not os.path.exists(so):
         tmp = f"{so}.{os.getpid()}"
         r = subprocess.run([*cmd, "-x", "c", "-", "-o", tmp, "-lm"], input=code, text=True, capture_output=True)

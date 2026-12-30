@@ -177,11 +177,13 @@ gpu(*args)               <span class="c"># NumPy arrays are copied in and out; P
       <summary>Where Nova loses</summary>
       <ul>
         <li>On the CPU, Numba's parallel loops are faster for statistics by zone (1.5 to 1.7&times;) and histograms (1.3&times;). The reason is not found yet.</li>
+        <li>For slope and hillshade on the CPU, a parallel loop written by hand in Numba takes 3 to 22&nbsp;% less time than Nova (group &ldquo;Equal cores&rdquo; in the chart).</li>
+        <li><code>gdaldem</code> uses one core. In the groups &ldquo;Terrain&rdquo; and &ldquo;Real DEM&rdquo; it runs as it is, against Nova on all cores; the group &ldquo;Equal cores&rdquo; gives every tool the same number of cores.</li>
         <li>Work that only moves memory (NDVI, 2&times;2 averaging) runs at the same speed in every parallel tool; Numba was 10&nbsp;% faster for averaging on the real DEM.</li>
         <li>On the 53-million-point tile, the GPU was no faster than the CPU for the distance between flight lines.</li>
         <li>Copies to the GPU can cost more than the calculation: 55&nbsp;ms to copy the 53 million points, 43&nbsp;ms to grid them. Nova's GPU still won every task with copies included, but for height above ground only by 1.2&times; over its CPU code.</li>
         <li>Reading LAZ files: Nova's reader is 2.5&times; faster than terrio read in 8 threads over strips of a COPC tile (7.7&times; faster than its one-core <code>read_points</code>). Most of that gain comes from the Rust decoder lazrs, used through laspy; Nova's own part is turning the records into points (0.08&nbsp;s instead of 1.1&nbsp;s in NumPy).</li>
-        <li>Nova only calculates: writing files, reprojection and vectors are for GDAL, rasterio or terrio. With GeoTIFF files, Nova's lead over <code>gdaldem</code> for slope and hillshade falls from 18&times; to 3.4&times;.</li>
+        <li>Nova only calculates: writing files, reprojection and vectors are for GDAL, rasterio or terrio. With GeoTIFF files read and written, Nova is 3.5&times; faster than <code>gdaldem</code> for slope and hillshade with missing cells; the calculation alone, on equal cores, is 14 to 27&times; faster.</li>
         <li>All numbers come from one laptop. Nova is experimental, tested on one CPU family and one GPU.</li>
       </ul>
     </details>
@@ -227,8 +229,9 @@ nova check examples/lidar.nova</pre></div>
 
 <footer>
   <div class="wrap">
-    <p><b>Nova 1.0.0</b> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE">Apache-2.0 license</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/CITATION.cff">How to cite</a> (DOI <a href="https://doi.org/10.5281/zenodo.25811524">10.5281/zenodo.25811524</a>) &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/CHANGELOG.md">Changelog</a> &middot; by Mostafa BAHLOUL, engineer in geoinformation, Mnasra, K&eacute;nitra, Morocco</p>
+    <p><b>Nova 1.0.0</b> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE">Apache-2.0 license</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE-THIRD-PARTY.md">Third-party licenses</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/CITATION.cff">How to cite</a> (DOI <a href="https://doi.org/10.5281/zenodo.25811524">10.5281/zenodo.25811524</a>) &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/CHANGELOG.md">Changelog</a> &middot; by Mostafa BAHLOUL, engineer in geoinformation, Mnasra, K&eacute;nitra, Morocco</p>
     <p>Data in the pictures: LiDAR HD &copy; IGN, Etalab Open Licence 2.0. Contains modified Copernicus Sentinel data 2024. Copernicus DEM GLO-30 &copy; DLR e.V. 2010&ndash;2014 and &copy; Airbus Defence and Space GmbH 2014&ndash;2018, provided under COPERNICUS by the European Union and ESA. ESA WorldCover 2021, CC BY 4.0. Autzen: PDAL sample data.</p>
+    <p>Nova is experimental and provided &ldquo;as is&rdquo;, without warranty; the author and contributors are not liable for damages from its use (sections 7 and 8 of the license). Check the results before you rely on them.</p>
     <p>Nova's code and text were written with the help of an AI assistant (Claude, by Anthropic); the author directed the work and checked the results.</p>
   </div>
 </footer>

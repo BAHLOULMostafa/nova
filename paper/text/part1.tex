@@ -101,7 +101,7 @@ Indexes may be computed from data, for example \texttt{z.edge[i32(floor(fy)), c]
 and its range is inside the array; otherwise the program must use \texttt{.edge}, which clamps the index to the nearest valid one.
 (ii) \emph{No write races}: each kernel writes an output only at its own position, so no two threads can write the same element,
 and a temporary array is written once and read only after it is complete. The one exception is explicit: \texttt{out[h[i]] += v}, \texttt{max=} and \texttt{min=} add to a place computed from the data,
-with an order-independent operation; such an output cannot be read in the same kernel, and a kernel cannot both write its own positions and add to computed ones.
+with $+$, $\max$ or $\min$, whose result does not depend on the order of the threads except for the rounding of decimal sums, which may differ in the last bits from run to run; such an output cannot be read in the same kernel, and a kernel cannot both write its own positions and add to computed ones.
 (iii) \emph{No silent type mixing}: an \texttt{i32} is never combined with an \texttt{f32} without an explicit conversion,
 whole numbers can only be divided by positive constants (so no division by zero), and every conversion is defined for all inputs
 (out-of-range values saturate, NaN becomes 0). There is no plain assignment to a computed place (\texttt{out[h[i]] = \ldots}) and no user-written loop;

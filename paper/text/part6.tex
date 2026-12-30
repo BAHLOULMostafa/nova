@@ -8,8 +8,11 @@ on a larger GPU, memory-bound kernels would gain from higher bandwidth. The rank
 \paragraph{What is timed.} Times exclude reading and writing files and, for GPU tools, copying the data to the GPU (both are measured for the IGN tile in Section~\ref{sec:realdata}),
 except where stated (the nearest-neighbour search includes its copies and its grid construction, like the trees of the other tools).
 For a single operation on data that starts and ends on disk, file input and output can dominate:
-in an earlier measurement with GeoTIFF files, the advantage of Nova over \texttt{gdaldem} for slope and hillshade fell from $18\times$
-for the calculation alone to $3.4\times$ for the whole job. GDAL's times also include building its in-memory datasets.
+with GeoTIFF files, the advantage of Nova over \texttt{gdaldem} for slope and hillshade with missing cells was $3.5\times$ for the whole job (Table~\ref{tab:files}),
+against $14\times$ (all cores) to $27\times$ (one core) for the calculation alone (Table~\ref{tab:cores}). GDAL's times also include building its in-memory datasets.
+
+\paragraph{Few rounds.} Most times are the mean of two rounds, each the median of several calls, and the file jobs are the median of three rounds; Table~\ref{tab:cores} uses five.
+Differences below about 10\,\% between two tools should not be read as a ranking.
 
 \paragraph{Synthetic data.} Synthetic rasters and clouds have no missing data except where added on purpose,
 and their value distributions are smoother than real ones. The speed of the stencil kernels does not depend on the values,

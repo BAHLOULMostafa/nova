@@ -141,6 +141,7 @@ The whole benchmark took 99 s (with checking every result, tuning and starting o
 | `.venv-compare/small/bin/python bench/lidar_job.py nova` (then `terrio8`, `terrio1`, `compare`) | A whole job on the IGN tile: from the LAZ file to four rasters, Nova against terrio |
 | `ZONAL_QUICK=1 python3 bench/zonal.py` | Statistics by land-cover class and histograms on a Sentinel-2 grid (needs `bench/realraster.py` first) |
 | `GEO_QUICK=1 python3 bench/geo.py` | `gdaldem` products (aspect, TRI, TPI, roughness) and NDVI against GDAL, terrio and others |
+| `python3 bench/cores.py` | Terrain maps with **the same number of cores** for Nova, Numba, terrio and GDAL: one core, then all (10 minutes; `CORES_QUICK=1` for a 1-minute check) |
 | `python3 bench/terrain.py` | Slope and hillshade against GDAL and others (GDAL from the system's Python 3.12) |
 | `python3 bench/analysis.py` | Focal statistics, resampling, flow direction, curvature, suitability |
 | `python3 bench/others.py` | Image processing and matrix multiplication against Numba, JAX, Taichi and Triton (see the top of the file for its environments) |

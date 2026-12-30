@@ -2,6 +2,7 @@
 
 **An experimental language for safe, fast array calculations, used from Python.**
 
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25811524.svg)](https://doi.org/10.5281/zenodo.25811524)
 
 <p align="center">
@@ -24,20 +25,26 @@ and times many versions to find a fast one on your machine.
 
 Website with pictures of the results, an interactive speed chart and the documentation: https://bahloulmostafa.github.io/nova/ (made from [`website/`](website/)).
 
-## Result: terrain maps, Nova against GDAL
-Slope and hillshade from an elevation map of 8192 x 8192 cells (30 m) in which 8.6 % of the cells have no data, on a laptop (Intel i5-10400H, NVIDIA Quadro T2000):
+## Result: terrain maps, Nova against GDAL, terrio and Numba
+Slope and hillshade from an elevation map of 8192 x 8192 cells (30 m) in which 8.6 % of the cells have no data, on a laptop (Intel i5-10400H with 4 cores, NVIDIA Quadro T2000):
 
-| | Whole job with GeoTIFF files | Calculation only |
-|---|---|---|
-| **Nova** (CPU) | **1.64 s** | **160 ms** |
-| terrio 0.16.1 (Rust rewrite of GDAL, all cores) | 2.20 s | 507 ms |
-| GDAL 3.8.4 (`gdaldem`) | 5.69 s | 2925 ms |
-| | **Nova is 3.4 times faster than GDAL, 1.4 times faster than terrio** | **18 times faster than GDAL, 3.4 times faster than terrio** |
+| | Whole job with GeoTIFF files | Calculation only, all cores | Calculation only, one core |
+|---|---|---|---|
+| **Nova** (CPU) | **1.60 s** | 45 ms | 108 ms |
+| Numba 0.68.1 (one parallel loop, written by hand) | not measured | **44 ms** | **84 ms** |
+| terrio 0.16.1 (Rust rewrite of GDAL) | 2.20 s | 550 ms | 2122 ms |
+| GDAL 3.8.4 (`gdaldem`) | 5.63 s | 642 ms, when we cut the map into 16 strips | 2958 ms |
 
-Both give the same maps inside the map: the same missing cells, slope within 0.0013 %, and hillshade equal except for 0.0011 % of cells that differ by 1 (rounding).
-This GDAL version calculates on one CPU core; reading and writing files use all cores in all tools. terrio's row comes from a later run (`bench/files.py`, 2026-12-30), in which Nova took 1.60 s and 151 ms and GDAL 5.63 s and 2871 ms. One made-up map on one computer: details and the other tools are under [Terrain maps](#terrain-maps-geospatial-slope-and-hillshade).
+- **For the whole job, as people run it, Nova is 3.5 times faster than GDAL** and 1.4 times faster than terrio. Reading and compressing the files takes most of the time.
+- **For the calculation alone, with the same number of cores, Nova is 14 times (all cores) to 27 times (one core) faster than GDAL.** `gdaldem` itself uses one core; the strips are our addition, to be fair to it. Without missing cells it is 7 to 21 times.
+- **Numba is the closest rival, and here it is a little faster than Nova**: 3 % less time on all cores, 22 % less on one core. The Numba loop was written and merged by hand; in Nova these are two short steps that it checks and merges itself.
+- For aspect, TRI, TPI and roughness together, Nova wins against all three on equal cores: 3.4 to 5 times faster than Numba, 3 times faster than terrio and 9 to 13 times faster than GDAL.
 
-The other `gdaldem` products (aspect, TRI, TPI, roughness), all four from one map of 8192 x 8192 cells: **Nova takes 76 ms on the CPU and 8 ms on the GPU; `gdaldem` takes 3362 ms** (calculation only). On real LiDAR (53 million points) and real Sentinel-2 rasters, Nova's GPU code is the fastest tool in every gridding and zonal task: see [Real data](#real-data-lidar-sentinel-2-and-land-cover). Seven more raster analyses and three point-cloud tasks, including a real map of the Alps, are compared with GDAL, OpenCV, Numba, CuPy, xarray-spatial, pysheds, SciPy and Open3D: see [More geospatial work and point clouds](#more-geospatial-work-and-point-clouds) and the article in [`paper/nova.pdf`](paper/nova.pdf).
+The maps are the same inside the map: the same missing cells, slope within 0.0013 %, and hillshade equal to GDAL's except for 0.0011 % of cells that differ by 1 (rounding).
+Calculation: `bench/cores.py`, 2026-12-30, median of 5 rounds. Nova and Numba write into arrays that already exist, GDAL and terrio make new ones; when Nova also copies its input and makes new outputs in each call, it takes 151 ms on all cores.
+Whole job: `bench/files.py`, 3 rounds. One made-up map on one computer: details and the other tools are under [Terrain maps](#terrain-maps-geospatial-slope-and-hillshade).
+
+On real LiDAR (53 million points) and real Sentinel-2 rasters, Nova's GPU code is the fastest tool in every gridding and zonal task: see [Real data](#real-data-lidar-sentinel-2-and-land-cover). Seven more raster analyses and three point-cloud tasks, including a real map of the Alps, are compared with GDAL, OpenCV, Numba, CuPy, xarray-spatial, pysheds, SciPy and Open3D: see [More geospatial work and point clouds](#more-geospatial-work-and-point-clouds) and the article in [`paper/nova.pdf`](paper/nova.pdf).
 
 ## Why we built it
 Fast code for graphics cards (GPUs) is usually hard to write:
@@ -396,8 +403,25 @@ The calculation itself takes about 50 ms of Nova's 1.66 s: reading and compressi
 | Nova on the GPU | 1.82 s | |
 | GDAL 3.8.4 (`gdaldem`, calculation on one core) | 5.69 s | 2925 ms |
 
-Missing cells slow GDAL down more than Nova: Nova is about 3.4 times faster with files and about 18 times faster for the calculation.
+Nova is about 3.4 times faster with files. The calculation alone is about 18 times faster, but that compares all cores with one core: on equal cores, see the next table.
+
 Inside the map, both give exactly the same missing cells, slope differs by at most 0.0013 %, and 0.0011 % of hillshade cells differ by 1.
+
+**The same number of cores for every tool** (`bench/cores.py`, 8192 x 8192 cells, calculation only, median ms of 5 rounds, 2026-12-30; raw output in `paper/results/cores-8192.txt`):
+
+| Work | Cores | Nova | Numba, one loop by hand | terrio | GDAL |
+|---|---|---|---|---|---|
+| Slope and hillshade | one | 67.8 | **61.4** | 530 | 1426 |
+| | all | 45.0 | **42.7** | 136 | 323 |
+| Slope and hillshade, 8.6 % missing | one | 108 | **83.5** | 2122 | 2958 |
+| | all | 44.8 | **43.6** | 550 | 642 |
+| Aspect, TRI, TPI and roughness | one | **272** | 1364 | 797 | 3534 |
+| | all | **96.3** | 328 | 289 | 877 |
+
+- `gdaldem` uses one core. For "all", we cut the map into 4, 8 or 16 strips, ran `gdaldem` on them in threads and kept the fastest; cutting and joining are not timed.
+- Using all cores makes GDAL 4.0 to 4.6 times faster, so **cores explain only a part of the difference**. We did not measure what makes up the rest; one pass over the map for all products and loops that handle 8 cells at once are the likely reasons.
+- Numba wins for slope and hillshade (3 to 22 % less time). Nova wins for the four products (3.4 to 5 times), mostly because the C compiler can vectorise Nova's `atan2`. Numba's `fastmath` option did not help there: the same time within 2 %, and wrong aspects.
+- Nova and Numba write into existing arrays; GDAL and terrio make new ones in each call.
 
 **Only the calculation**, arrays already in memory (`bench/terrain.py`, median ms, lower is better):
 
@@ -421,7 +445,7 @@ Inside the map, both give exactly the same missing cells, slope differs by at mo
 | NumPy + SciPy 1.18.1 (one core) | 239 | 4464 |
 
 - **Nova wins on the GPU**: the next best, hand-written CUDA, takes 38 to 42% more time.
-- **GDAL takes about 28 to 35 times as long for the calculation**, but it uses one core here, and on whole files the difference is 2.4 times, because reading and writing files is slow for everyone.
+- **GDAL takes about 28 to 35 times as long for the calculation**, but it uses one core here. On equal cores it is 7 to 21 times (table above), and on whole files 2.4 to 3.8 times, because reading and writing files is slow for everyone.
 - **Numba beats Nova on the CPU** (11 to 34% less time) when all steps are merged by hand into one loop that keeps only a few rows.
 - **With copies, the GPU loses to the CPU** for one map: copying takes 10 times as long as the work. The GPU makes sense when the data stays on it for several steps.
 - Not done yet: maps in degrees (use `--cell=`), and reading the next tile while the current one is calculated.
@@ -441,7 +465,7 @@ From `bench/geo.py` and `bench/analysis.py` on the laptop (i5-10400H with 4 core
 | NDVI from two 16-bit bands | **3.1** | 23.7 | 23.8 | 30.3 | 344 | 1203 (reads 2 GeoTIFF files) |
 
 - **Nova gives the same results as GDAL** inside the map: TPI, roughness and NDVI exactly, aspect within 0.00003 degrees, TRI within 0.00006 m. GDAL leaves the outer ring empty; Nova repeats the nearest cell there.
-- **On the CPU, Nova takes 17 to 51 times less time than `gdaldem`** per product, and 44 times less for all four. This GDAL version uses one core; Nova uses all four. Against Numba (all cores, one hand-written loop) Nova takes 4 times less for all four. Aspect became 8 times faster with Nova's own `atan2`, which the C compiler can vectorise.
+- **On the CPU, Nova takes 17 to 51 times less time than `gdaldem`** per product, and 44 times less for all four. This GDAL version uses one core and Nova all four; on equal cores, Nova takes 9 to 13 times less for all four (`bench/cores.py`). Against Numba (all cores, one hand-written loop) Nova takes 4 times less for all four. Aspect became 8 times faster with Nova's own `atan2`, which the C compiler can vectorise.
 - NDVI only moves memory: Nova and Numba are equal on the CPU.
 
 **Everyday raster analyses** (`examples/analysis.nova`), 8192 x 8192 cells:
@@ -680,6 +704,8 @@ arithmetic directly on 16-bit numbers (convert with `f32(...)` first), loops who
 | `paper/` | The article, its LaTeX source and the raw benchmark results (CC BY 4.0, see [`paper/README.md`](paper/README.md)) |
 | `nova_include/` | Two small headers the GPU code is compiled with, instead of the CUDA toolkit's |
 | `.github/workflows/release.yml` | Builds, checks and publishes a release when a version tag is pushed |
+| `.github/workflows/tests.yml` | Runs the CPU tests on every push |
+| `LICENSE-THIRD-PARTY.md` | Third-party code, data and tools, and their licenses |
 | `CHANGELOG.md` | What each version contains |
 
 ## Check the numbers yourself
@@ -690,9 +716,15 @@ including a mode that also times the copies to and from the GPU and reading the 
 ## License and citation
 Copyright (C) 2026 Mostafa BAHLOUL.
 
-Nova is open-source software under the **Apache License, version 2.0** (Apache-2.0, see `LICENSE` and `NOTICE`).
+Nova is open-source software under the **Apache License, version 2.0** (Apache-2.0, see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)).
+The third-party code, data and tools behind it, with their licenses, are listed in [`LICENSE-THIRD-PARTY.md`](LICENSE-THIRD-PARTY.md).
 You may use, change and share it, also in commercial and closed-source products, as long as you keep the copyright and license notices
 and say which files you changed. The license also gives a patent license from each contributor.
+
+**No warranty, no liability.** Nova is experimental and is provided "as is", without warranties of any kind. As sections 7 and 8 of the license say,
+you use it at your own risk, and the author and contributors are not liable for any damages from using it, such as wrong results, lost data or lost profits,
+unless the law requires it. Check the results before you rely on them.
+
 Contributions are welcome under the terms in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 The article in [`paper/`](paper/) (its text, figures, tables and results) is under **CC BY 4.0** instead (see [`paper/README.md`](paper/README.md), which also says how it was written).

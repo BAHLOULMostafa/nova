@@ -1,4 +1,4 @@
-// Device math, used when the CUDA toolkit is not installed. The formulas were fitted for Nova; tests/test_gpu.py checks their accuracy.
+// Device math, used when the CUDA toolkit is not installed. The formulas were fitted for Nova, except atan2's (Cephes, see below); tests/test_gpu.py checks their accuracy.
 #pragma once
 #define INFINITY __builtin_inff()
 static __attribute__((device)) inline float fabsf(float x) { return __builtin_fabsf(x); }
@@ -86,7 +86,7 @@ NV_D double nv_sincos(double r, int q) { double u = r * r, s, c;
   return q & 2 ? -s : s; }
 NV_D double sin(double x) { int q = 0; double r = nv_angle(x, &q); return nv_sincos(r, q); }
 NV_D double cos(double x) { int q = 0; double r = nv_angle(x, &q); return nv_sincos(r, q + 1); }
-// atan2: atan of t = smaller / larger in [0, 1], then the octant and the quadrant. The polynomials are from Cephes (S. Moshier).
+// atan2: atan of t = smaller / larger in [0, 1], then the octant and the quadrant. The polynomials are from the Cephes Math Library (atanf.c and atan.c), Copyright 1984-2000 by Stephen L. Moshier: see LICENSE-THIRD-PARTY.md.
 NV_D float nv_atan01f(float t) {
   float y = 0.0f, lo = 0.0f; if (t > 0.414213562f) { y = 0.785398185f; lo = -2.18556941e-08f; t = (t - 1.0f) / (t + 1.0f); }
   float z = t * t, p = __builtin_fmaf(__builtin_fmaf(__builtin_fmaf(0.0805374449538f, z, -0.138776856032f), z, 0.199777106478f), z, -0.333329491539f);

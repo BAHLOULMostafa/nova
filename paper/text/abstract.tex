@@ -2,13 +2,14 @@ Geospatial raster and point-cloud processing is dominated by simple per-cell and
 one operation at a time on one core, or ask the user to write parallel loops or GPU kernels.
 We present Nova, a small array language for such work. A Nova kernel states what each output cell or point is, in the notation of the formula;
 the compiler proves at compile time that every read stays inside its array (or is clamped explicitly), that no two positions write the same place
-and that number types are not mixed (steps that add to places computed from the data use order-independent operations), then fuses the steps of a pipeline and generates C with OpenMP for the CPU and CUDA for the GPU,
+and that number types are not mixed (steps that add to places computed from the data use only $+$, $\max$ and $\min$, so the order of the threads changes at most the rounding of decimal sums), then fuses the steps of a pipeline and generates C with OpenMP for the CPU and CUDA for the GPU,
 choosing tile shapes and thread layouts by timing them.
 We describe the compiler's optimisations, which move invariant work out of loops and rows, tabulate per-column work and vectorise \texttt{atan2},
 and an exact grid-based method for the cloud-to-cloud nearest-point distance.
 On a laptop with a 4-core CPU and a 4\,GB GPU, we compare Nova with GDAL, NumPy, SciPy, Numba, CuPy, OpenCV, xarray-spatial, pysheds, Open3D and terrio, a recent Rust rewrite of GDAL,
 on sixteen tasks with synthetic data and seven with real LiDAR and Sentinel-2 data, checking every tool's result against a 64-bit reference before timing it.
-On the CPU, Nova computed the \texttt{gdaldem} terrain products 16 to 56 times faster than GDAL and was the fastest tool, or within 10\,\% of the fastest,
-in every raster task; on the GPU it was the fastest tool in every task, and the only GPU tool that ran all of them on $8192\times8192$ rasters.
+On the CPU, Nova computed the \texttt{gdaldem} terrain products 16 to 56 times faster than GDAL, which uses one core, and 7 to 27 times faster when both had the same number of cores;
+with GeoTIFF files read and written, its lead for slope and hillshade was 3.5 to 3.8 times. Parallel loops written by hand in Numba are the closest rival: they took 3 to 22\,\% less time than Nova for slope and hillshade,
+and 3.4 to 5 times more for aspect, ruggedness, position index and roughness together. With all cores, Nova was the fastest CPU tool, or within 10\,\% of the fastest, in every raster task of the main runs; on the GPU it was the fastest tool in every task, and the only GPU tool that ran all of them on $8192\times8192$ rasters.
 Its exact nearest-point search was 2.4 to 3.7 times faster than SciPy's and Open3D's $k$-d trees on the CPU and 3.6 to 6.4 times faster on the GPU.
 Against terrio, which uses all cores, Nova's CPU code was 1.6 to 12 times faster on $8192\times8192$ rasters. The results hold on a real elevation model of the Alps. On real LiDAR (up to 53 million points) and a real $8192\times8192$ Sentinel-2 grid, Nova's GPU code was the fastest tool for making rasters from points (2.9 to 9 times faster than CuPy) and for statistics by land cover (2.4 times faster than Numba). Nova loses where the work is only moving memory, where parallel loops in Numba reach the same speed, and on the CPU for statistics by zone, where Numba was 1.5 to 1.7 times faster.
