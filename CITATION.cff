@@ -8,5 +8,11 @@ authors:
 version: 1.0.0
 date-released: 2026-12-30
 license: Apache-2.0
+doi: 10.5281/zenodo.25811524
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25811524
+    description: "Nova 1.0.0, archived on Zenodo"
 repository-code: "https://github.com/BAHLOULMostafa/nova"
+url: "https://bahloulmostafa.github.io/nova/"
 keywords: [array language, compiler, GPU, CUDA, OpenMP, geospatial, raster, point cloud, GDAL]

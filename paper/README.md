@@ -24,4 +24,4 @@ The article, its LaTeX source, its tables and figures, and the results in `resul
 you may share and adapt them, also commercially, if you give credit to the author, link to the license and say what you changed.
 `figures.py` is code, and like the rest of Nova it is under the Apache License 2.0 (`LICENSE` at the top of the repository).
 
-To cite the article, use `CITATION.cff` at the top of the repository.
+To cite the software and the article, use the DOI [10.5281/zenodo.25811524](https://doi.org/10.5281/zenodo.25811524) or `CITATION.cff` at the top of the repository.

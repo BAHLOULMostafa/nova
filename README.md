@@ -2,6 +2,8 @@
 
 **An experimental language for safe, fast array calculations, used from Python.**
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25811524.svg)](https://doi.org/10.5281/zenodo.25811524)
+
 <p align="center">
   <img src="website/images/screenshot-home.jpg" alt="Nova's website: safe, fast array calculations for rasters and point clouds, with a LiDAR surface model next to the ground model" width="900">
 </p>
@@ -695,4 +697,6 @@ Contributions are welcome under the terms in [`CONTRIBUTING.md`](CONTRIBUTING.md
 
 The article in [`paper/`](paper/) (its text, figures, tables and results) is under **CC BY 4.0** instead (see [`paper/README.md`](paper/README.md), which also says how it was written).
 
-To cite Nova, use `CITATION.cff` (GitHub shows a "Cite this repository" button) or the article in `paper/nova.pdf`.
+To cite Nova, use its DOI, [10.5281/zenodo.25811524](https://doi.org/10.5281/zenodo.25811524) (version 1.0.0, archived on Zenodo), or `CITATION.cff` (GitHub shows a "Cite this repository" button):
+
+    Mostafa BAHLOUL (2026). Nova 1.0.0: a small language for safe, fast array calculations on CPUs and NVIDIA GPUs. Zenodo. https://doi.org/10.5281/zenodo.25811524
