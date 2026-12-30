@@ -675,6 +675,7 @@ arithmetic directly on 16-bit numbers (convert with `f32(...)` first), loops who
 | `bench/` | Speed comparisons |
 | `nova_emulate.h` | Runs the generated CUDA code on a CPU, for testing only |
 | `pyproject.toml` | The package description, for `pip install` (it adds the `nova` command) |
+| `paper/` | The article, its LaTeX source and the raw benchmark results (CC BY 4.0, see [`paper/README.md`](paper/README.md)) |
 | `nova_include/` | Two small headers the GPU code is compiled with, instead of the CUDA toolkit's |
 | `.github/workflows/release.yml` | Builds, checks and publishes a release when a version tag is pushed |
 | `CHANGELOG.md` | What each version contains |
@@ -691,5 +692,7 @@ Nova is open-source software under the **Apache License, version 2.0** (Apache-2
 You may use, change and share it, also in commercial and closed-source products, as long as you keep the copyright and license notices
 and say which files you changed. The license also gives a patent license from each contributor.
 Contributions are welcome under the terms in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+The article in [`paper/`](paper/) (its text, figures, tables and results) is under **CC BY 4.0** instead (see [`paper/README.md`](paper/README.md), which also says how it was written).
 
 To cite Nova, use `CITATION.cff` (GitHub shows a "Cite this repository" button) or the article in `paper/nova.pdf`.
