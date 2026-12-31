@@ -487,7 +487,9 @@ class Program:
         fns = Parser(src).program()
         self.kernels = {n: Kernel(f) for n, f in fns.items() if f.kind == "kernel"}
         self.pipelines = {n: Pipeline(f, self.kernels) for n, f in fns.items() if f.kind == "pipeline"}
-    def __getitem__(self, n): return Compiled(self, self.pipelines[n])
+    def __getitem__(self, n):
+        if n not in self.pipelines: raise KeyError(f"no pipeline '{n}' in {self.file}; it has: {', '.join(self.pipelines) or 'none'}")
+        return Compiled(self, self.pipelines[n])
 
 # ---------------------------------------------------------------- code generation
 class Idx:
@@ -1180,11 +1182,15 @@ def np_dtype(elem):
     return np.dtype(ml_dtypes.bfloat16)
 CODES = {1: "a size is out of range", 2: "an array is missing", 3: "an output overlaps another array", 4: "out of memory"}
 
+def gcc(args, code=None):
+    try: return subprocess.run(["gcc", *args], input=code, text=True, capture_output=True)
+    except (FileNotFoundError, NotADirectoryError): raise RuntimeError("Nova needs the C compiler gcc, which was not found (on Debian or Ubuntu: sudo apt install gcc)") from None
+
 @functools.lru_cache(None)
 def target():
     """What -march=native means on this computer: GCC's own list of the CPU's instruction sets, with GCC's version.
     It is a part of each library's name, because several computers can share one home folder: a library made for a newer CPU would crash an older one."""
-    r = subprocess.run(["gcc", *CFLAGS, "-dM", "-E", "-x", "c", os.devnull], text=True, capture_output=True)
+    r = gcc([*CFLAGS, "-dM", "-E", "-x", "c", os.devnull])
     if r.returncode: raise RuntimeError("the C compiler failed:\n" + r.stderr[:3000])
     return "\n".join(sorted(r.stdout.splitlines()))
 def library(code, flags=()):
@@ -1192,10 +1198,10 @@ def library(code, flags=()):
     return os.path.join(cache_dir(), hashlib.sha256("\0".join(["gcc", *CFLAGS, *flags, target(), code]).encode()).hexdigest()[:24] + ".so")
 
 def build(code, flags=()):
-    cmd, so = ["gcc", *CFLAGS, *flags], library(code, flags)
+    so = library(code, flags)
     if not os.path.exists(so):
         tmp = f"{so}.{os.getpid()}"
-        r = subprocess.run([*cmd, "-x", "c", "-", "-o", tmp, "-lm"], input=code, text=True, capture_output=True)
+        r = gcc([*CFLAGS, *flags, "-x", "c", "-", "-o", tmp, "-lm"], code)
         if r.returncode: raise RuntimeError("C compiler failed:\n" + r.stderr[:3000])
         os.replace(tmp, so)
     return ctypes.CDLL(so)
@@ -1224,6 +1230,7 @@ class Compiled:
         self.plan = default_plan(self.P) if plan is None else frozenset(plan); self.threads, self.flags, self.band = threads, tuple(flags), band; self.mm = tuple(mm)
         self.f = getattr(build(emit_c(self.P, self.plan, threads, band, mm), flags), f"nova_{self.P.name}"); self.f.restype = ctypes.c_int
         return self
+    def __repr__(self): return f"<Nova pipeline {self.P.name}({', '.join(f'{n}: ' + ('mut ' if getattr(t, 'mut', False) else '') + str(t) for n, t in self.P.params.items())})>"
     def __call__(self, *args):
         dims = match(self.P, args)
         ca = [CT[t](a) if isinstance(t, str) else ctypes.c_void_p(a.ctypes.data) for t, a in zip(self.P.params.values(), args)]
@@ -1289,7 +1296,9 @@ def main(av):
     if av[:1] in (["--version"], ["-V"]): print(f"Nova {__version__}"); return 0
     if len(av) < 2 or av[0] not in ("check", "emit", "tune"): print(__doc__); return 2
     cmd, path, rest = av[0], av[1], av[2:]
-    with open(path) as f: src = f.read()
+    try:
+        with open(path) as f: src = f.read()
+    except (OSError, UnicodeDecodeError) as e: print(f"cannot read {path}: {getattr(e, 'strerror', None) or 'it is not a text file'}", file=sys.stderr); return 1
     try: prog = Program(src, path)
     except NovaError as e: print(e.show(src, path), file=sys.stderr); return 1
     if cmd == "check": print(f"ok: {len(prog.kernels)} kernels, {len(prog.pipelines)} pipelines"); return 0
@@ -1299,7 +1308,12 @@ def main(av):
         return 0
     import numpy as np
     if not rest or rest[0] not in prog.pipelines: print("choose a pipeline:", ", ".join(prog.pipelines)); return 2
-    c = prog[rest[0]]; sizes = dict(x.split("=") for x in rest[1:]); rng = np.random.default_rng(0); args = []
+    c = prog[rest[0]]; sizes = {}
+    for x in rest[1:]:
+        d, _, v = x.partition("=")
+        if d not in c.P.dims or not v.isdecimal() or int(v) < 1: print(f"'{x}' is not a size: give {', '.join(f'{d}=1024' for d in c.P.dims)}"); return 2
+        sizes[d] = v
+    rng = np.random.default_rng(0); args = []
     for d in c.P.dims:
         if d not in sizes: print(f"give a size, such as {d}=1024"); return 2
     for n, t in c.P.params.items():
