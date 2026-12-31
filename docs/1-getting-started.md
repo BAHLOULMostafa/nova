@@ -2,7 +2,7 @@
 
 ## What you need
 - Linux, Python 3 with NumPy, and GCC. This is enough for the CPU.
-- For an NVIDIA GPU: its driver and `clang` (version 18 was tested). The CUDA toolkit is **not** needed.
+- For an NVIDIA GPU: its driver and `clang` (versions 18 and 21 were tested). The CUDA toolkit is **not** needed.
 
 ## Install
 Install the package with pip. This adds `import nova` and the `nova` command.
