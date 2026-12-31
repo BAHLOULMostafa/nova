@@ -128,4 +128,4 @@ Without it, points far from the other cloud are slow on the CPU, because they en
 
 What doesn't fit Nova yet: keeping one chosen point per voxel (a scatter of whole points, not of numbers), and loops whose length comes from the data.
 
-The speed of these examples against other tools is in the main [README](../README.md).
+The speed of these examples against other tools is in [6. Speed](6-speed.md).

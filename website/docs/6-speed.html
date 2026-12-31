@@ -1,0 +1,2077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speed: all results | Nova documentation</title>
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<script>try { const t = localStorage.getItem("nova-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body class="docs">
+<!-- made by website/build_docs.py from docs/6-speed.md: edit that file, not this one -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="28" height="28"> Nova <span class="ver">1.0.0</span></a>
+    <nav class="links" id="links" aria-label="Sections">
+      <a href="../index.html#how">How it works</a>
+      <a href="../index.html#gallery">Results</a>
+      <a href="../index.html#speed">Speed</a>
+      <a href="../index.html#start">Get started</a>
+      <a href="../index.html#docs">Docs</a>
+      <a href="https://github.com/BAHLOULMostafa/nova/blob/main/paper/nova.pdf">Article</a>
+    </nav>
+    <div class="actions">
+      <button class="icon" id="theme" type="button" aria-label="Switch between light and dark"><svg class="sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg><svg class="moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+      <a class="icon" href="https://github.com/BAHLOULMostafa/nova" aria-label="Nova on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      <button class="icon menu" id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="wrap docs-grid">
+  <nav class="side" aria-label="Documentation"><p class="side-title">Documentation</p><ul><li><a href="index.html">Overview</a></li>
+<li><a href="1-getting-started.html">Getting started</a></li>
+<li><a href="2-language.html">The language</a></li>
+<li><a href="3-python.html">Using Nova from Python</a></li>
+<li><a href="4-safety.html">Safety checks and errors</a></li>
+<li><a href="5-examples.html">Examples</a></li>
+<li><a href="6-speed.html" aria-current="page">Speed: all results</a></li>
+<li><a href="7-background.html">Background</a></li></ul>
+    <p class="side-title">More</p><ul><li><a href="https://github.com/BAHLOULMostafa/nova/tree/main/examples">Examples folder</a></li><li><a href="https://github.com/BAHLOULMostafa/nova/blob/main/paper/nova.pdf">The article (PDF)</a></li><li><a href="https://github.com/BAHLOULMostafa/nova/blob/main/CHANGELOG.md">Changelog</a></li></ul></nav>
+  <main id="main" class="doc">
+<h1 id="6-speed-all-results">6. Speed: all results</h1>
+<p>Every benchmark of Nova, with the tools it was compared with and where it loses. A short summary is in the main <a href="https://github.com/BAHLOULMostafa/nova/blob/main/README.md">README</a>.
+Every number was measured on one laptop (unless a section names another computer) with the scripts in <a href="https://github.com/BAHLOULMostafa/nova/tree/main/bench"><code>bench/</code></a>; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/bench/README.md"><code>bench/README.md</code></a> says how to repeat them.</p>
+<h2 id="result-terrain-maps-nova-against-gdal-terrio-and-numba">Result: terrain maps, Nova against GDAL, terrio and Numba</h2>
+<p>Slope and hillshade from an elevation map of 8192 x 8192 cells (30 m) in which 8.6 % of the cells have no data, on a laptop (Intel i5-10400H with 4 cores, NVIDIA Quadro T2000):</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Whole job with GeoTIFF files</th>
+<th>Calculation, 1 thread</th>
+<th>4 threads</th>
+<th>8 threads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Nova</strong> (CPU)</td>
+<td><strong>1.60 s</strong></td>
+<td>107 ms</td>
+<td><strong>39.6 ms</strong></td>
+<td>41.7 ms</td>
+</tr>
+<tr>
+<td>Numba 0.68.1 (one parallel loop, written by hand)</td>
+<td>not measured</td>
+<td><strong>82.1 ms</strong></td>
+<td>40.2 ms</td>
+<td><strong>41.4 ms</strong></td>
+</tr>
+<tr>
+<td>terrio 0.16.1 (Rust rewrite of GDAL)</td>
+<td>2.20 s</td>
+<td>2096 ms</td>
+<td>575 ms</td>
+<td>508 ms</td>
+</tr>
+<tr>
+<td>GDAL 3.8.4 (<code>gdaldem</code>)</td>
+<td>5.63 s</td>
+<td>2894 ms</td>
+<td>748 ms, in strips</td>
+<td>625 ms, in strips</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>For the whole job, as people run it, Nova is 3.5 times faster than GDAL</strong> and 1.4 times faster than terrio. Reading and compressing the files takes most of the time.</li>
+<li><strong>For the calculation alone, every tool had exactly the same number of threads.</strong> Nova is 15 to 27 times faster than GDAL here. A part of that comes from the output arrays: Nova and Numba write into arrays that already exist, while GDAL and terrio make new ones in each call. <code>gdaldem</code> has no threads of its own: we cut the map into strips for it, to be fair to it.</li>
+<li><strong>Nova and a Numba loop written by hand are equal</strong> with 4 and 8 threads (within 2 %). With 1 thread Numba takes 23 % less time.</li>
+<li>For aspect, TRI, TPI and roughness together, Nova is the fastest: 3.8 to 5.0 times faster than Numba, 2.9 to 3.8 times faster than terrio and 10 to 13 times faster than GDAL.</li>
+</ul>
+<p>The maps are the same inside the map: the same missing cells, slope within 0.0013 %, and hillshade equal to GDAL's except for 0.0011 % of cells that differ by 1 (rounding).
+Calculation: <code>bench/cores.py</code>, 2026-12-30, median of 5 rounds. Nova and Numba write into arrays that already exist, GDAL and terrio make new ones.
+Whole job: <code>bench/files.py</code>, 3 rounds. One made-up map on one computer: details and the other tools are under <a href="#terrain-maps-geospatial-slope-and-hillshade">Terrain maps</a>.</p>
+<p>On real LiDAR (53 million points) and real Sentinel-2 rasters, Nova's GPU code is the fastest tool in every gridding and zonal task: see <a href="#real-data-lidar-sentinel-2-and-land-cover">Real data</a>. Seven more raster analyses and three point-cloud tasks, including a real map of the Alps, are compared with GDAL, OpenCV, Numba, CuPy, xarray-spatial, pysheds, SciPy and Open3D: see <a href="#more-geospatial-work-and-point-clouds">More geospatial work and point clouds</a> and the article in <a href="https://github.com/BAHLOULMostafa/nova/blob/main/paper/nova.pdf"><code>paper/nova.pdf</code></a>.</p>
+<h2 id="terrain-maps-geospatial-slope-and-hillshade">Terrain maps (geospatial): slope and hillshade</h2>
+<p><code>examples/terrain.nova</code> makes slope and hillshade maps from an elevation grid, with or without smoothing first. <code>examples/terrain.py</code> runs it on GeoTIFF files:</p>
+<div class="codebox"><button class="copy" type="button">Copy</button><pre><code>python3 examples/terrain.py heights.tif out --no-smooth      # out_slope.tif and out_hillshade.tif, like gdaldem; add --gpu for the GPU
+</code></pre></div>
+<ul>
+<li><strong>Cells without data</strong> (the file's nodata value, or NaN) stay without data: slope gets -9999 and hillshade 0, like GDAL. A missing neighbour is replaced by the cell itself, as GDAL does with <code>-compute_edges</code>. Smoothing averages only the cells with data.</li>
+<li><strong>Large files</strong> are done in tiles (<code>--tile=4096</code> by default) that overlap by up to 3 cells, so files larger than memory work. Tiles give the same maps as the whole file at once, up to the last digit of a 32-bit number.</li>
+<li>Checked against <code>gdaldem</code> on maps with 2% missing cells, stored as 32-bit numbers, with NaN, and as 16-bit whole numbers: the same cells are missing, slope differs by at most 0.0012 %, and 0.0011 % of hillshade cells differ by 1.</li>
+<li>On the outermost ring of cells, GDAL uses another rule for the neighbours outside the map, so results there differ (up to 7 % slope in the test).</li>
+</ul>
+<p>Its results equal GDAL's: slope differs by at most 0.0013 %, and 0.0012 % of the hillshade cells differ by 1 (GDAL rounds to whole numbers). The GPU gives exactly the CPU's result.
+Measured on the laptop (i5-10400H, Quadro T2000), 2026-12-29, with a made-up landscape. Each tool ran alone in its own process; every result was checked against NumPy in 64-bit.</p>
+<p><strong>With files</strong> (8192 x 8192 cells, 30 m, a 217 MB compressed GeoTIFF; median of 3 rounds; reading and writing included; all tools may use all CPU cores for reading and compressing):</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Nova on the CPU</strong> (<code>examples/terrain.py</code>)</td>
+<td><strong>1.66 s</strong></td>
+</tr>
+<tr>
+<td>Nova on the GPU</td>
+<td>1.82 s</td>
+</tr>
+<tr>
+<td><code>gdaldem slope -p</code> + <code>gdaldem hillshade</code> (GDAL 3.8.4)</td>
+<td>4.03 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>The calculation itself takes about 50 ms of Nova's 1.66 s: reading and compressing the files take the rest. <code>gdaldem</code> reads the file once for each map, as people normally run it.</p>
+<p><strong>With missing cells</strong> (the same kind of file, but 8.6 % of the cells have no data: single cells and larger gaps; 3 rounds, same file settings for both):</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Whole job with files</th>
+<th>Calculation only, map in memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Nova on the CPU</strong></td>
+<td><strong>1.64 s</strong></td>
+<td><strong>160 ms</strong></td>
+</tr>
+<tr>
+<td>Nova on the GPU</td>
+<td>1.82 s</td>
+<td></td>
+</tr>
+<tr>
+<td>GDAL 3.8.4 (<code>gdaldem</code>, calculation on one core)</td>
+<td>5.69 s</td>
+<td>2925 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nova is about 3.4 times faster with files. The calculation alone is about 18 times faster, but that compares all cores with one core: for equal threads, see the next table.</p>
+<p>Inside the map, both give exactly the same missing cells, slope differs by at most 0.0013 %, and 0.0011 % of hillshade cells differ by 1.</p>
+<p><strong>The same number of threads for every tool</strong> (<code>bench/cores.py</code>, 8192 x 8192 cells, calculation only, median ms of 5 rounds, 2026-12-30; raw output in <code>paper/results/cores-8192.txt</code>):</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Threads</th>
+<th>Nova</th>
+<th>Numba, one loop by hand</th>
+<th>terrio</th>
+<th>GDAL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slope and hillshade</td>
+<td>1</td>
+<td>65.8</td>
+<td><strong>59.4</strong></td>
+<td>517</td>
+<td>1391</td>
+</tr>
+<tr>
+<td></td>
+<td>4</td>
+<td><strong>38.0</strong></td>
+<td>38.5</td>
+<td>166</td>
+<td>360</td>
+</tr>
+<tr>
+<td></td>
+<td>8</td>
+<td>40.0</td>
+<td><strong>39.8</strong></td>
+<td>130</td>
+<td>301</td>
+</tr>
+<tr>
+<td>Slope and hillshade, 8.6 % missing</td>
+<td>1</td>
+<td>107</td>
+<td><strong>82.1</strong></td>
+<td>2096</td>
+<td>2894</td>
+</tr>
+<tr>
+<td></td>
+<td>4</td>
+<td><strong>39.6</strong></td>
+<td>40.2</td>
+<td>575</td>
+<td>748</td>
+</tr>
+<tr>
+<td></td>
+<td>8</td>
+<td>41.7</td>
+<td><strong>41.4</strong></td>
+<td>508</td>
+<td>625</td>
+</tr>
+<tr>
+<td>Aspect, TRI, TPI and roughness</td>
+<td>1</td>
+<td><strong>264</strong></td>
+<td>1308</td>
+<td>766</td>
+<td>3390</td>
+</tr>
+<tr>
+<td></td>
+<td>4</td>
+<td><strong>75.8</strong></td>
+<td>344</td>
+<td>290</td>
+<td>915</td>
+</tr>
+<tr>
+<td></td>
+<td>8</td>
+<td><strong>78.3</strong></td>
+<td>295</td>
+<td>261</td>
+<td>780</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>1 thread runs on 1 core, 4 threads on the 4 cores, and 8 threads on the same 4 cores. The number is fixed for every tool, and the process is pinned to those CPUs.</li>
+<li><code>gdaldem</code> has no threads of its own. For 4 and 8 threads we cut the map into strips, ran <code>gdaldem</code> on them in threads and kept the fastest cutting; cutting and joining are not timed.</li>
+<li>Threads make GDAL 3.7 to 4.6 times faster, so <strong>they explain only a part of the difference</strong>. We did not measure what makes up the rest; one pass over the map for all products and loops that handle 8 cells at once are the likely reasons.</li>
+<li>Slope and hillshade: Nova and Numba are equal with 4 and 8 threads (within 2 %); with 1 thread Numba takes 10 to 23 % less time. For the four products Nova is 3.8 to 5.0 times faster than Numba, mostly because the C compiler can vectorise Nova's <code>atan2</code>.
+  Numba's <code>fastmath</code> option did not help there: the same time within 2 %, and wrong aspects.</li>
+<li>In this table Nova and Numba write into existing arrays; GDAL and terrio make new ones in each call. That is a part of Nova's lead over them.</li>
+</ul>
+<p><strong>Only the calculation</strong>, arrays already in memory (<code>bench/terrain.py</code>, median ms, lower is better):</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Slope and hillshade, no smoothing</th>
+<th>2048 x 2048</th>
+<th>8192 x 8192</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Nova, CPU</strong></td>
+<td><strong>2.5</strong></td>
+<td><strong>50</strong></td>
+</tr>
+<tr>
+<td>GDAL 3.8.4 (one CPU core)</td>
+<td>90</td>
+<td>1426</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Smoothing, slope and hillshade</th>
+<th>2048 x 2048</th>
+<th>8192 x 8192</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Nova, GPU</strong></td>
+<td><strong>0.44</strong></td>
+<td><strong>7.1</strong></td>
+</tr>
+<tr>
+<td>Hand-written CUDA (2 merged steps, compiled by CuPy)</td>
+<td>0.62</td>
+<td>9.8</td>
+</tr>
+<tr>
+<td>Taichi 1.7.4</td>
+<td>0.98</td>
+<td>23.4</td>
+</tr>
+<tr>
+<td>JAX 0.12.2</td>
+<td>1.7</td>
+<td>22.4</td>
+</tr>
+<tr>
+<td>CuPy 14.3.0 (<code>cupyx.scipy.ndimage</code>)</td>
+<td>2.6</td>
+<td>39.5</td>
+</tr>
+<tr>
+<td>Nova, GPU, with copies to and from the GPU</td>
+<td>5.0</td>
+<td>78.7</td>
+</tr>
+<tr>
+<td><strong>Numba 0.68.1, CPU (all steps merged by hand)</strong></td>
+<td><strong>2.6</strong></td>
+<td><strong>43</strong></td>
+</tr>
+<tr>
+<td>Nova, CPU</td>
+<td>3.0</td>
+<td>65</td>
+</tr>
+<tr>
+<td>OpenCV 5.1.0 + Numba for the last step</td>
+<td>10.6</td>
+<td>183</td>
+</tr>
+<tr>
+<td>OpenCV 5.1.0 alone</td>
+<td>36</td>
+<td>437</td>
+</tr>
+<tr>
+<td>NumPy + SciPy 1.18.1 (one core)</td>
+<td>239</td>
+<td>4464</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Nova wins on the GPU</strong>: the next best, hand-written CUDA, takes 38 to 42% more time.</li>
+<li><strong>GDAL takes about 28 to 35 times as long for the calculation</strong>, but it uses one core here. With equal threads it is 7.5 to 21 times (table above), and on whole files 2.4 to 3.8 times, because reading and writing files is slow for everyone.</li>
+<li><strong>Numba beats Nova on the CPU</strong> (11 to 34% less time) when all steps are merged by hand into one loop that keeps only a few rows.</li>
+<li><strong>With copies, the GPU loses to the CPU</strong> for one map: copying takes 10 times as long as the work. The GPU makes sense when the data stays on it for several steps.</li>
+<li>Not done yet: maps in degrees (use <code>--cell=</code>), and reading the next tile while the current one is calculated.</li>
+</ul>
+<h2 id="more-geospatial-work-and-point-clouds">More geospatial work and point clouds</h2>
+<p>From <code>bench/geo.py</code> and <code>bench/analysis.py</code> on the laptop (i5-10400H with 4 cores and 8 threads, Quadro T2000 4 GB), 2026-12-30, plugged in. Median ms of 2 rounds, lower is better. Each tool ran alone in its own process, with the data already in memory (on the GPU for GPU tools), and every result was checked against NumPy in 64-bit first. Programs: <code>examples/geo.nova</code>, <code>examples/analysis.nova</code>, <code>examples/points.nova</code> and <code>examples/nearest.py</code>. The article in <code>paper/</code> has every number; raw outputs are in <code>paper/results/</code>.</p>
+<p><strong>Terrain products like <code>gdaldem</code>, and NDVI like <code>gdal_calc.py</code></strong>, made-up elevation map of 8192 x 8192 cells:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova, GPU</th>
+<th>Nova, CPU</th>
+<th>Numba, CPU</th>
+<th>CuPy, GPU</th>
+<th>NumPy</th>
+<th>GDAL 3.8.4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aspect</td>
+<td><strong>3.7</strong></td>
+<td>35.8</td>
+<td></td>
+<td>102</td>
+<td>1906</td>
+<td>1824</td>
+</tr>
+<tr>
+<td>Terrain Ruggedness Index (Riley)</td>
+<td><strong>3.2</strong></td>
+<td>24.4</td>
+<td></td>
+<td>106</td>
+<td>1044</td>
+<td>585</td>
+</tr>
+<tr>
+<td>Topographic Position Index</td>
+<td><strong>3.1</strong></td>
+<td>23.6</td>
+<td></td>
+<td>42.6</td>
+<td>303</td>
+<td>411</td>
+</tr>
+<tr>
+<td>Roughness</td>
+<td><strong>3.1</strong></td>
+<td>24.2</td>
+<td></td>
+<td>97.1</td>
+<td>651</td>
+<td>568</td>
+</tr>
+<tr>
+<td>All four from one map</td>
+<td><strong>8.0</strong></td>
+<td>76.0</td>
+<td>307</td>
+<td>348</td>
+<td>3905</td>
+<td>3362 (4 runs)</td>
+</tr>
+<tr>
+<td>NDVI from two 16-bit bands</td>
+<td><strong>3.1</strong></td>
+<td>23.7</td>
+<td>23.8</td>
+<td>30.3</td>
+<td>344</td>
+<td>1203 (reads 2 GeoTIFF files)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Nova gives the same results as GDAL</strong> inside the map: TPI, roughness and NDVI exactly, aspect within 0.00003 degrees, TRI within 0.00006 m. GDAL leaves the outer ring empty; Nova repeats the nearest cell there.</li>
+<li><strong>On the CPU, Nova takes 17 to 51 times less time than <code>gdaldem</code></strong> per product, and 44 times less for all four. This GDAL version uses one core and Nova all four; with equal threads, Nova takes 10 to 13 times less for all four (<code>bench/cores.py</code>). Against Numba (all cores, one hand-written loop) Nova takes 4 times less for all four. Aspect became 8 times faster with Nova's own <code>atan2</code>, which the C compiler can vectorise.</li>
+<li>NDVI only moves memory: Nova and Numba are equal on the CPU.</li>
+</ul>
+<p><strong>Everyday raster analyses</strong> (<code>examples/analysis.nova</code>), 8192 x 8192 cells:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova, GPU</th>
+<th>Nova, CPU</th>
+<th>Fastest other, CPU</th>
+<th>Fastest other, GPU</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spectral indices (NDWI, SAVI, EVI, NBR)</td>
+<td><strong>10.7</strong></td>
+<td>87.9</td>
+<td>Numba 90.4</td>
+<td>CuPy, xarray-spatial: out of memory</td>
+</tr>
+<tr>
+<td>Focal statistics 5 x 5 (mean, min, max)</td>
+<td><strong>7.6</strong></td>
+<td>61.1</td>
+<td>OpenCV 182</td>
+<td>CuPy ndimage 73.7</td>
+</tr>
+<tr>
+<td>Downsampling 2 x 2</td>
+<td><strong>1.9</strong></td>
+<td>11.5</td>
+<td>Numba 11.6</td>
+<td>xarray-spatial 7.5</td>
+</tr>
+<tr>
+<td>Upsampling 2x (bilinear)</td>
+<td><strong>9.7</strong></td>
+<td>94.1</td>
+<td>OpenCV 128</td>
+<td>CuPy, xarray-spatial: out of memory</td>
+</tr>
+<tr>
+<td>D8 flow direction</td>
+<td><strong>2.4</strong></td>
+<td>18.2</td>
+<td>Numba 72.1 (pysheds 740)</td>
+<td>CuPy 153</td>
+</tr>
+<tr>
+<td>Curvature (total, profile, plan)</td>
+<td><strong>7.0</strong></td>
+<td>58.3</td>
+<td>Numba 76.3</td>
+<td>xarray-spatial 33.3 (total only)</td>
+</tr>
+<tr>
+<td>Weighted-overlay suitability</td>
+<td><strong>6.0</strong></td>
+<td>49.3</td>
+<td>Numba 191 (GDAL 6810)</td>
+<td>CuPy: out of memory</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Nova on the GPU is the fastest tool in all seven</strong>, and the only GPU tool that ran all seven at this size on a 4 GB GPU: it computes each output in one pass, without large temporaries.</li>
+<li><strong>On the CPU, Nova is fastest or equal in all seven.</strong> Where the work only moves memory (spectral indices, downsampling), Nova and Numba are equal.</li>
+<li><strong>The same on a real map</strong>: Copernicus GLO-30 around Mont Blanc, 2492 x 2492 cells of 30 m. All four <code>gdaldem</code> products took Nova 6.8 ms on the CPU and 0.76 ms on the GPU, <code>gdaldem</code> 291 ms and Numba 27 ms. Here Numba was 10% faster than Nova for 2 x 2 averaging (0.91 against 1.01 ms).</li>
+</ul>
+<p><strong>Against terrio</strong> (<a href="https://terrio.dev">terrio.dev</a>, 0.16.1 from PyPI): a new rewrite of GDAL in Rust that uses all cores. Same laptop, CPU only (terrio has no GPU code), 8192 x 8192 cells, rasters made from arrays in memory, only the operation timed. Every terrio result passed the same checks as the other tools.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova, CPU</th>
+<th>terrio</th>
+<th>GDAL 3.8.4 (1 core)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slope and hillshade</td>
+<td><strong>40.6</strong></td>
+<td>133</td>
+<td>1401</td>
+</tr>
+<tr>
+<td>Aspect</td>
+<td><strong>36.8</strong></td>
+<td>113</td>
+<td>1793</td>
+</tr>
+<tr>
+<td>TRI / TPI / roughness</td>
+<td><strong>23.9 / 24.1 / 24.5</strong></td>
+<td>52.1 / 49.5 / 49.1</td>
+<td>580 / 412 / 559</td>
+</tr>
+<tr>
+<td>All four</td>
+<td><strong>75.8</strong></td>
+<td>264</td>
+<td>3350</td>
+</tr>
+<tr>
+<td>NDVI</td>
+<td><strong>23.9</strong></td>
+<td>39.4</td>
+<td></td>
+</tr>
+<tr>
+<td>Spectral indices</td>
+<td><strong>87.2</strong></td>
+<td>171</td>
+<td>6068</td>
+</tr>
+<tr>
+<td>Downsampling 2 x 2</td>
+<td><strong>11.4</strong></td>
+<td>89.6</td>
+<td>51.2</td>
+</tr>
+<tr>
+<td>Upsampling 2x</td>
+<td><strong>93.4</strong></td>
+<td>1104</td>
+<td>2014</td>
+</tr>
+<tr>
+<td>Suitability</td>
+<td><strong>48.9</strong></td>
+<td>343</td>
+<td>6810</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>terrio is 8 to 16 times faster than this GDAL for the terrain products, mostly because it uses all cores. For 2 x 2 averaging it was slower than GDAL.</li>
+<li>Nova's CPU code took 1.6 to 3.5 times less time than terrio for terrain products and band math, and 7 to 12 times less for resampling and suitability. On the real Alps map the gap was smaller for the 2 ms tasks (NDVI 1.3x, TPI 1.6x).</li>
+<li>terrio does much more than Nova: reading and writing many file formats, reprojection, vectors, point-cloud files. Nova only calculates.</li>
+</ul>
+<p><strong>Point clouds</strong>, made-up clouds:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova, GPU</th>
+<th>Nova, CPU</th>
+<th>Open3D 0.19, GPU</th>
+<th>Open3D, CPU</th>
+<th>SciPy <code>cKDTree</code></th>
+<th>Numba</th>
+<th>CuPy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Move and crop, 10 million points</td>
+<td><strong>5.05</strong></td>
+<td>15.2</td>
+<td>10.9</td>
+<td>369</td>
+<td></td>
+<td>18.8</td>
+<td>14.2</td>
+</tr>
+<tr>
+<td>Height above ground from a DEM, 10 million points</td>
+<td><strong>18.1</strong></td>
+<td>77.0</td>
+<td></td>
+<td></td>
+<td>993 (<code>map_coordinates</code>)</td>
+<td>126</td>
+<td>88.4</td>
+</tr>
+<tr>
+<td>Nearest-point distance, 50,000 against 50,000</td>
+<td><strong>5.4</strong></td>
+<td>7.8</td>
+<td>24.7</td>
+<td>19.1</td>
+<td>19.9</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Nearest-point distance, 200,000 against 200,000</td>
+<td><strong>21.3</strong></td>
+<td>35.8</td>
+<td>343</td>
+<td>101</td>
+<td>93.4</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Nearest-point distance, 1 million against 1 million</td>
+<td><strong>115</strong></td>
+<td>217</td>
+<td>8622</td>
+<td>930</td>
+<td>740</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>The same on a flat LiDAR-like surface</td>
+<td><strong>108</strong></td>
+<td>173</td>
+<td>8620</td>
+<td>877</td>
+<td>641</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Nearest points now use a grid</strong> (<code>examples/nearest.py</code>): reference points are sorted into cells, and each query looks at the 3 x 3 columns (or 3 x 3 x 3 cubes for thick clouds) around it. The answer is exact: points whose answer is not sure are searched again with wider cells, and finally against every point. Nova takes 2.4 to 3.7 times less time than SciPy and Open3D on the CPU, and 3.6 to 6.4 times less on the GPU (copies included).</li>
+<li>Open3D's crop returns the points inside the box, while Nova returns a mark per point. Open3D 0.20 couldn't run on this GPU's driver (550), so 0.19 was used.</li>
+<li>PDAL was not installed, so it is not compared; terrio runs PDAL-style point steps and is compared on real LiDAR below.</li>
+</ul>
+<h2 id="real-data-lidar-sentinel-2-and-land-cover">Real data: LiDAR, Sentinel-2 and land cover</h2>
+<p>Nova adds to places chosen by the data (<code>out[i] += v</code>, <code>max=</code>, <code>min=</code>, see <a href="2-language.html">docs</a>): rasters from points, statistics by zone, histograms.
+From <code>bench/lidar.py</code> and <code>bench/zonal.py</code>, same laptop, 2026-12-30, plugged in. During the raster runs other programs were open, and Nova's two CPU rounds differed by up to 30 %. Median ms, mean of 2 rounds, lower is better.
+Every result was checked against NumPy in 64-bit first; Nova gives the same minimum, maximum and count in every cell as terrio.</p>
+<p><strong>Real LiDAR</strong> (<code>examples/lidar.nova</code>, <code>examples/points.nova</code>, <code>examples/nearest.py</code>): PDAL's Autzen cloud (10.65 million points, cells of 3 ft) and one IGN LiDAR HD tile near Annecy, France (52.96 million points, 1 km², cells of 0.5 m). Points already in memory.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Cloud</th>
+<th>Nova, GPU</th>
+<th>Nova, CPU</th>
+<th>Numba, CPU</th>
+<th>CuPy, GPU</th>
+<th>NumPy</th>
+<th>terrio 0.16.1</th>
+<th>Other</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Points to raster: min, max, mean, count</td>
+<td>Autzen</td>
+<td><strong>7.2</strong></td>
+<td>71.0</td>
+<td>111</td>
+<td>40.1</td>
+<td>238</td>
+<td>286</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>IGN</td>
+<td><strong>43.1</strong></td>
+<td>370</td>
+<td>384</td>
+<td>123</td>
+<td>1217</td>
+<td>1368</td>
+<td></td>
+</tr>
+<tr>
+<td>Surface, ground, canopy height, density</td>
+<td>Autzen</td>
+<td><strong>4.1</strong></td>
+<td>62.3</td>
+<td>83.8</td>
+<td>37.9</td>
+<td>211</td>
+<td>780</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>IGN</td>
+<td><strong>19.6</strong></td>
+<td>216</td>
+<td>307</td>
+<td>119</td>
+<td>1303</td>
+<td>3637</td>
+<td></td>
+</tr>
+<tr>
+<td>Height above ground from a DEM</td>
+<td>Autzen</td>
+<td><strong>1.3</strong></td>
+<td>22.7</td>
+<td>22.8</td>
+<td>57.1</td>
+<td>645</td>
+<td></td>
+<td>SciPy 381</td>
+</tr>
+<tr>
+<td></td>
+<td>IGN</td>
+<td><strong>7.2</strong></td>
+<td>113</td>
+<td>121</td>
+<td>286</td>
+<td>3257</td>
+<td></td>
+<td>SciPy 1898</td>
+</tr>
+<tr>
+<td>Distance between two flight lines (up to 10 ft / 3 m)</td>
+<td>Autzen, 1.36 M vs 1.49 M</td>
+<td><strong>190</strong></td>
+<td>370</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>SciPy cKDTree 506, Open3D 588</td>
+</tr>
+<tr>
+<td></td>
+<td>IGN, 5.8 M vs 8.3 M</td>
+<td>1021</td>
+<td><strong>1013</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>SciPy cKDTree 2744, Open3D 5136</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Nova on the GPU is the fastest in every gridding task</strong>, 3 to 9 times faster than CuPy (40 times for height above ground). This table gives each tool its own best setting, and <strong>NumPy, SciPy's height above ground and terrio's <code>grid</code> use one core</strong>, so their times can't show how good their code is: the next table compares the CPU tools with equal threads.</li>
+<li>Distances: GPU times include copying the points both ways. On the IGN tile the GPU was no faster than the CPU; where its time goes is not measured yet.</li>
+<li>CuPy's height above ground ran out of the GPU's 4 GB on the IGN tile in one piece; it is timed in pieces of 8 million points. The terrio surfaces row uses two <code>grid</code> calls and a ground filter, plus NumPy for the canopy height.</li>
+<li>f32 coordinates: heights above ground differ from the 64-bit answer by up to 0.002 ft where the ground model jumps by tens of feet between cells, in every tool.</li>
+</ul>
+<p><strong>The same number of threads for every CPU tool</strong> (<code>bench/lidar_cores.py</code>, IGN tile, 53 million points in memory, median ms of 5 rounds, 2026-12-30; raw output in <code>paper/results/lidar-cores-ign.txt</code>):</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Threads</th>
+<th>Nova</th>
+<th>Numba</th>
+<th>NumPy</th>
+<th>SciPy</th>
+<th>terrio</th>
+<th>Open3D</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Points to raster</td>
+<td>1</td>
+<td>721</td>
+<td><strong>645</strong></td>
+<td>1085</td>
+<td></td>
+<td>1224</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>4</td>
+<td>323</td>
+<td><strong>318</strong></td>
+<td></td>
+<td></td>
+<td>416</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>8</td>
+<td><strong>278</strong></td>
+<td>327</td>
+<td></td>
+<td></td>
+<td>436</td>
+<td></td>
+</tr>
+<tr>
+<td>Surface, ground, canopy, density</td>
+<td>1</td>
+<td>637</td>
+<td><strong>571</strong></td>
+<td>1082</td>
+<td></td>
+<td>3380</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>4</td>
+<td><strong>219</strong></td>
+<td>254</td>
+<td></td>
+<td></td>
+<td>1058</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>8</td>
+<td><strong>179</strong></td>
+<td>249</td>
+<td></td>
+<td></td>
+<td>949</td>
+<td></td>
+</tr>
+<tr>
+<td>Height above ground</td>
+<td>1</td>
+<td><strong>402</strong></td>
+<td>430</td>
+<td>2932</td>
+<td>1802</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>4</td>
+<td><strong>113</strong></td>
+<td>121</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>8</td>
+<td><strong>99.8</strong></td>
+<td>103</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>C2C between flight lines</td>
+<td>1</td>
+<td><strong>1148</strong></td>
+<td></td>
+<td></td>
+<td>3056</td>
+<td></td>
+<td>9567</td>
+</tr>
+<tr>
+<td></td>
+<td>4</td>
+<td><strong>928</strong></td>
+<td></td>
+<td></td>
+<td>2583</td>
+<td></td>
+<td>4606</td>
+</tr>
+<tr>
+<td></td>
+<td>8</td>
+<td><strong>934</strong></td>
+<td></td>
+<td></td>
+<td>2552</td>
+<td></td>
+<td>4576</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>With 1 thread, Numba makes rasters from points about 10 % faster than Nova.</strong> With 4 threads they are equal for points to raster, and with 8 threads Nova is 1.2 to 1.4 times faster. For height above ground Nova is 3 to 7 % faster.</li>
+<li>terrio's <code>grid</code> has no threads of its own (checked: it used 1.0 cores). For 4 and 8 threads we cut the map into bands, one thread each; that made it about 3 times faster. Nova is then 1.3 to 1.7 times faster for points to raster and 4.8 to 5.3 times for the four surfaces.</li>
+<li>NumPy, and SciPy for height above ground, only work with 1 thread. There Nova is 1.5 to 7.3 times faster than NumPy.</li>
+<li>Distances: Nova is 2.7 times faster than SciPy and 4.9 to 8.3 times faster than Open3D. More than 4 threads don't help Nova: a part of its search is NumPy sorting, on one core.</li>
+<li>CPU only: on the GPU, Nova and CuPy both use the whole card.</li>
+</ul>
+<p><strong>From the file, and with the copies</strong> (IGN tile, <code>LIDAR_COPIES=1 python3 bench/lidar.py ign rounds=2 read grid surfaces hag c2c</code>, same laptop, ms).
+Here every tool starts from NumPy arrays in normal memory and ends with NumPy results there, so the GPU tools pay for their copies. NumPy and terrio's <code>grid</code> use one core here, and terrio's time includes 1.7 s to build its point cloud:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova, GPU (copy in + calculation + copy out)</th>
+<th>Nova, CPU</th>
+<th>Numba</th>
+<th>CuPy, GPU</th>
+<th>NumPy</th>
+<th>terrio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Points to raster</td>
+<td><strong>104</strong> (55 + 43 + 6)</td>
+<td>284</td>
+<td>336</td>
+<td>228</td>
+<td>1176</td>
+<td>2998</td>
+</tr>
+<tr>
+<td>Surface, ground, canopy height, density</td>
+<td><strong>86</strong> (60 + 20 + 6)</td>
+<td>183</td>
+<td>259</td>
+<td>223</td>
+<td>1107</td>
+<td>5156</td>
+</tr>
+<tr>
+<td>Height above ground</td>
+<td><strong>82</strong> (57 + 7 + 18)</td>
+<td>98</td>
+<td>104</td>
+<td>409</td>
+<td>2970</td>
+<td></td>
+</tr>
+<tr>
+<td>Distance between flight lines</td>
+<td><strong>893</strong></td>
+<td>935</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>The two GPU tools again with 5 rounds (<code>paper/results/lidar-gpu-ign.txt</code>), copies included: Nova 103, 84.4 and 80.7 ms, CuPy 227, 222 and 408 ms, so Nova is 2.2, 2.6 and 5.1 times faster.
+Each has the whole card for itself. CuPy uses its array functions here; a GPU kernel written by hand could be faster, and we have not measured one for point clouds.</p>
+<p>Reading the 53-million-point LAZ file costs far more than any of these, so Nova has its own reader, <a href="https://github.com/BAHLOULMostafa/nova/blob/main/examples/laz.py"><code>examples/laz.py</code></a>
+(<code>python3 bench/lidar.py ign rounds=2 read</code>, ms; every reader gives the same f32 points and classes, checked value by value; raw output in <code>paper/results/lidar-read-*.txt</code>):</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Reader</th>
+<th>IGN (COPC), 52.96 M points</th>
+<th>Autzen (LAZ), 10.65 M points</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Nova <code>laz.read</code></strong>: all cores, only the fields needed, points made by a Nova kernel</td>
+<td><strong>3358</strong></td>
+<td><strong>657</strong></td>
+</tr>
+<tr>
+<td><code>laspy.read</code> (with lazrs, all cores, every field), then NumPy</td>
+<td>6010</td>
+<td>1317</td>
+</tr>
+<tr>
+<td>terrio <code>read_points</code> in 8 threads, one strip of the tile each</td>
+<td>8510</td>
+<td></td>
+</tr>
+<tr>
+<td>terrio <code>read_points</code> (one core), then NumPy</td>
+<td>25742</td>
+<td>5279</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>terrio reads on one core: <code>set_max_threads(8)</code>, <code>RAYON_NUM_THREADS=8</code> or reading in chunks changed nothing. Its fastest way we found is 8 threads, each reading one strip of the COPC tile with <code>bounds=</code>
+  (4 or 16 strips were slower). Against that, Nova's reader is 2.5 times faster; against terrio's normal <code>read_points</code>, 7.7 times. For a plain LAZ file like Autzen, strips are slower (7.7 s), because every thread decodes the whole file.</li>
+<li>Most of Nova's gain comes from the open-source Rust decoder lazrs, which <code>laz.read</code> uses through laspy: it decompresses the file's chunks in parallel and, for LAS 1.4 files, only the fields asked for.
+  Nova's own part: turning the file's records into f32 points takes 0.08 s in one Nova kernel, against 1.1 s in NumPy.</li>
+<li>The rest (about 3.2 s) is the LAZ decompression itself. For a file used again and again, <code>laz.read(..., cache="folder")</code> keeps an uncompressed copy: later reads took 0.1 to 0.2 s (from the operating system's memory; from a disk it depends on the disk).</li>
+</ul>
+<p>A whole job, from the IGN file to the four rasters of "points to raster" in NumPy (<a href="https://github.com/BAHLOULMostafa/nova/blob/main/bench/lidar_job.py"><code>bench/lidar_job.py</code></a>, each tool in its own process, <code>paper/results/lidar-job-ign.txt</code>):
+<strong>3.40 s with Nova</strong> (reading, then the GPU with its copies), 10.41 s with terrio read in strips by 8 threads, 23.99 s with terrio's <code>read_points</code>. terrio's <code>grid</code> step ran on one core in both; it takes about 1.2 s, or 0.4 s in bands.
+The smallest and largest heights and the counts are identical in every cell; the means differ by up to 0.00006 m (Nova's heights are 32-bit).</p>
+<p><strong>Real rasters</strong> (<code>examples/zonal.nova</code>): 8192 x 8192 cells of 10 m in the Alps around Mont Blanc: Sentinel-2 L2A (15 September 2024), Copernicus GLO-30 elevation and ESA WorldCover 2021 land cover on one grid (<code>bench/realraster.py</code>).</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova, GPU</th>
+<th>Nova, CPU</th>
+<th>Numba, CPU</th>
+<th>CuPy, GPU</th>
+<th>xarray-spatial</th>
+<th>terrio</th>
+<th>Other</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Elevation statistics by land-cover class (count, sum, min, max)</td>
+<td><strong>12.4</strong></td>
+<td>44.7</td>
+<td>29.2</td>
+<td>165</td>
+<td>206 (GPU), 7704 (CPU)</td>
+<td>1822</td>
+<td>NumPy 1009, SciPy 11964</td>
+</tr>
+<tr>
+<td>NDVI statistics by class, from 16-bit bands</td>
+<td><strong>12.9</strong></td>
+<td>60.9</td>
+<td>36.2</td>
+<td>189</td>
+<td>GPU out of memory, 7740 (CPU)</td>
+<td>2105 (NDVI by NumPy)</td>
+<td>NumPy 1280, SciPy 35059</td>
+</tr>
+<tr>
+<td>Elevation histogram, 500 bins</td>
+<td><strong>2.4</strong></td>
+<td>55.3</td>
+<td>42.1</td>
+<td>30.9</td>
+<td></td>
+<td></td>
+<td>GDAL 298, NumPy 376</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Nova on the GPU is the fastest in all three</strong>, 2.4 to 18 times faster than Numba on the CPU and 13 to 15 times faster than CuPy.</li>
+<li><strong>On the CPU, Numba is faster than Nova here</strong>: 1.5 to 1.7 times for statistics by zone, 1.3 times for the histogram. Neighbouring cells add to the same few places; Numba's loop handles that better than Nova's generated loop, and the reason is not found yet.</li>
+<li>terrio needs polygons, made from the land-cover raster with its <code>polygonize</code> and <code>dissolve</code> before timing; it then took 41 times longer than Nova's CPU code (measured in a separate run with Nova and Numba, in which Nova took 44.4 ms and Numba 34.8 ms). xarray-spatial adds in 32 bits (sums off by about 3e-8); the others in 64 bits.</li>
+</ul>
+<h2 id="speed-on-a-laptop-cpu-4-cores-i5-10400h-avx2-median-ms-lower-is-better">Speed on a laptop CPU (4 cores, i5-10400H, AVX2, median ms, lower is better)</h2>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova, tuned</th>
+<th>Nova, not tuned</th>
+<th>C, merged by hand</th>
+<th>C, step by step</th>
+<th>NumPy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Image preparation, 1920x1080</td>
+<td>1.60</td>
+<td>1.67</td>
+<td>1.63</td>
+<td>10.33</td>
+<td>19.24</td>
+</tr>
+<tr>
+<td>Image preparation, 3840x2160</td>
+<td>6.60</td>
+<td>6.68</td>
+<td>6.63</td>
+<td>41.66</td>
+<td>110.62</td>
+</tr>
+<tr>
+<td>Edge detection, 1920x1080</td>
+<td>1.52</td>
+<td>2.28</td>
+<td>1.75</td>
+<td>4.86</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Edge detection, 3840x2160</td>
+<td>6.83</td>
+<td>13.86</td>
+<td>7.76</td>
+<td>20.50</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<p>From <code>bench/run.py</code>, one run, 25 rounds taking turns. NumPy used one core and the others used all of them. Rust was not installed, so it was not compared.
+Nova equals the hand-merged C for image preparation and was about 13% quicker than it for edge detection, but only after tuning.
+Times on this laptop vary between runs, so treat small differences as noise.</p>
+<h2 id="speed-on-the-first-workspaces-cpu-2-cores-xeon-26-ghz-median-ms-lower-is-better">Speed on the first workspace's CPU (2 cores, Xeon 2.6 GHz, median ms, lower is better)</h2>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova, tuned</th>
+<th>C, merged by hand</th>
+<th>C, step by step</th>
+<th>Rust</th>
+<th>NumPy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Image preparation, 1920x1080</td>
+<td>3.19</td>
+<td>2.67</td>
+<td>14.66</td>
+<td>3.84</td>
+<td>45.22</td>
+</tr>
+<tr>
+<td>Image preparation, 3840x2160</td>
+<td>11.85</td>
+<td>11.69</td>
+<td>67.47</td>
+<td>12.52</td>
+<td>279.86</td>
+</tr>
+<tr>
+<td>Edge detection, 1920x1080</td>
+<td>4.51</td>
+<td>4.38</td>
+<td>9.08</td>
+<td>6.14</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Edge detection, 3840x2160</td>
+<td>13.71</td>
+<td>12.35</td>
+<td>24.68</td>
+<td>14.72</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<p>NumPy used one core for this work, and the others used two. The workspace is a shared machine, so differences under about 20% are noise. The Rust edge detection is not as
+heavily optimized as the expert C version. These numbers say nothing about GPU speed.</p>
+<h2 id="matrix-multiplication-against-openblas">Matrix multiplication against OpenBLAS</h2>
+<p>Nova recognizes <code>out[i, j] = sum(k in 0..K) a[i, k] * b[k, j]</code> and generates its own cache-blocked engine (<code>matmul_gen.py</code>).
+f32, 2 cores with AVX-512, billion operations per second (higher is better), median of 5 rounds, each engine in its own process.
+OpenBLAS 0.3.34 chose its own AVX-512 code, and the column shows its better result of 1 or 2 threads.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Size</th>
+<th>Best OpenBLAS</th>
+<th>Nova</th>
+<th>Nova / OpenBLAS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16</td>
+<td>101</td>
+<td>105</td>
+<td>1.04x</td>
+</tr>
+<tr>
+<td>64</td>
+<td>195</td>
+<td>189</td>
+<td>0.97x</td>
+</tr>
+<tr>
+<td>100</td>
+<td>182</td>
+<td>168</td>
+<td>0.92x</td>
+</tr>
+<tr>
+<td>128</td>
+<td>149</td>
+<td>314</td>
+<td>2.11x</td>
+</tr>
+<tr>
+<td>200</td>
+<td>204</td>
+<td>350</td>
+<td>1.72x</td>
+</tr>
+<tr>
+<td>256</td>
+<td>274</td>
+<td>378</td>
+<td>1.38x</td>
+</tr>
+<tr>
+<td>384</td>
+<td>300</td>
+<td>374</td>
+<td>1.25x</td>
+</tr>
+<tr>
+<td>512</td>
+<td>296</td>
+<td>344</td>
+<td>1.16x</td>
+</tr>
+<tr>
+<td>768</td>
+<td>344</td>
+<td>333</td>
+<td>0.97x</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>344</td>
+<td>336</td>
+<td>0.98x</td>
+</tr>
+<tr>
+<td>2048</td>
+<td>349</td>
+<td>326</td>
+<td>0.93x</td>
+</tr>
+<tr>
+<td>3000</td>
+<td>364</td>
+<td>330</td>
+<td>0.91x</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are results without tuning; tuning did not reliably improve them. Run <code>python3 bench/blas.py</code> to repeat this (needs NumPy from pip).
+Results in f64 have not been measured.</p>
+<h3 id="the-same-test-on-the-laptop-4-cores-i5-10400h-avx2">The same test on the laptop (4 cores, i5-10400H, AVX2)</h3>
+<p>OpenBLAS 0.3.34 chose its Haswell (AVX2) code, with its better result of 1 or 8 threads.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Size (rows x inner x columns)</th>
+<th>Best OpenBLAS</th>
+<th>Nova, not tuned</th>
+<th>Nova, tuned</th>
+<th>Tuned / OpenBLAS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8</td>
+<td>6</td>
+<td>9</td>
+<td>9</td>
+<td>1.53x</td>
+</tr>
+<tr>
+<td>16</td>
+<td>25</td>
+<td>34</td>
+<td>40</td>
+<td>1.65x</td>
+</tr>
+<tr>
+<td>32</td>
+<td>53</td>
+<td>57</td>
+<td>53</td>
+<td>1.01x</td>
+</tr>
+<tr>
+<td>64</td>
+<td>84</td>
+<td>83</td>
+<td>80</td>
+<td>0.95x</td>
+</tr>
+<tr>
+<td>100</td>
+<td>164</td>
+<td>76</td>
+<td>93</td>
+<td>0.57x</td>
+</tr>
+<tr>
+<td>128</td>
+<td>266</td>
+<td>323</td>
+<td>346</td>
+<td>1.30x</td>
+</tr>
+<tr>
+<td>200</td>
+<td>334</td>
+<td>373</td>
+<td>397</td>
+<td>1.19x</td>
+</tr>
+<tr>
+<td>256</td>
+<td>403</td>
+<td>383</td>
+<td>439</td>
+<td>1.09x</td>
+</tr>
+<tr>
+<td>384</td>
+<td>467</td>
+<td>389</td>
+<td>472</td>
+<td>1.01x</td>
+</tr>
+<tr>
+<td>512</td>
+<td>462</td>
+<td>249</td>
+<td>475</td>
+<td>1.03x</td>
+</tr>
+<tr>
+<td>768</td>
+<td>437</td>
+<td>432</td>
+<td>434</td>
+<td>0.99x</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>400</td>
+<td>402</td>
+<td>410</td>
+<td>1.02x</td>
+</tr>
+<tr>
+<td>2048</td>
+<td>419</td>
+<td>385</td>
+<td>396</td>
+<td>0.94x</td>
+</tr>
+<tr>
+<td>3000</td>
+<td>404</td>
+<td>399</td>
+<td>396</td>
+<td>0.98x</td>
+</tr>
+<tr>
+<td>1000 x 64 x 1000</td>
+<td>419</td>
+<td>414</td>
+<td>424</td>
+<td>1.01x</td>
+</tr>
+<tr>
+<td>64 x 1000 x 64</td>
+<td>246</td>
+<td>439</td>
+<td>442</td>
+<td>1.80x</td>
+</tr>
+<tr>
+<td>2000 x 200 x 100</td>
+<td>427</td>
+<td>430</td>
+<td>435</td>
+<td>1.02x</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nova clearly loses at size 100 and is about equal from 384 up. Without tuning it is much slower at 512 (249 against 462).</p>
+<h2 id="gpu-speed">GPU speed</h2>
+<p>Quadro T2000 laptop GPU, driver 550.163.01, median ms, lower is better, from <code>bench/gpu.py</code>. The arrays are already on the GPU; copies are not included.
+Every result was checked against the CPU before it was timed, all versions took turns, and all had their arguments prepared before the clock started.
+Hand-written CUDA (<code>bench/hand.cu</code>) got its best block size and the better of clang and nvcc 12.0. "Nova, simple" is the plain code from <code>nova.py emit -t cuda</code>.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Image work</th>
+<th>Nova, tuned</th>
+<th>Nova, not tuned</th>
+<th>Nova, simple</th>
+<th>CUDA by hand</th>
+<th>Nova on the CPU</th>
+<th>Nova, tuned, with copies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Image preparation, 1920x1080</td>
+<td>0.206</td>
+<td>0.206</td>
+<td>0.321</td>
+<td>0.272</td>
+<td>1.60</td>
+<td>3.00</td>
+</tr>
+<tr>
+<td>Image preparation, 3840x2160</td>
+<td>0.806</td>
+<td>0.806</td>
+<td>1.254</td>
+<td>1.075</td>
+<td>6.60</td>
+<td>11.81</td>
+</tr>
+<tr>
+<td>Edge detection, 1920x1080</td>
+<td>0.251</td>
+<td>0.253</td>
+<td>0.423</td>
+<td>0.365</td>
+<td>1.52</td>
+<td>3.23</td>
+</tr>
+<tr>
+<td>Edge detection, 3840x2160</td>
+<td>1.018</td>
+<td>0.998</td>
+<td>1.661</td>
+<td>1.438</td>
+<td>6.83</td>
+<td>12.46</td>
+</tr>
+</tbody>
+</table></div>
+<p>In this table Nova uses only its own engine:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Matrix size</th>
+<th>Nova, tuned</th>
+<th>Nova, not tuned</th>
+<th>cuBLAS 12.0</th>
+<th>cuBLAS time / Nova, tuned</th>
+<th>CUDA by hand, tiled</th>
+<th>CUDA by hand, simple</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>128</td>
+<td>0.018</td>
+<td>0.022</td>
+<td>0.014</td>
+<td>0.78x</td>
+<td>0.015</td>
+<td>0.017</td>
+</tr>
+<tr>
+<td>256</td>
+<td>0.037</td>
+<td>0.038</td>
+<td>0.041</td>
+<td>1.11x</td>
+<td>0.075</td>
+<td>0.091</td>
+</tr>
+<tr>
+<td>384</td>
+<td>0.069</td>
+<td>0.080</td>
+<td>0.068</td>
+<td>0.99x</td>
+<td>0.242</td>
+<td>0.279</td>
+</tr>
+<tr>
+<td>512</td>
+<td>0.108</td>
+<td>0.113</td>
+<td>0.128</td>
+<td>1.19x</td>
+<td>0.598</td>
+<td>0.713</td>
+</tr>
+<tr>
+<td>768</td>
+<td>0.356</td>
+<td>0.375</td>
+<td>0.470</td>
+<td>1.32x</td>
+<td>2.009</td>
+<td>2.406</td>
+</tr>
+<tr>
+<td>1000</td>
+<td>0.745</td>
+<td>0.749</td>
+<td>0.964</td>
+<td>1.29x</td>
+<td>4.696</td>
+<td>5.423</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>0.725</td>
+<td>0.774</td>
+<td>1.161</td>
+<td>1.60x</td>
+<td>4.775</td>
+<td>5.642</td>
+</tr>
+<tr>
+<td>1500</td>
+<td>2.537</td>
+<td>2.607</td>
+<td>2.100</td>
+<td>0.83x</td>
+<td>15.420</td>
+<td>18.549</td>
+</tr>
+<tr>
+<td>2000</td>
+<td>5.600</td>
+<td>5.789</td>
+<td>6.234</td>
+<td>1.11x</td>
+<td>35.068</td>
+<td>43.593</td>
+</tr>
+<tr>
+<td>2048</td>
+<td>5.688</td>
+<td>6.111</td>
+<td>4.791</td>
+<td>0.84x</td>
+<td>36.695</td>
+<td>46.045</td>
+</tr>
+<tr>
+<td>3000</td>
+<td>18.213</td>
+<td>19.877</td>
+<td>20.399</td>
+<td>1.12x</td>
+<td>113.592</td>
+<td>148.007</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Images:</strong> tuned Nova takes 24 to 31% less time than the hand-written CUDA. The hand-written code does not use shared-memory tiles or several pixels per thread. An expert who adds them by hand could match Nova.</li>
+<li><strong>Matrices:</strong> Nova beats cuBLAS at 7 of these 11 sizes, taking about 10 to 38% less time. It ties at 384, and <strong>loses at 128, 1500 and 2048</strong>. At 128 it also loses to the hand-written CUDA.</li>
+<li>At 2048 cuBLAS already runs close to this GPU's limit of about 3.7 trillion operations per second, so there is almost nothing left to win.</li>
+<li><strong>Using cuBLAS from Nova:</strong> if cuBLAS is already installed, <code>tune()</code> now tries it too and keeps it only where it is faster. The speed is then cuBLAS's, not Nova's. Nova works without it, and <code>Gpu(cublas=False)</code> turns it off.
+  In a check on battery power the tuner chose cuBLAS at 1500 and 2048, and Nova's engine at 128, 384 and 1024. The full benchmark has not been repeated with this choice yet.</li>
+<li><strong>Matrix steps inside a longer pipeline</strong> now keep the fast engine. Before, a step of the same size after the multiplication, such as <code>t[i, j] - 3.0</code>, turned it into a plain loop.
+  One example of three steps at size 512 went from 52 to 2-3 ms on the CPU (not tuned), and from 0.82 to 0.15 ms on the GPU (tuned). This compares Nova only with its older version.</li>
+<li>Only cuBLAS 12.0 (2023), square f32 matrices and this one GPU were tested. Newer cuBLAS versions and other GPUs may give a different picture.</li>
+<li>When images are copied in and out of ordinary memory for each call, the CPU is faster than the GPU.</li>
+</ul>
+<h3 id="how-it-gets-fast">How it gets fast</h3>
+<p><code>gpu_kernels.py</code> and <code>gpu_matmul.py</code> generate many versions, and <code>GpuPipeline.tune()</code> picks the fastest:
+- All steps for a small tile run in one kernel, with temporaries in the GPU's fast shared memory. Tiles far from the edges skip the edge checks.
+- Each thread calculates several neighbouring results.
+- Indexes use 32 bits when the compiler can prove that they fit, and 64 bits otherwise.
+- <code>f32(u8) / 255.0</code> runs without a division, but only after checking that all 256 possible results are exactly the same.
+- For softmax and similar steps, the threads of a block share one row: they add up its parts, combine them, and use the result, all in one kernel.
+- <code>exp</code>, <code>log</code>, <code>sin</code>, <code>cos</code> and <code>pow</code> are Nova's own on the GPU, at most 3 units off in the last digit in the tests. The f32 versions of <code>exp</code> and <code>log</code> are also used on the CPU.
+- For matrices, each thread keeps a tile of the result in registers and requests the next data early.</p>
+<h2 id="nova-against-numba-jax-taichi-and-triton">Nova against Numba, JAX, Taichi and Triton</h2>
+<p>From <code>bench/others.py</code> on the same laptop (Quadro T2000, i5-10400H), 2026-12-29. Median ms of 3 rounds, lower is better, the fastest is bold.
+Versions: Triton 3.8.0 with PyTorch 2.14.1, JAX 0.12.2, Taichi 1.7.4, Numba 0.68.1 with numba-cuda 0.30.4.
+Each tool ran alone in its own process. It got several versions of the same work (simple steps, steps merged by hand, block sizes, thread counts), and only its fastest counts.
+Every result was checked against NumPy first. A time is one call from Python until the result is ready. Compiling, tuning and GPU copies are not included.</p>
+<p><strong>GPU</strong></p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova, tuned</th>
+<th>Nova, not tuned</th>
+<th>Triton</th>
+<th>JAX</th>
+<th>Taichi</th>
+<th>Numba</th>
+<th>cuBLAS 12.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Image preparation, 1920x1080</td>
+<td>0.217</td>
+<td>0.216</td>
+<td><strong>0.205</strong></td>
+<td>0.246</td>
+<td>0.261</td>
+<td>0.272</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Image preparation, 3840x2160</td>
+<td>0.848</td>
+<td>0.848</td>
+<td><strong>0.758</strong></td>
+<td>0.950</td>
+<td>0.975</td>
+<td>1.002</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Edge detection, 1920x1080</td>
+<td><strong>0.250</strong></td>
+<td>0.252</td>
+<td>0.374</td>
+<td>0.632</td>
+<td>0.408</td>
+<td>0.440</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Edge detection, 3840x2160</td>
+<td>1.012</td>
+<td><strong>0.990</strong></td>
+<td>1.439</td>
+<td>2.188</td>
+<td>1.830</td>
+<td>1.672</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Matrices, 512</td>
+<td><strong>0.110</strong></td>
+<td>0.115</td>
+<td>0.120</td>
+<td>0.150</td>
+<td>1.184</td>
+<td>1.314</td>
+<td>0.130</td>
+</tr>
+<tr>
+<td>Matrices, 1024</td>
+<td><strong>0.801</strong></td>
+<td>0.844</td>
+<td><strong>0.801</strong></td>
+<td>0.851</td>
+<td>16.0</td>
+<td>10.5</td>
+<td>1.190</td>
+</tr>
+<tr>
+<td>Matrices, 2048</td>
+<td>6.161</td>
+<td>6.597</td>
+<td>6.347</td>
+<td>6.009</td>
+<td>174.2</td>
+<td>81.3</td>
+<td><strong>5.661</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>CPU</strong> (Triton only runs on GPUs)</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova, tuned</th>
+<th>Nova, not tuned</th>
+<th>Numba</th>
+<th>JAX</th>
+<th>Taichi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Image preparation, 1920x1080</td>
+<td>1.421</td>
+<td><strong>1.420</strong></td>
+<td>1.441</td>
+<td>1.638</td>
+<td>2.608</td>
+</tr>
+<tr>
+<td>Image preparation, 3840x2160</td>
+<td>6.683</td>
+<td>6.573</td>
+<td>6.536</td>
+<td><strong>6.393</strong></td>
+<td>9.442</td>
+</tr>
+<tr>
+<td>Edge detection, 1920x1080</td>
+<td>1.785</td>
+<td>2.279</td>
+<td><strong>1.685</strong></td>
+<td>5.606</td>
+<td>7.990</td>
+</tr>
+<tr>
+<td>Edge detection, 3840x2160</td>
+<td><strong>6.864</strong></td>
+<td>13.9</td>
+<td>7.790</td>
+<td>29.7</td>
+<td>17.2</td>
+</tr>
+<tr>
+<td>Matrices, 512</td>
+<td>0.680</td>
+<td>1.482</td>
+<td><strong>0.666</strong></td>
+<td>0.758</td>
+<td>38.7</td>
+</tr>
+<tr>
+<td>Matrices, 1024</td>
+<td>5.705</td>
+<td>5.759</td>
+<td><strong>5.404</strong></td>
+<td>6.005</td>
+<td>571.9</td>
+</tr>
+<tr>
+<td>Matrices, 2048</td>
+<td>45.5</td>
+<td>67.1</td>
+<td><strong>42.1</strong></td>
+<td>49.8</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Edge detection on the GPU is Nova's clearest win.</strong> The next best, Triton, takes 42 to 49% more time. Nova keeps small tiles of the steps in the GPU's shared memory; the versions written for the other tools do not.</li>
+<li><strong>Nova loses to Triton for image preparation on the GPU.</strong> Triton takes 6 to 11% less time.</li>
+<li><strong>Matrices on the GPU:</strong> Nova is first at 512, equal to Triton at 1024, and slower than cuBLAS and JAX at 2048.</li>
+<li><strong>On the CPU, Nova is not clearly faster than Numba.</strong> Numba is slightly ahead for edge detection at 1920x1080 and for all three matrix sizes (where it calls OpenBLAS). Nova is ahead for edge detection at 3840x2160. Image preparation is about equal between Nova, Numba and JAX at 3840x2160.</li>
+<li><strong>Nova's tuning matters on the CPU:</strong> without it, edge detection at 3840x2160 takes twice as long.</li>
+<li>Some of Nova's CPU times varied a lot between rounds: one round of edge detection at 1920x1080 took 6.0 ms instead of 1.8.</li>
+<li>Numba and Taichi have no fast matrix engine for the GPU, so they ran simple loops there. Their users would normally call a library.</li>
+<li>Merging: Nova and JAX merged the simple steps themselves. For Numba, Taichi and Triton the merged versions were written by hand.</li>
+<li>We wrote the code for all the tools, and we know Nova best. An expert in another tool may get better times from it. These are also all kinds of work that Nova was built for.</li>
+<li>Numba used the older NVVM compiler from CUDA 12.0. The times at size 2048 are slower than in the "GPU speed" table, for cuBLAS too. The GPU may have been warmer; we did not check why.</li>
+</ul>
+<h2 id="softmax-and-layer-normalization-inside-pytorch">Softmax and layer normalization, inside PyTorch</h2>
+<p>From <code>bench/ai.py</code> on the laptop (Quadro T2000), 2026-12-29. Median ms, lower is better, the fastest is bold. PyTorch 2.14.1, Triton 3.8.0.
+All tools worked on the same GPU tensors in one process and took turns. Each result was checked first. Times include the call from Python, but not compiling or tuning.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Size</th>
+<th>Nova, tuned</th>
+<th>Nova, not tuned</th>
+<th>PyTorch</th>
+<th><code>torch.compile</code></th>
+<th>Triton</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Softmax</td>
+<td>8192 x 64</td>
+<td>0.038</td>
+<td>0.043</td>
+<td><strong>0.035</strong></td>
+<td>0.074</td>
+<td>0.046</td>
+</tr>
+<tr>
+<td>Softmax</td>
+<td>4096 x 768</td>
+<td>0.161</td>
+<td>0.304</td>
+<td><strong>0.157</strong></td>
+<td>0.204</td>
+<td>0.167</td>
+</tr>
+<tr>
+<td>Softmax</td>
+<td>256 x 50257</td>
+<td><strong>1.095</strong></td>
+<td>1.561</td>
+<td>1.182</td>
+<td>1.634</td>
+<td>4.166</td>
+</tr>
+<tr>
+<td>Softmax, backward</td>
+<td>8192 x 64</td>
+<td><strong>0.051</strong></td>
+<td>0.053</td>
+<td>0.087</td>
+<td>0.083</td>
+<td>0.058</td>
+</tr>
+<tr>
+<td>Softmax, backward</td>
+<td>4096 x 768</td>
+<td><strong>0.230</strong></td>
+<td>0.374</td>
+<td>0.444</td>
+<td>0.277</td>
+<td>0.236</td>
+</tr>
+<tr>
+<td>Softmax, backward</td>
+<td>256 x 50257</td>
+<td><strong>1.517</strong></td>
+<td>1.518</td>
+<td>2.077</td>
+<td>1.967</td>
+<td>5.038</td>
+</tr>
+<tr>
+<td>Layer normalization</td>
+<td>8192 x 64</td>
+<td><strong>0.041</strong></td>
+<td>0.043</td>
+<td>0.152</td>
+<td>0.070</td>
+<td>0.047</td>
+</tr>
+<tr>
+<td>Layer normalization</td>
+<td>4096 x 768</td>
+<td><strong>0.164</strong></td>
+<td>0.303</td>
+<td>0.184</td>
+<td>0.203</td>
+<td>0.170</td>
+</tr>
+<tr>
+<td>Layer normalization</td>
+<td>256 x 50257</td>
+<td>1.259</td>
+<td>1.267</td>
+<td>1.103</td>
+<td><strong>1.045</strong></td>
+<td>7.753</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Nova is fastest in 6 of 9 rows.</strong> Before the changes below it was fastest in 4.</li>
+<li><strong>PyTorch's own softmax is still faster for rows of 64 and 768 values:</strong> 8% and 3% less time. Most of that is the call from Python: about 7 µs for Nova, 4 µs for PyTorch. Measured on the GPU alone, Nova's kernels are as fast or faster (see below).</li>
+<li><strong>Nova loses at layer normalization of very long rows:</strong> <code>torch.compile</code> takes 17% less time there.</li>
+<li><strong>Triton is close</strong> for rows of 64 and 768 values. Our Triton code is poor for very long rows; an expert would split those rows.</li>
+<li>PyTorch's layer normalization also returns the averages and spreads that its backward pass needs, so it does slightly more work.</li>
+<li>These are single operations. A whole training step was measured separately (see the next section).</li>
+</ul>
+<p>What made Nova faster (2026-12-29):
+- Rows that fit are read once into registers, and a later pass reuses values such as <code>exp(x - top)</code> instead of calculating them again.
+- Several values are read and written at once (up to 16 bytes), and short rows share a warp (4, 8 or 16 threads per row).
+- Softmax's largest value and its sum can be found in one pass ("online softmax"), so long rows are read twice instead of three times.
+- A repeated call with the same tensors skips the checks it already did: 7 µs instead of 9.5 µs per call.
+- The tuner tries all of these and keeps the fastest; every version is checked against the simple CPU version in the tests.</p>
+<p><strong>16-bit softmax</strong> (f16 data, calculated in f32, like PyTorch). GPU time only, measured with CUDA events, in µs:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Size</th>
+<th>Nova</th>
+<th>PyTorch</th>
+<th>A plain copy of the data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8192 x 64</td>
+<td>14.6</td>
+<td>14.7</td>
+<td>14.1</td>
+</tr>
+<tr>
+<td>4096 x 768</td>
+<td><strong>78.8</strong></td>
+<td>80.8</td>
+<td>73.7</td>
+</tr>
+<tr>
+<td>256 x 50257</td>
+<td>756</td>
+<td><strong>568</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Nova loses for very long 16-bit rows. Nova's own <code>exp</code>, which gives the same result on the CPU and the GPU, costs more than PyTorch's, and with 16-bit data that calculation is the limit.</p>
+<h2 id="what-nova-could-do-for-ai-and-llm-training">What Nova could do for AI and LLM training</h2>
+<p><strong>Nova cannot train a model by itself, but it can be the layers inside a PyTorch model.</strong> <code>bench/train.py</code> measures whole training steps of a small GPT-style model (attention, layer normalization, linear layers, 40 steps of the Adam optimizer, 32-bit numbers) on the laptop's Quadro T2000. The losses are the same in every version, so the models learn the same thing. Median time per step, lower is better (2026-12-29, measured before the faster softmax above):</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>PyTorch</th>
+<th>PyTorch, best layouts</th>
+<th><code>torch.compile</code></th>
+<th>Nova linear layers</th>
+<th><code>torch.compile</code> + Nova linear layers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>small: 6 layers, width 384, 10.9 million parameters</td>
+<td>167.8 ms</td>
+<td>157.8 ms</td>
+<td>165.0 ms</td>
+<td>140.9 ms</td>
+<td><strong>140.0 ms</strong></td>
+</tr>
+<tr>
+<td>wide: 4 layers, width 768, 28.9 million parameters</td>
+<td>190.0 ms</td>
+<td>165.7 ms</td>
+<td>207.5 ms</td>
+<td>152.4 ms</td>
+<td><strong>151.5 ms</strong></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>With Nova's linear layers a training step takes <strong>11% less time than PyTorch's best version</strong> (140.9 against 157.8 ms, and 152.4 against 165.7 ms).</li>
+<li>It uses more GPU memory: 955 against 776 MB for the small model.</li>
+<li>Nova's softmax inside attention made the step slower (180 ms), because PyTorch's attention kernel does more in one step. Nova is not used there.</li>
+<li>16-bit training with <code>torch.compile</code> was much slower on this GPU (707 ms): the T2000 has no fast 16-bit matrix units.</li>
+<li>One small model on one laptop GPU. Large models and other GPUs were not measured.</li>
+</ul>
+<h3 id="measured-so-far">Measured so far</h3>
+<p>All on one laptop (Quadro T2000, i5-10400H). Details are in the tables above.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Part of AI work</th>
+<th>Key number</th>
+<th>Compared with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preparing images for a model, CPU, 3840x2160</td>
+<td>6.3x faster (6.6 against 41.7 ms)</td>
+<td>The same steps as separate C loops</td>
+</tr>
+<tr>
+<td></td>
+<td>17x faster (6.6 against 110.6 ms)</td>
+<td>NumPy, which used one core</td>
+</tr>
+<tr>
+<td></td>
+<td>about equal</td>
+<td>Merged C, Numba and JAX</td>
+</tr>
+<tr>
+<td>Preparing images, GPU, 3840x2160</td>
+<td>11% less time than JAX, 12% more than Triton</td>
+<td>Data already on the GPU</td>
+</tr>
+<tr>
+<td>Steps that read neighbouring pixels, GPU, 3840x2160</td>
+<td>30% less time (1.01 against 1.44 ms)</td>
+<td>Triton, the next best</td>
+</tr>
+<tr>
+<td>f32 matrices of size 1024, GPU</td>
+<td>33% less time (0.80 against 1.19 ms)</td>
+<td>cuBLAS 12.0</td>
+</tr>
+<tr>
+<td></td>
+<td>equal to Triton, 6% less time than JAX</td>
+<td>Newer tools</td>
+</tr>
+<tr>
+<td>f32 matrices of size 2048, GPU</td>
+<td><strong>9% more time</strong> (6.16 against 5.66 ms)</td>
+<td>cuBLAS 12.0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Merging also saves memory: preparing one 3840x2160 image in separate steps needs four temporary arrays, about 400 MB together. The merged version needs none (calculated from the array sizes).</p>
+<h3 id="what-that-could-mean-for-a-whole-training-run">What that could mean for a whole training run</h3>
+<p>Speeding up one part only helps as much as that part's share of the total time. This is a calculation, not a measurement. It assumes that the gains above would stay the same in real training:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>If Nova replaces</th>
+<th>Time saved in that part</th>
+<th>Part is 5% of training</th>
+<th>20%</th>
+<th>50%</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Image preparation written as separate CPU loops</td>
+<td>84%</td>
+<td>4.2%</td>
+<td>16.8%</td>
+<td>42.1%</td>
+</tr>
+<tr>
+<td>Neighbour steps written in Triton</td>
+<td>30%</td>
+<td>1.5%</td>
+<td>5.9%</td>
+<td>14.8%</td>
+</tr>
+<tr>
+<td>f32 matrices of size 1024 from cuBLAS 12.0</td>
+<td>33%</td>
+<td>1.6%</td>
+<td>6.5%</td>
+<td>16.3%</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Image preparation often runs at the same time as training. It only saves time when the GPU has to wait for data.</li>
+<li>The matrix row should <strong>not</strong> be applied to large LLM training. That mostly uses 16-bit numbers and special matrix units (tensor cores), which Nova does not support and this GPU does not have.</li>
+</ul>
+<h3 id="where-nova-could-help">Where Nova could help</h3>
+<ol>
+<li><strong>Data preparation:</strong> simple steps become one fast loop, on the CPU or the GPU. This is closest to being useful now, for images and similar arrays.</li>
+<li><strong>Custom layers and research ideas:</strong> a new operation is written in a few lines, checked for data races and out-of-range indexes, and tuned for the GPU at hand.</li>
+<li><strong>Chains of small steps in an LLM</strong>, such as activations, normalization and scaling: merging avoids writing temporary arrays to GPU memory. <code>torch.compile</code>, JAX and Triton already do this well, so Nova would have to beat them.</li>
+<li><strong>Tuning for each GPU:</strong> <code>tune()</code> measures instead of guessing. This might help on GPUs that the big libraries care less about, but only one GPU has been tested.</li>
+</ol>
+<h3 id="what-is-missing-before-it-can-train-an-llm">What is missing before it can train an LLM</h3>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Missing</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Automatic gradients</td>
+<td>The backward pass must be written by hand for now</td>
+</tr>
+<tr>
+<td>Fast sums over whole arrays on the GPU</td>
+<td>The loss. Column sums are fast now (0.056 ms for 4096 x 256)</td>
+</tr>
+<tr>
+<td>Tensor cores (16-bit numbers are stored and converted, but not multiplied on tensor cores)</td>
+<td>Most of the speed of modern training GPUs</td>
+</tr>
+<tr>
+<td>Transposed matrices in the fast engine, arrays over 3 dimensions</td>
+<td>Attention and the backward pass</td>
+</tr>
+<tr>
+<td>Several GPUs</td>
+<td>Large models do not fit on one</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>A realistic first goal</strong> is not to replace PyTorch, but to write single operations that PyTorch can call. Softmax, layer normalization and linear layers now work that way, and the linear layers make a whole training step faster (above).</p>
+    <div class="pager"><a class="pn prev" href="5-examples.html"><small>Previous</small>Examples</a><a class="pn next" href="7-background.html"><small>Next</small>Background</a></div>
+    <p class="edit"><a href="https://github.com/BAHLOULMostafa/nova/blob/main/docs/6-speed.md">Edit this page on GitHub</a></p>
+  </main>
+  <aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul><li><a href="#result-terrain-maps-nova-against-gdal-terrio-and-numba">Result: terrain maps, Nova against GDAL, terrio and Numba</a></li><li><a href="#terrain-maps-geospatial-slope-and-hillshade">Terrain maps (geospatial): slope and hillshade</a></li><li><a href="#more-geospatial-work-and-point-clouds">More geospatial work and point clouds</a></li><li><a href="#real-data-lidar-sentinel-2-and-land-cover">Real data: LiDAR, Sentinel-2 and land cover</a></li><li><a href="#speed-on-a-laptop-cpu-4-cores-i5-10400h-avx2-median-ms-lower-is-better">Speed on a laptop CPU (4 cores, i5-10400H, AVX2, median ms, lower is better)</a></li><li><a href="#speed-on-the-first-workspaces-cpu-2-cores-xeon-26-ghz-median-ms-lower-is-better">Speed on the first workspace's CPU (2 cores, Xeon 2.6 GHz, median ms, lower is better)</a></li><li><a href="#matrix-multiplication-against-openblas">Matrix multiplication against OpenBLAS</a></li><li><a href="#gpu-speed">GPU speed</a></li><li><a href="#nova-against-numba-jax-taichi-and-triton">Nova against Numba, JAX, Taichi and Triton</a></li><li><a href="#softmax-and-layer-normalization-inside-pytorch">Softmax and layer normalization, inside PyTorch</a></li><li><a href="#what-nova-could-do-for-ai-and-llm-training">What Nova could do for AI and LLM training</a></li></ul></aside>
+</div>
+<footer><div class="wrap"><p><b>Nova 1.0.0</b> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE">Apache-2.0 license</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE-THIRD-PARTY.md">Third-party licenses</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova">GitHub</a></p></div></footer>
+<script src="../app.js"></script>
+</body>
+</html>

@@ -225,7 +225,7 @@ def numba(part, D):
             for y in nb.prange(H):
                 for x in range(W):
                     r, n = np.float32(red[y, x]), np.float32(nir[y, x]); o[y, x] = -9999 if n + r == 0 else (n - r)/(n + r)
-        o = np.zeros((4, *z.shape), "f4"); n_ = np.zeros(z.shape, "f4")
+        o = np.zeros((4, *z.shape), "f4"); n_ = np.zeros(z.shape, "f4"); numba.allfour = allfour          # for bench/cores.py
         yield {"all four": {"Numba, all four in one loop": (lambda: allfour(z, *o), lambda: o)}, "ndvi": {"Numba": (lambda: ndvi(red, nir, n_), lambda: n_)}}
     elif isinstance(D, dict):
         d = D

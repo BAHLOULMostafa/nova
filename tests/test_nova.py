@@ -318,4 +318,25 @@ for sort, pairs in ((True, 1e8), (False, 1e8), (True, 0)):          # pairs=0: p
     find = nearest.Nearest(sort=sort); find.pairs = pairs
     for p, r in GR.nearest_cases(np.random.default_rng(11)):
         d = find(p, r); ok(np.allclose(d, GR.nearest_ref(p, r), rtol=1e-5, atol=1e-5), f"nearest {len(p)} against {len(r)}, sort={sort}, pairs={pairs}")
+
+# the cache of compiled code: only a safe folder, and one file name per CPU and compiler
+import tempfile, stat
+def refused():
+    try: nova.cache_dir(); return False
+    except RuntimeError: return True
+old_cache, old_target, old_getuid = nova.CACHE, nova.target, os.getuid
+with tempfile.TemporaryDirectory() as t:
+    try:
+        nova.CACHE = os.path.join(t, "a", "nova"); ok(nova.cache_dir() == nova.CACHE and stat.S_IMODE(os.stat(nova.CACHE).st_mode) & 0o077 == 0, "a new cache is closed to other users")
+        name = nova.library("int f;"); ok(os.path.dirname(name) == nova.CACHE and name == nova.library("int f;"), "the same code gives the same file name")
+        ok(len({name, nova.library("int g;"), nova.library("int f;", ("-O2",))}) == 3, "other code or flags give another name")
+        nova.target = lambda: "#define __AVX512F__ 1\n" + old_target(); ok(nova.library("int f;") != name, "another CPU gives another name"); nova.target = old_target
+        os.chmod(nova.CACHE, 0o777); ok(refused(), "refuses a cache everyone can write to"); os.chmod(nova.CACHE, 0o700); ok(not refused(), "accepts it when closed again")
+        os.getuid = lambda: old_getuid() + 1; ok(refused(), "refuses another user's cache"); os.getuid = old_getuid
+        link = os.path.join(t, "link"); os.symlink(nova.CACHE, link); nova.CACHE = link; ok(refused(), "refuses a link")
+        nova.CACHE = os.path.join(t, "file"); open(nova.CACHE, "w").close()
+        try: nova.cache_dir(); ok(False, "refuses a file")
+        except (RuntimeError, OSError): ok(True, "refuses a file")
+    finally: nova.CACHE, nova.target, os.getuid = old_cache, old_target, old_getuid
+ok("__VERSION__" in nova.target(), "the target names the compiler's version")
 print(f"all {passed} checks passed")

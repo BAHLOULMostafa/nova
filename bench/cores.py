@@ -3,14 +3,16 @@ The same maps with exactly the same number of threads for every tool: 1, then 4,
   relief: slope and hillshade.   nodata: the same, 8.6 % of the cells missing.   four: aspect, TRI, TPI and roughness.
 The number is fixed by each tool's settings and by pinning the process to the same CPUs; no tool may choose another number.
 gdaldem has no threads of its own, so with 4 or 8 threads the map is cut into 1, 2 or 4 strips per thread, and the threads run gdaldem on them (the fastest counts).
-The strips are cut before the timing, and joining the results is not timed. GDAL and terrio make new output arrays in each call; Nova and Numba write into existing ones.
+The strips are cut before the timing, and joining the results is not timed. Every tool makes new output arrays in each call.
+Nova and Numba can also write into existing arrays: the rows "reusing arrays" show that, which GDAL and terrio can't do.
 Each tool runs alone in its own process, the tools take turns, and every result is checked against NumPy in 64-bit. CORES_QUICK=1 uses 1024 x 1024 cells."""
 import json, os, statistics, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0] = [ROOT, ROOT + "/bench"]
 from others import WORK, clock, small
 from terrain import CELL, SUN, answer, hills
 SIDE = 1024 if os.environ.get("CORES_QUICK") else 8192; ND = -9999.0; FOUR = ("aspect", "tri", "tpi", "roughness")
-TOOLS = {"Nova": ("nova_", sys.executable), "Numba, one loop written by hand": ("numba_", small), "terrio 0.16.1": ("terrio_", small), "GDAL 3.8.4 (gdaldem)": ("gdal_", "/usr/bin/python3.12")}
+TOOLS = {"Nova": ("nova_", sys.executable), "Numba, one loop written by hand": ("numba_", small), "terrio 0.16.1": ("terrio_", small), "GDAL 3.8.4 (gdaldem)": ("gdal_", "/usr/bin/python3.12"),
+         "reusing arrays: Nova": ("nova_:keep", sys.executable), "reusing arrays: Numba": ("numba_:keep", small)}          # the others can't write into existing arrays
 def one_per_core():
     """the first logical CPU of each core (a core with two threads counts as two logical CPUs)"""
     return sorted({min(int(x) for x in open(f"/sys/devices/system/cpu/cpu{c}/topology/thread_siblings_list").read().replace("-", ",").split(",")) for c in os.sched_getaffinity(0)})
@@ -43,6 +45,13 @@ def check(task, got):
         want = {t: np.load(path("want_" + t)) for t in FOUR}; want["all four"] = want; d = geo.terrain_ok("all four", got, want); assert d <= geo.TOL["all four"], f"wrong result, off by {d}"; return
     d = np.abs(np.stack([np.asarray(a, "f4") for a in got]) - np.load(path("want_" + task), mmap_mode="r"))[:, 2:-2, 2:-2]; assert d[0].max() < .05 and d[1].max() < .55, f"wrong result, off by {d[0].max()} and {d[1].max()}"
 
+NEW = not (sys.argv[1:2] == ["worker"] and sys.argv[2].endswith(":keep"))          # every tool makes new output arrays in each call, except in the rows "reusing arrays"
+def new_outputs(fill, count, shape):
+    """like GDAL and terrio: each call frees the last maps and makes new ones"""
+    import numpy as np
+    keep = []
+    def go(): keep.clear(); keep.extend(np.empty(shape, "f4") for _ in range(count)); fill(keep)
+    return go, lambda: list(keep)
 # Each tool: {version: (run, get the maps)}. n: the number of CPUs it may use.
 def nova_(task, z, n):
     import numpy as np, nova
@@ -51,6 +60,7 @@ def nova_(task, z, n):
     keep = f"{WORK}/cores_tuned_{task}_{n}_{SIDE}.json"          # tuned in the first round; the later rounds use the same version
     if os.path.exists(keep): p, th, fl, band, mm = json.load(open(keep)); f.set(p, th, tuple(fl), band, tuple(map(tuple, mm)))
     else: f.tune(*a, reps=3); f.set(f.plan, n, f.flags, f.band, f.mm); json.dump([sorted(f.plan), f.threads, f.flags, f.band, f.mm], open(keep, "w"))
+    if NEW: fixed = a[:len(a) - len(o)]; return {f"kept: {sorted(f.plan)}, band {f.band}": new_outputs(lambda out: f(*fixed, *out), len(o), z.shape)}
     return {f"kept: {sorted(f.plan)}, band {f.band}": (lambda: f(*a), lambda: o)}
 
 def numba_(task, z, n):
@@ -59,6 +69,7 @@ def numba_(task, z, n):
     if task == "four":
         import geo
         e = np.ones((4, 4), "u2"); g = geo.numba("terrain", (z, e, e)); next(g); (run, get), = next(g)["all four"].values()
+        if NEW: run, get = new_outputs(lambda out: geo.numba.allfour(z, *out), 4, z.shape)
     else:
         o = np.zeros((2, *z.shape), "f4"); k, e, m, u = F(1/(8*CELL)), *map(F, SUN); T, ONE, HUN, L, ZERO, no = map(F, (2, 1, 100, 254, 0, ND))
         @I
@@ -80,7 +91,7 @@ def numba_(task, z, n):
                 a0, a1, a2, b0, b1, b2, c0, c1, c2, S, G = a[:w], a[1:w+1], a[2:w+2], b[:w], b[1:w+1], b[2:w+2], c[:w], c[1:w+1], c[2:w+2], s[1:w+1], l[1:w+1]
                 for x in range(w): S[x], G[x] = one(a0[x], a1[x], a2[x], b0[x], b1[x], b2[x], c0[x], c1[x], c2[x], k, e, m, u)
                 for x in (0, W-1): p, q = max(x-1, 0), min(x+1, W-1); s[x], l[x] = one(a[p], a[x], a[q], b[p], b[x], b[q], c[p], c[x], c[q], k, e, m, u)
-        run, get = lambda: maps(z, o[0], o[1], k, e, m, u), lambda: o
+        run, get = new_outputs(lambda out: maps(z, *out, k, e, m, u), 2, z.shape) if NEW else (lambda: maps(z, o[0], o[1], k, e, m, u), lambda: o)
     def with_threads(t):
         def go(): nb.set_num_threads(t); run()
         return go
@@ -116,7 +127,7 @@ def worker(tool, task, n):
     import numpy as np
     os.sched_setaffinity(0, CPUS[n])          # before the tools start their threads
     z = np.load(path("z_" + task)); best = None
-    for how, (run, get) in globals()[tool](task, z, n).items():
+    for how, (run, get) in globals()[tool.split(":")[0]](task, z, n).items():
         run(); check(task, get()); t = [clock(run) for _ in range(2)]
         while sum(t) < .6: t.append(clock(run))
         best = min(best or (1e9, ""), (statistics.median(t)*1e3, how))

@@ -12,7 +12,7 @@ maps["aspect_map"](z, aspect)                       # degrees from north, like g
 ```
 
 Check a file without running it: `python3 nova.py check examples/geo.nova`.
-How the language works is in [`docs/`](../docs/1-getting-started.md); the speed of every example against other tools is in the main [README](../README.md).
+How the language works is in [`docs/`](../docs/1-getting-started.md); the speed of every example against other tools is in [6. Speed](../docs/6-speed.md).
 
 ## Results on real data
 Every picture below was calculated by these examples from public data; `python3 examples/gallery.py` makes them again (it needs the data prepared by the benchmarks, see the top of that file).
@@ -44,7 +44,7 @@ The same pictures are on the [website](../website/index.html).
 
 ![Mean elevation and mean NDVI for each land-cover class](../website/images/zonal-classes.png)
 
-**Speed** on the same real data, every tool (log scale, Nova in blue): reading the LAZ file, the LiDAR rasters with the GPU copies from and to NumPy included, and statistics by land cover with the data in place; numbers in the main [README](../README.md#real-data-lidar-sentinel-2-and-land-cover)):
+**Speed** on the same real data, every tool (log scale, Nova in blue): reading the LAZ file, the LiDAR rasters with the GPU copies from and to NumPy included, and statistics by land cover with the data in place; numbers in [6. Speed](../docs/6-speed.md#real-data-lidar-sentinel-2-and-land-cover)):
 
 ![Times on real data for Nova, CuPy, Numba, NumPy, terrio and others](../website/images/speed-realdata.png)
 

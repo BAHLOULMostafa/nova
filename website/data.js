@@ -963,7 +963,7 @@ const SPEED = [
   ]
  },
  {
-  "group": "Equal threads for every tool: terrain, 8192 x 8192 cells, CPU",
+  "group": "Equal threads for every tool: terrain, 8192 x 8192 cells, Nova and Numba reuse their arrays, CPU",
   "tasks": [
    {
     "name": "Slope and hillshade, 1 thread",

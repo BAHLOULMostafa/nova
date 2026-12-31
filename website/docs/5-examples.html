@@ -35,7 +35,9 @@
 <li><a href="2-language.html">The language</a></li>
 <li><a href="3-python.html">Using Nova from Python</a></li>
 <li><a href="4-safety.html">Safety checks and errors</a></li>
-<li><a href="5-examples.html" aria-current="page">Examples</a></li></ul>
+<li><a href="5-examples.html" aria-current="page">Examples</a></li>
+<li><a href="6-speed.html">Speed: all results</a></li>
+<li><a href="7-background.html">Background</a></li></ul>
     <p class="side-title">More</p><ul><li><a href="https://github.com/BAHLOULMostafa/nova/tree/main/examples">Examples folder</a></li><li><a href="https://github.com/BAHLOULMostafa/nova/blob/main/paper/nova.pdf">The article (PDF)</a></li><li><a href="https://github.com/BAHLOULMostafa/nova/blob/main/CHANGELOG.md">Changelog</a></li></ul></nav>
   <main id="main" class="doc">
 <h1 id="5-examples">5. Examples</h1>
@@ -180,8 +182,8 @@ nova.load(&quot;examples/lidar.nova&quot;)[&quot;surfaces&quot;](p, f[&quot;clas
 <p><code>examples/nearest.py</code> finds the exact nearest point. Between two flight lines that overlap only in part, give a largest distance (<code>max_dist=</code>, as CloudCompare's maximum distance or SciPy's <code>distance_upper_bound</code>): further points get infinity.
 Without it, points far from the other cloud are slow on the CPU, because they end up being compared with every point.</p>
 <p>What doesn't fit Nova yet: keeping one chosen point per voxel (a scatter of whole points, not of numbers), and loops whose length comes from the data.</p>
-<p>The speed of these examples against other tools is in the main <a href="https://github.com/BAHLOULMostafa/nova/blob/main/README.md">README</a>.</p>
-    <div class="pager"><a class="pn prev" href="4-safety.html"><small>Previous</small>Safety checks and errors</a><span></span></div>
+<p>The speed of these examples against other tools is in <a href="6-speed.html">6. Speed</a>.</p>
+    <div class="pager"><a class="pn prev" href="4-safety.html"><small>Previous</small>Safety checks and errors</a><a class="pn next" href="6-speed.html"><small>Next</small>Speed: all results</a></div>
     <p class="edit"><a href="https://github.com/BAHLOULMostafa/nova/blob/main/docs/5-examples.md">Edit this page on GitHub</a></p>
   </main>
   <aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul><li><a href="#softmax-a-chain-with-sums">Softmax: a chain with sums</a></li><li><a href="#matrix-multiplication">Matrix multiplication</a></li><li><a href="#slope-from-elevation-data-with-neighbours">Slope from elevation data, with neighbours</a></li><li><a href="#cells-without-data">Cells without data</a></li><li><a href="#point-clouds">Point clouds</a></li><li><a href="#lidar-points-to-rasters">LiDAR points to rasters</a></li><li><a href="#statistics-by-zone-and-histograms">Statistics by zone and histograms</a></li><li><a href="#nearest-points-between-two-flight-lines">Nearest points between two flight lines</a></li></ul></aside>

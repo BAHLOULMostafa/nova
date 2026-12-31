@@ -43,8 +43,9 @@ The first complete version. Everything below is checked by the tests (`tests/`),
 - `examples/laz.py`: fast reading of LAS and LAZ files.
 - terrio (terrio.dev, a Rust rewrite of GDAL) added to `bench/geo.py`, `bench/analysis.py` and `bench/terrain.py`; `engines=` option for `bench/geo.py`.
 - `bench/files.py`: slope and hillshade from GeoTIFF files to GeoTIFF files, with and without missing cells: Nova, GDAL and terrio.
-- `bench/cores.py` and `bench/lidar_cores.py`: every CPU tool with exactly 1, 4 and 8 threads, on terrain maps and real point clouds; Nova and CuPy on the GPU again with 5 rounds. The README, the article and the website now lead with the whole-job time and the equal-thread times, and show where Numba wins.
-- Safer cache: compiled code is kept in `~/.cache/nova` instead of the shared `/tmp`, and Nova refuses a cache folder that belongs to, or can be changed by, another user. `NOVA_CACHE` still chooses another place.
+- `bench/cores.py` and `bench/lidar_cores.py`: every CPU tool with exactly 1, 4 and 8 threads, on terrain maps and real point clouds; Nova and CuPy on the GPU again with 5 rounds. `bench/cores.py` now also makes new output arrays in each call for every tool, as GDAL does. The README, the article and the website now lead with the whole-job time and the equal-thread times, and show where Numba wins.
+- A short README; every benchmark table is now in `docs/6-speed.md`, and the background in `docs/7-background.md`.
+- Safer cache: compiled code is kept in `~/.cache/nova` instead of the shared `/tmp`, and Nova refuses a cache folder that belongs to, or can be changed by, another user. `NOVA_CACHE` still chooses another place. Each library's name also depends on the CPU's instruction sets and GCC's version, so computers that share one home folder don't load each other's code (it could crash an older CPU).
 - `.github/workflows/tests.yml` runs the CPU tests on every push. `LICENSE-THIRD-PARTY.md` lists third-party code, data and tools.
 - License: Apache License 2.0. `CITATION.cff` and `.zenodo.json` for citing and for a Zenodo DOI.
 - `examples/nearest.py`: `max_dist=` for clouds that overlap only in part (exact; points further away get infinity).

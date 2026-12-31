@@ -7,7 +7,8 @@ SRC, OUT = os.path.join(ROOT, "docs"), os.path.join(ROOT, "website", "docs")
 REPO = "https://github.com/BAHLOULMostafa/nova"
 PAGES = [("README.md", "index.html", "Overview"), ("1-getting-started.md", "1-getting-started.html", "Getting started"),
          ("2-language.md", "2-language.html", "The language"), ("3-python.md", "3-python.html", "Using Nova from Python"),
-         ("4-safety.md", "4-safety.html", "Safety checks and errors"), ("5-examples.md", "5-examples.html", "Examples")]
+         ("4-safety.md", "4-safety.html", "Safety checks and errors"), ("5-examples.md", "5-examples.html", "Examples"),
+         ("6-speed.md", "6-speed.html", "Speed: all results"), ("7-background.md", "7-background.html", "Background")]
 
 KEYWORDS = {"nova": r"kernel|pipeline|let|mut|if|else|sum|max|min|upload|download|return",
             "python": r"import|from|as|for|in|def|return|with|if|else|None|True|False|lambda|print"}

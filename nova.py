@@ -11,7 +11,7 @@ From Python:  nova.load(FILE)[PIPELINE](input_array, 0.5, output_array)
 """
 __version__ = "1.0.0"
 import matmul_gen
-import ctypes, hashlib, itertools, json, os, re, subprocess, sys, time
+import ctypes, functools, hashlib, itertools, json, os, re, subprocess, sys, time
 
 # ---------------------------------------------------------------- errors
 class NovaError(Exception):
@@ -1168,9 +1168,19 @@ def np_dtype(elem):
     return np.dtype(ml_dtypes.bfloat16)
 CODES = {1: "a size is out of range", 2: "an array is missing", 3: "an output overlaps another array", 4: "out of memory"}
 
+@functools.lru_cache(None)
+def target():
+    """What -march=native means on this computer: GCC's own list of the CPU's instruction sets, with GCC's version.
+    It is a part of each library's name, because several computers can share one home folder: a library made for a newer CPU would crash an older one."""
+    r = subprocess.run(["gcc", *CFLAGS, "-dM", "-E", "-x", "c", os.devnull], text=True, capture_output=True)
+    if r.returncode: raise RuntimeError("the C compiler failed:\n" + r.stderr[:3000])
+    return "\n".join(sorted(r.stdout.splitlines()))
+def library(code, flags=()):
+    """The file name of the compiled code."""
+    return os.path.join(cache_dir(), hashlib.sha256("\0".join(["gcc", *CFLAGS, *flags, target(), code]).encode()).hexdigest()[:24] + ".so")
+
 def build(code, flags=()):
-    cmd = ["gcc", *CFLAGS, *flags]
-    so = os.path.join(cache_dir(), hashlib.sha256((" ".join(cmd) + code).encode()).hexdigest()[:24] + ".so")
+    cmd, so = ["gcc", *CFLAGS, *flags], library(code, flags)
     if not os.path.exists(so):
         tmp = f"{so}.{os.getpid()}"
         r = subprocess.run([*cmd, "-x", "c", "-", "-o", tmp, "-lm"], input=code, text=True, capture_output=True)

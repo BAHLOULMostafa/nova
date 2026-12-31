@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Background | Nova documentation</title>
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<script>try { const t = localStorage.getItem("nova-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body class="docs">
+<!-- made by website/build_docs.py from docs/7-background.md: edit that file, not this one -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="28" height="28"> Nova <span class="ver">1.0.0</span></a>
+    <nav class="links" id="links" aria-label="Sections">
+      <a href="../index.html#how">How it works</a>
+      <a href="../index.html#gallery">Results</a>
+      <a href="../index.html#speed">Speed</a>
+      <a href="../index.html#start">Get started</a>
+      <a href="../index.html#docs">Docs</a>
+      <a href="https://github.com/BAHLOULMostafa/nova/blob/main/paper/nova.pdf">Article</a>
+    </nav>
+    <div class="actions">
+      <button class="icon" id="theme" type="button" aria-label="Switch between light and dark"><svg class="sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg><svg class="moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+      <a class="icon" href="https://github.com/BAHLOULMostafa/nova" aria-label="Nova on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      <button class="icon menu" id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="wrap docs-grid">
+  <nav class="side" aria-label="Documentation"><p class="side-title">Documentation</p><ul><li><a href="index.html">Overview</a></li>
+<li><a href="1-getting-started.html">Getting started</a></li>
+<li><a href="2-language.html">The language</a></li>
+<li><a href="3-python.html">Using Nova from Python</a></li>
+<li><a href="4-safety.html">Safety checks and errors</a></li>
+<li><a href="5-examples.html">Examples</a></li>
+<li><a href="6-speed.html">Speed: all results</a></li>
+<li><a href="7-background.html" aria-current="page">Background</a></li></ul>
+    <p class="side-title">More</p><ul><li><a href="https://github.com/BAHLOULMostafa/nova/tree/main/examples">Examples folder</a></li><li><a href="https://github.com/BAHLOULMostafa/nova/blob/main/paper/nova.pdf">The article (PDF)</a></li><li><a href="https://github.com/BAHLOULMostafa/nova/blob/main/CHANGELOG.md">Changelog</a></li></ul></nav>
+  <main id="main" class="doc">
+<h1 id="7-background">7. Background</h1>
+<p>Why Nova exists, how it relates to CUDA and other tools, and what is in the repository.</p>
+<h2 id="why-we-built-it">Why we built it</h2>
+<p>Fast code for graphics cards (GPUs) is usually hard to write:</p>
+<ul>
+<li><strong>Writing it by hand (CUDA) is slow and risky.</strong> A small mistake, such as reading past the end of an array or two threads writing to the same place, gives wrong results or a crash, often without a clear error.</li>
+<li><strong>Simple code is slow.</strong> Written step by step, as in NumPy, each step reads and writes the whole array again. Merging the steps by hand makes the code fast, but hard to read and change.</li>
+<li><strong>The fastest settings depend on the machine.</strong> Block sizes and the choice of what to merge differ from one computer and one array size to another.</li>
+</ul>
+<p>Nova was built to remove these three problems:</p>
+<ol>
+<li><strong>You write short, simple steps</strong>, each saying how to calculate one value.</li>
+<li><strong>Nova checks them before they run</strong>: no reading outside an array, no two threads writing to the same place, no mixed number types.</li>
+<li><strong>Nova makes them fast</strong>: it merges the steps and times many versions on your own computer, for the CPU and for NVIDIA GPUs.</li>
+</ol>
+<p>It is meant for work that repeats the same calculation over large arrays, such as:
+- <strong>images</strong>: preparing photos for AI models, filters, edge detection
+- <strong>AI</strong>: operations such as softmax, layer normalization and linear layers inside PyTorch
+- <strong>maps and terrain (geospatial)</strong>: slope and hillshade from elevation data</p>
+<p>Nova is not meant to replace Python, NumPy or PyTorch. It does the heavy calculation, and Python does everything else.</p>
+<p><strong>How to use it:</strong> see the <a href="index.html">documentation</a>.</p>
+<p><strong>Status:</strong> experimental. The CPU mode is tested. The CUDA kernels have run correctly on one real GPU (Quadro T2000).</p>
+<div class="codebox"><button class="copy" type="button">Copy</button><pre><code>kernel to_float(a: Gpu[u8, H, W], out: mut Gpu[f32, H, W]) {
+    out[y, x] = f32(a[y, x]) / 255.0
+}
+kernel blur_x(a: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) {
+    out[y, x] = (sum(k in -2..3) a.edge[y, x + k]) * 0.2
+}
+pipeline soften(img: Gpu[u8, H, W], out: mut Gpu[f32, H, W]) {
+    let t: Gpu[f32, H, W]
+    to_float(img, t)
+    blur_x(t, out)
+}
+</code></pre></div>
+<h2 id="is-nova-better-than-cuda">Is Nova better than CUDA?</h2>
+<p>Not in general. Nova turns short, simple code into GPU code that beat straightforward hand-written CUDA in image tests, and beat cuBLAS 12.0 at 7 of 11 matrix sizes on a Quadro T2000.
+It can't beat CUDA itself, because Nova's GPU code runs on the same NVIDIA system. An expert with enough time could write CUDA code that is as fast as Nova's, or faster.</p>
+<ul>
+<li><strong>Where Nova is better:</strong> you write a few simple lines, and Nova creates and tests many fast versions. It also checks for out-of-range indexes and data races before running.</li>
+<li><strong>Where CUDA is better:</strong> it can do much more, because Nova only does array calculations. CUDA is also proven on many GPUs, while Nova is experimental and has been tested on only one.</li>
+<li>The hand-written image code didn't use all the expert tricks that Nova uses, so that comparison is a bit easy for Nova. The numbers are in <a href="6-speed.html#gpu-speed">6. Speed</a>.</li>
+</ul>
+<h2 id="why-it-is-used-from-python">Why it is used from Python</h2>
+<p>Nova does the heavy calculation. Python loads the data, starts Nova and uses the result.
+The calculation itself runs as compiled machine code, so Python adds only a small fixed cost to each call.
+NumPy (C), PyTorch (C++ and CUDA), OpenCV (C++) and Polars (Rust) follow the same idea.</p>
+<p>The main difference is that those libraries mostly offer functions compiled in advance, and a chain of NumPy operations
+normally runs one step at a time. Nova compiles <em>your</em> code, so it can merge the steps.</p>
+<p>Python is optional when running a program: <code>nova.py emit</code> prints plain C that other languages can call.
+The compiler itself is written in Python.</p>
+<h2 id="related-tools">Related tools</h2>
+<p>Nova's ideas are not new, and these projects are far more mature:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Numba</td>
+<td>Compiles Python functions</td>
+</tr>
+<tr>
+<td>JAX, <code>torch.compile</code></td>
+<td>Merge and compile AI operations for CPU and GPU</td>
+</tr>
+<tr>
+<td>Taichi</td>
+<td>A parallel language inside Python, for CPU and GPU</td>
+</tr>
+<tr>
+<td>Triton</td>
+<td>GPU code in a Python style</td>
+</tr>
+<tr>
+<td>Halide, Futhark, Mojo</td>
+<td>Separate languages for fast array or GPU code</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nova's focus is small, simple code that is checked for data races and out-of-range indexes before it runs.
+Its speed has been compared with Numba, JAX, Taichi and Triton (see <a href="6-speed.html">6. Speed</a>), but not with <code>torch.compile</code>, Halide, Futhark or Mojo.</p>
+<h2 id="files">Files</h2>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nova.py</code></td>
+<td>The compiler, tuner and command line</td>
+</tr>
+<tr>
+<td><code>matmul_gen.py</code></td>
+<td>The matrix multiplication engine</td>
+</tr>
+<tr>
+<td><code>gpu_kernels.py</code></td>
+<td>Generates the fast GPU code</td>
+</tr>
+<tr>
+<td><code>gpu_matmul.py</code></td>
+<td>The matrix multiplication engine for GPUs</td>
+</tr>
+<tr>
+<td><code>nova_gpu.py</code></td>
+<td>Runs pipelines on an NVIDIA GPU through the driver, without the CUDA toolkit</td>
+</tr>
+<tr>
+<td><code>examples/</code></td>
+<td>Example programs by topic (see <a href="https://github.com/BAHLOULMostafa/nova/blob/main/examples/README.md"><code>examples/README.md</code></a>), including one that is rejected</td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td>How to use the language</td>
+</tr>
+<tr>
+<td><code>website/</code></td>
+<td>The project website (published with GitHub Pages by <code>.github/workflows/pages.yml</code>); its pictures come from <code>examples/gallery.py</code>, its documentation pages from <code>docs/</code> (<code>website/build_docs.py</code>), its speed chart from <code>paper/results/</code></td>
+</tr>
+<tr>
+<td><code>tests/</code></td>
+<td>Automatic checks</td>
+</tr>
+<tr>
+<td><code>bench/</code></td>
+<td>Speed comparisons</td>
+</tr>
+<tr>
+<td><code>nova_emulate.h</code></td>
+<td>Runs the generated CUDA code on a CPU, for testing only</td>
+</tr>
+<tr>
+<td><code>pyproject.toml</code></td>
+<td>The package description, for <code>pip install</code> (it adds the <code>nova</code> command)</td>
+</tr>
+<tr>
+<td><code>paper/</code></td>
+<td>The article, its LaTeX source and the raw benchmark results (CC BY 4.0, see <a href="https://github.com/BAHLOULMostafa/nova/blob/main/paper/README.md"><code>paper/README.md</code></a>)</td>
+</tr>
+<tr>
+<td><code>nova_include/</code></td>
+<td>Two small headers the GPU code is compiled with, instead of the CUDA toolkit's</td>
+</tr>
+<tr>
+<td><code>.github/workflows/release.yml</code></td>
+<td>Builds, checks and publishes a release when a version tag is pushed</td>
+</tr>
+<tr>
+<td><code>.github/workflows/tests.yml</code></td>
+<td>Runs the CPU tests on every push</td>
+</tr>
+<tr>
+<td><code>LICENSE-THIRD-PARTY.md</code></td>
+<td>Third-party code, data and tools, and their licenses</td>
+</tr>
+<tr>
+<td><code>CHANGELOG.md</code></td>
+<td>What each version contains</td>
+</tr>
+</tbody>
+</table></div>
+    <div class="pager"><a class="pn prev" href="6-speed.html"><small>Previous</small>Speed: all results</a><span></span></div>
+    <p class="edit"><a href="https://github.com/BAHLOULMostafa/nova/blob/main/docs/7-background.md">Edit this page on GitHub</a></p>
+  </main>
+  <aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul><li><a href="#why-we-built-it">Why we built it</a></li><li><a href="#is-nova-better-than-cuda">Is Nova better than CUDA?</a></li><li><a href="#why-it-is-used-from-python">Why it is used from Python</a></li><li><a href="#related-tools">Related tools</a></li><li><a href="#files">Files</a></li></ul></aside>
+</div>
+<footer><div class="wrap"><p><b>Nova 1.0.0</b> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE">Apache-2.0 license</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE-THIRD-PARTY.md">Third-party licenses</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova">GitHub</a></p></div></footer>
+<script src="../app.js"></script>
+</body>
+</html>

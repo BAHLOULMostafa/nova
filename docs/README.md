@@ -9,5 +9,7 @@ Nova is a small language for array calculations. You write simple steps, and Nov
 | [3. Using Nova from Python](3-python.md) | CPU and GPU, tuning, keeping data on the GPU, PyTorch |
 | [4. Safety checks and errors](4-safety.md) | What Nova refuses, and how to fix each error |
 | [5. Examples](5-examples.md) | Ready-to-use programs: images, AI, terrain maps |
+| [6. Speed](6-speed.md) | Every benchmark, against which tools, and where Nova loses |
+| [7. Background](7-background.md) | Why Nova exists, CUDA and related tools, the files of the project |
 
 Nova is experimental. It has been tested on one computer with one NVIDIA GPU (Quadro T2000).
