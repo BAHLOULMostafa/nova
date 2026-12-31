@@ -56,6 +56,32 @@ with fast.bind(rgb, out) as b:
 
 If you change `rgb` in Python, call `b.upload()` again.
 
+### Faster copies
+Copying often takes much longer than the calculation. Two things help, best first:
+
+1. **Copy once.** Put several steps in one pipeline, or use `bind` as above.
+2. **Use arrays from `gpu.array`.** They are normal NumPy arrays, in memory that the GPU reads and writes directly ("pinned" memory):
+
+```python
+gpu = nova_gpu.Gpu()
+fast = nova_gpu.GpuPipeline(gpu, edges.P)
+rgb = gpu.array((3, 1080, 1920))         # float32 zeros; another type: gpu.array(shape, "u2")
+out = gpu.array((1080, 1920))
+rgb[:] = my_image                        # fill it like any array
+fast(rgb, out)
+```
+
+Time for one call, copies included, 4096 x 4096 cells, Quadro T2000, median of 21 calls in ms (2026-12-31, with a browser open):
+
+| Work | New output arrays | Normal arrays, used again | `gpu.array`, used again | Calculation only |
+|---|---|---|---|---|
+| Slope and hillshade | 41.1 | 27.9 | **21.2** | 1.2 |
+| TRI | 24.2 | 19.2 | **14.3** | 0.8 |
+| NDVI | 25.5 | 19.4 | **14.4** | 0.8 |
+
+- The time to make these arrays and to fill them is not included. **Make them once and use them many times**; for a single call they don't help.
+- The computer can't move this memory to disk, so don't use most of your memory for it.
+
 ## Data larger than memory
 `by_tiles` runs a pipeline part by part. It takes the same arguments as a call, but they can be memory-mapped files or GeoTIFF files:
 

@@ -13,7 +13,7 @@ If cuBLAS is already installed, tune() also tries it for matrix multiplications.
 
 exp, log, sin, cos and pow are Nova's own versions (nova_include/math_stub.h), so NVIDIA's math library is not needed.
 """
-import concurrent.futures, ctypes, functools, hashlib, json, os, shutil, statistics, subprocess, sys, tempfile, time
+import concurrent.futures, ctypes, functools, hashlib, json, os, shutil, statistics, subprocess, sys, tempfile, time, weakref
 import gpu_kernels, nova
 STUBS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nova_include")
 U64, PTR = ctypes.c_uint64, ctypes.c_void_p
@@ -78,6 +78,11 @@ class Cublas:
             if rc: self.check(rc)
         return start
 
+def free_pinned(lib, ctx, p):
+    """Runs whenever Python drops the array, in any thread, so it leaves that thread's current context as it was."""
+    if lib.cuCtxPushCurrent_v2(ctx): return
+    lib.cuMemFreeHost(PTR(p)); lib.cuCtxPopCurrent_v2(ctypes.byref(PTR()))
+
 class Gpu:
     """One GPU: memory, compiled modules and kernel launches."""
     def __init__(self, device=0, cublas=True):
@@ -108,6 +113,16 @@ class Gpu:
             except (OSError, AttributeError, GpuError): pass
     def alloc(self, size): p = U64(); self.call("cuMemAlloc_v2", ctypes.byref(p), ctypes.c_size_t(size)); return p.value
     def free(self, p): self.call("cuMemFree_v2", U64(p))
+    def array(self, shape, dtype="f4"):
+        """A NumPy array of zeros in memory that the GPU reads and writes directly (pinned memory). Use it like any other array; copies to and from the GPU are faster.
+        Making one is slow, so make it once and use it many times. The computer can't move this memory to disk, so don't take most of it. It is freed with its last view."""
+        import numpy as np
+        dt = np.dtype(dtype); shape = tuple(shape) if hasattr(shape, "__iter__") else (shape,); size = dt.itemsize
+        for n in shape: size *= int(n)
+        if not shape or min(shape) < 1: raise ValueError(f"every size must be at least 1, not {shape}")
+        p = PTR(); self.call("cuCtxSetCurrent", self.ctx); self.call("cuMemHostAlloc", ctypes.byref(p), ctypes.c_size_t(size), ctypes.c_uint(0))
+        mem = (ctypes.c_ubyte * size).from_address(p.value); weakref.finalize(mem, free_pinned, self.lib, self.ctx, p.value).atexit = False       # views keep `mem` alive
+        a = np.frombuffer(mem, np.uint8).view(dt).reshape(shape); a[...] = 0; return a
     def fill(self, p, byte, size): self.call("cuMemsetD8_v2", U64(p), ctypes.c_ubyte(byte), ctypes.c_size_t(size))
     def upload(self, p, a): self.call("cuMemcpyHtoD_v2", U64(p), PTR(a.ctypes.data), ctypes.c_size_t(a.nbytes))
     def download(self, a, p): self.call("cuMemcpyDtoH_v2", PTR(a.ctypes.data), U64(p), ctypes.c_size_t(a.nbytes))

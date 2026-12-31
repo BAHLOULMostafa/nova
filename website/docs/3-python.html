@@ -82,6 +82,58 @@ fast(rgb, out)                                           <span class="c"># copie
     b.download()            <span class="c"># copy the outputs back into out</span>
 </code></pre></div>
 <p>If you change <code>rgb</code> in Python, call <code>b.upload()</code> again.</p>
+<h3 id="faster-copies">Faster copies</h3>
+<p>Copying often takes much longer than the calculation. Two things help, best first:</p>
+<ol>
+<li><strong>Copy once.</strong> Put several steps in one pipeline, or use <code>bind</code> as above.</li>
+<li><strong>Use arrays from <code>gpu.array</code>.</strong> They are normal NumPy arrays, in memory that the GPU reads and writes directly ("pinned" memory):</li>
+</ol>
+<div class="codebox"><button class="copy" type="button">Copy</button><pre><code>gpu = nova_gpu.Gpu()
+fast = nova_gpu.GpuPipeline(gpu, edges.P)
+rgb = gpu.array((3, 1080, 1920))         <span class="c"># float32 zeros; another type: gpu.array(shape, &quot;u2&quot;)</span>
+out = gpu.array((1080, 1920))
+rgb[:] = my_image                        <span class="c"># fill it like any array</span>
+fast(rgb, out)
+</code></pre></div>
+<p>Time for one call, copies included, 4096 x 4096 cells, Quadro T2000, median of 21 calls in ms (2026-12-31, with a browser open):</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>New output arrays</th>
+<th>Normal arrays, used again</th>
+<th><code>gpu.array</code>, used again</th>
+<th>Calculation only</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slope and hillshade</td>
+<td>41.1</td>
+<td>27.9</td>
+<td><strong>21.2</strong></td>
+<td>1.2</td>
+</tr>
+<tr>
+<td>TRI</td>
+<td>24.2</td>
+<td>19.2</td>
+<td><strong>14.3</strong></td>
+<td>0.8</td>
+</tr>
+<tr>
+<td>NDVI</td>
+<td>25.5</td>
+<td>19.4</td>
+<td><strong>14.4</strong></td>
+<td>0.8</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The time to make these arrays and to fill them is not included. <strong>Make them once and use them many times</strong>; for a single call they don't help.</li>
+<li>The computer can't move this memory to disk, so don't use most of your memory for it.</li>
+</ul>
 <h2 id="data-larger-than-memory">Data larger than memory</h2>
 <p><code>by_tiles</code> runs a pipeline part by part. It takes the same arguments as a call, but they can be memory-mapped files or GeoTIFF files:</p>
 <div class="codebox"><button class="copy" type="button">Copy</button><pre><code><span class="k">import</span> nova
