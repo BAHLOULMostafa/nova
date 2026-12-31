@@ -1,0 +1,31 @@
+\begin{tabular}{l l r r r r r}
+\toprule
+ & & \multicolumn{3}{c}{Nova} & & \\
+\cmidrule(lr){3-5}
+Task & GPU & tuned & not tuned & RTX 3000's settings & CUDA by hand & Library \\
+\midrule
+Image preparation, $3840\times2160$ & RTX 3000 & 0.552 & \textbf{0.549} & -- & 0.583 & 0.825 \\
+ & RTX 4090 & 0.144 & 0.144 & 0.144 & \textbf{0.143} & 0.150 \\
+ & A100 & \textbf{0.121} & \textbf{0.121} & \textbf{0.121} & 0.127 & 0.179 \\
+\addlinespace[2pt]
+Edge detection, $3840\times2160$ & RTX 3000 & \textbf{0.687} & 0.704 & -- & 0.965 & 2.06 \\
+ & RTX 4090 & \textbf{0.151} & 0.154 & 0.159 & 0.220 & 0.353 \\
+ & A100 & \textbf{0.144} & 0.152 & 0.177 & 0.225 & 0.504 \\
+\addlinespace[2pt]
+Smoothing, slope, hillshade, $8192^2$ & RTX 3000 & \textbf{5.60} & 5.90 & -- & 8.05 & 28.7 \\
+ & RTX 4090 & \textbf{0.889} & 0.902 & 0.907 & 1.47 & 7.08 \\
+ & A100 & \textbf{0.863} & 0.935 & \textbf{0.863} & 1.46 & 5.28 \\
+\addlinespace[2pt]
+Aspect, TRI, TPI, roughness, $8192^2$ & RTX 3000 & \textbf{6.33} & 6.98 & -- & -- & 240 \\
+ & RTX 4090 & \textbf{1.50} & \textbf{1.50} & 1.51 & -- & 65.3 \\
+ & A100 & 1.20 & 1.25 & \textbf{1.15} & -- & 47.2 \\
+\addlinespace[2pt]
+20 million points to 4 rasters & RTX 3000 & \textbf{6.82} & 6.99 & -- & -- & 35.0 \\
+ & RTX 4090 & \textbf{1.12} & 1.43 & 1.18 & -- & 8.32 \\
+ & A100 & \textbf{1.41} & 1.42 & 1.65 & -- & 9.00 \\
+\addlinespace[2pt]
+Matrix product, $4096^2$ & RTX 3000 & 37.0 & 40.8 & -- & -- & \textbf{33.1} \\
+ & RTX 4090 & 3.22 & 3.75 & 3.22 & -- & \textbf{2.62} \\
+ & A100 & 8.09 & 7.99 & 8.08 & -- & \textbf{7.28} \\
+\bottomrule
+\end{tabular}

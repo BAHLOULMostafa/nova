@@ -181,6 +181,30 @@ def from_file():
         f = lambda v: "--" if v is None else (r"\textbf{%s}" % fmt(v) if w[0] == "Nova" else fmt(v))
         L.append(lab + " & " + f(a) + " & " + f(b) + r" \\")
     L += [r"\bottomrule", r"\end{tabular}"]; open(os.path.join(HERE, "tables", "read.tex"), "w").write("\n".join(L) + "\n"); print("wrote read.tex")
+def gpus():
+    """tables/gpus.tex: the same programs on three GPUs (bench/gpus.py), the median of the rounds"""
+    import json, statistics
+    G = [json.load(open(os.path.join(RES, f"gpus-{g}.json")))["ms"] for g in ("quadro-rtx-3000", "rtx-4090", "a100")]
+    f = lambda v: f"{v:.3f}" if v < 1 else fmt(v)
+    L = [r"\begin{tabular}{l l r r r r r}", r"\toprule", r" & & \multicolumn{3}{c}{Nova} & & \\", r"\cmidrule(lr){3-5}", r"Task & GPU & tuned & not tuned & RTX 3000's settings & CUDA by hand & Library \\", r"\midrule"]
+    for k, lab in (("prepare", r"Image preparation, $3840\times2160$"), ("edges", r"Edge detection, $3840\times2160$"), ("terrain", r"Smoothing, slope, hillshade, $8192^2$"),
+                   ("maps", r"Aspect, TRI, TPI, roughness, $8192^2$"), ("points", "20 million points to 4 rasters"), ("matmul", r"Matrix product, $4096^2$")):
+        for g, name in zip(G, ("RTX 3000", "RTX 4090", "A100")):
+            m = {t: statistics.median(v) for t, v in g[k].items()}; best = min(f(v) for v in m.values() if v == min(m.values()))
+            cell = lambda t: "--" if t not in m else r"\textbf{%s}" % f(m[t]) if f(m[t]) == best else f(m[t])
+            L.append(" & ".join([lab if name == "RTX 3000" else "", name, *map(cell, ("Nova, tuned", "Nova, not tuned", "Nova, tuned on Quadro RTX 3000", "CUDA by hand", "cuBLAS" if k == "matmul" else "CuPy"))]) + r" \\")
+        if k != "matmul": L.append(r"\addlinespace[2pt]")
+    L += [r"\bottomrule", r"\end{tabular}"]; open(os.path.join(HERE, "tables", "gpus.tex"), "w").write("\n".join(L) + "\n"); print("wrote gpus.tex")
+def adding():
+    """tables/adding.tex: adding steps on the CPU before and after the change (bench/scatter.py), the mean of the two runs' medians"""
+    import json, statistics
+    R = [json.load(open(os.path.join(RES, f"scatter-i9-10885h-run{i}.json")))["ms"] for i in (1, 2)]
+    L = [r"\begin{tabular}{l r r r r r}", r"\toprule", r"Task & Threads & Nova now & Nova 1.0.0 & Numba & Numba, tables apart \\", r"\midrule"]
+    for k in R[0]["1"]:
+        for T in R[0]:
+            m = [statistics.mean(statistics.median(r[T][k][t]) for r in R) if t in R[0][T][k] else None for t in ("Nova", "Nova, older", "Numba", "Numba, padded")]; best = min(v for v in m if v)
+            L.append(" & ".join([k[0].upper() + k[1:] if T == "1" else "", T, *("--" if v is None else r"\textbf{%s}" % fmt(v) if v == best else fmt(v) for v in m)]) + r" \\")
+    L += [r"\bottomrule", r"\end{tabular}"]; open(os.path.join(HERE, "tables", "adding.tex"), "w").write("\n".join(L) + "\n"); print("wrote adding.tex")
 def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(os.path.join(HERE, "tables"), exist_ok=True)
     cores_table("cores-8192.txt", CORES, ["Nova", "Numba", "terrio", "GDAL"], "cores.tex"); cores_table("lidar-cores-ign.txt", LCORES, ["Nova", "Numba", "NumPy", "SciPy", "terrio", "Open3D"], "lidar_cores.tex")
@@ -228,4 +252,4 @@ def main():
         summary(pts, [(("Move and crop, 10M" if k[0] == "move and crop" else "Height above ground, 10M") if k in pk2 else label(k).replace("Cloud-to-cloud, ", "C2C "), k) for k in pk2 + pk], "points.tex", gdal_words=("no GDAL",))
         full(pts, pk2 + pk, [k[0].capitalize() + ", " + k[1] for k in pk2 + pk], "points_full.tex", "Point clouds")
 
-if __name__ == "__main__": main(); real_data()
+if __name__ == "__main__": main(); real_data(); gpus(); adding()
