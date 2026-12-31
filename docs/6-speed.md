@@ -78,7 +78,7 @@ Inside the map, both give exactly the same missing cells, slope differs by at mo
 - Threads make GDAL 3.7 to 4.6 times faster, so **they explain only a part of the difference**. We did not measure what makes up the rest; one pass over the map for all products and loops that handle 8 cells at once are the likely reasons.
 - Slope and hillshade: Nova and Numba are equal with 4 and 8 threads (within 2 %); with 1 thread Numba takes 10 to 23 % less time. For the four products Nova is 3.8 to 5.0 times faster than Numba, mostly because the C compiler can vectorise Nova's `atan2`.
   Numba's `fastmath` option did not help there: the same time within 2 %, and wrong aspects.
-- In this table Nova and Numba write into existing arrays; GDAL and terrio make new ones in each call. That is a part of Nova's lead over them.
+- In this table Nova and Numba write into existing arrays; GDAL and terrio make new ones in each call. `bench/cores.py` now makes new arrays for every tool: to repeat this table, compare with its rows "reusing arrays: Nova" and "reusing arrays: Numba". That is a part of Nova's lead over them.
 
 **Only the calculation**, arrays already in memory (`bench/terrain.py`, median ms, lower is better):
 
