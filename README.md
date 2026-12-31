@@ -73,7 +73,7 @@ On one laptop (4-core i5-10400H, Quadro T2000), against tools at their best sett
 | The same on the GPU, copies included | **103 ms** | CuPy 227 ms |
 | The same from the compressed LAZ file | **3.4 s** | terrio 10.4 s |
 
-**Where Nova loses:** a Numba loop written by hand is about as fast for simple maps, a little faster with one thread, and 1.5 to 1.7 times faster for statistics by zone on the CPU.
+**Where Nova loses:** a Numba loop written by hand is about as fast for simple maps, a little faster with one thread, and was 1.5 to 1.7 times faster than version 1.0.0 for statistics by zone on the CPU (since then [mostly fixed](docs/6-speed.md#adding-steps-on-the-cpu-after-version-100)).
 Triton is faster at preparing images on the GPU, and cuBLAS at some matrix sizes (at 4096 x 4096 on all three GPUs below).
 
 **On other GPUs:** the same programs, unchanged, also ran correctly on a Quadro RTX 3000, an RTX 4090 and an A100. For edge detection and slope with hillshade, hand-written CUDA took 1.4 to 1.7 times as long as Nova ([results](docs/6-speed.md#three-gpus-a-laptops-an-rtx-4090-and-an-a100)).

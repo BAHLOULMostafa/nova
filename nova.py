@@ -965,7 +965,11 @@ def emit_c(P, plan=None, threads=0, band=None, mm=()):
         w(ind + "}")
     def scatter(g, ind):
         """spread: 1 = each thread adds to its own copy, and the copies are added in thread order at the end (the same result every time);
-        2 = all threads add to the outputs directly, with atomic operations; 0 = copies when they are small next to the work."""
+        2 = all threads add to the outputs directly, with atomic operations; 0 = copies when they are small next to the work.
+        The copies lie 128 bytes apart, so that no two threads write to the same cache line (false sharing made statistics of 11 zones 3 to 4 times slower).
+        One thread alone needs neither copies nor atomic operations, which are about 5 times slower than plain ones.
+        nv_n: the threads that really started, which can be fewer than nv_T (OMP_THREAD_LIMIT): only their copies are filled, and added.
+        Each thread works on one run of positions, shared out evenly over all dimensions, so few long rows are no problem."""
         b, sizes, outs = scatter_body(P, stored, g); r = len(sizes); work = " * ".join(f"(double){csize(d)}" for d in sizes)
         total = " + ".join(f"(double)({count(P, n)})" for n in g); ct = {n: t_c(P.arr[n]) for n in g}
         w(f"{ind}{{ // {', '.join(g)}: += / max= / min=")
@@ -975,22 +979,30 @@ def emit_c(P, plan=None, threads=0, band=None, mm=()):
             w(f"{ind}for (size_t nv_q = 0; nv_q < {count(P, n)}; nv_q++) {carr(P, n)}[nv_q] = {start_value(op, ty)};")
         own = {1: "1", 2: "0"}.get(spread, f"nv_T > 1 && (double)nv_T * ({total}) <= 0.5 * ({work}) + 65536.0 && (double)nv_T * ({total}) <= 3.4e7")
         w(f"{ind}const int nv_P = {own};")
-        for n in g: w(f"{ind}{ct[n]}* nv_b_{n} = nv_P ? malloc(((size_t)nv_T - 1) * {count(P, n)} * sizeof({ct[n]}) + 8) : NULL;")
+        for n in g:
+            w(f"{ind}const size_t nv_g_{n} = 128 / sizeof({ct[n]}), nv_w_{n} = {count(P, n)} + nv_g_{n};")
+            w(f"{ind}{ct[n]}* nv_b_{n} = nv_P ? malloc((((size_t)nv_T - 1) * nv_w_{n} + nv_g_{n}) * sizeof({ct[n]})) : NULL;")
         w(f"{ind}if (nv_P && ({' || '.join(f'!nv_b_{n}' for n in g)})) {{ {' '.join(f'free(nv_b_{n});' for n in g)} goto nv_end; }}")
-        w(f"{ind}#pragma omp parallel num_threads(nv_T)\n{ind}{{\n{ind}    const int nv_t = omp_get_thread_num();")
+        w(f"{ind}int nv_n = 1;\n{ind}#pragma omp parallel num_threads(nv_T)\n{ind}{{\n{ind}    const int nv_t = omp_get_thread_num(), nv_m = omp_get_num_threads();\n{ind}    if (!nv_t) nv_n = nv_m;")
+        w(f"{ind}    const int64_t nv_L = {csize(sizes[-1])}, nv_N = {' * '.join(f'(int64_t){csize(d)}' for d in sizes)}, nv_q0 = nv_N / nv_m, nv_q1 = nv_N % nv_m;")
+        w(f"{ind}    const int64_t nv_a = nv_t * nv_q0 + (nv_t < nv_q1 ? nv_t : nv_q1), nv_b = nv_a + nv_q0 + (nv_t < nv_q1);")
         for n, op, ty, *_ in outs:
-            w(f"{ind}    {ct[n]}* nv_o_{n} = nv_P && nv_t ? nv_b_{n} + (size_t)(nv_t - 1) * {count(P, n)} : {carr(P, n)};")
+            w(f"{ind}    {ct[n]}* nv_o_{n} = nv_P && nv_t ? nv_b_{n} + (size_t)(nv_t - 1) * nv_w_{n} + nv_g_{n} : {carr(P, n)};")
             w(f"{ind}    if (nv_P && nv_t) for (size_t nv_q = 0; nv_q < {count(P, n)}; nv_q++) nv_o_{n}[nv_q] = {start_value(op, ty)};")
         for kind in ("put", "at"):
-            w(f"{ind}    {'if (nv_P)' if kind == 'put' else 'else'} {{\n{ind}    #pragma omp for schedule(static){f' collapse({r})' if r > 1 else ''}")
-            for k in range(r): w(f"{ind}    for (int64_t nv_i{k} = 0; nv_i{k} < {csize(sizes[k])}; nv_i{k}++){' {' if k == r-1 else ''}")
+            w(f"{ind}    {'if (nv_P || nv_m == 1)' if kind == 'put' else 'else'}")
+            w(f"{ind}    for (int64_t nv_r = nv_a / nv_L; nv_r * nv_L < nv_b; nv_r++) {{       // rows")
+            if r > 1: w(f"{ind}        int64_t nv_z = nv_r;")
+            for k in range(r-2, -1, -1): w(f"{ind}        const int64_t nv_i{k} = {f'nv_z % {csize(sizes[k])}; nv_z /= {csize(sizes[k])}' if k else 'nv_z'};")
+            w(f"{ind}        const int64_t nv_c0 = nv_r * nv_L < nv_a ? nv_a - nv_r * nv_L : 0, nv_c1 = nv_b - nv_r * nv_L < nv_L ? nv_b - nv_r * nv_L : nv_L;")
+            w(f"{ind}    for (int64_t nv_i{r-1} = nv_c0; nv_i{r-1} < nv_c1; nv_i{r-1}++) {{")
             for l in b.lines[0]: w(f"{ind}        {l}")
             for n, op, ty, cond, flat, v in outs: w(f"{ind}        if ({cond}) nv_{kind}_{op}_{ty}(&nv_o_{n}[{flat}], {v});")
             w(f"{ind}    }}}}")
-        w(f"{ind}}}\n{ind}if (nv_P) {{")
+        w(f"{ind}}}\n{ind}if (nv_P && nv_n > 1) {{")
         for n, op, ty, *_ in outs:
-            w(f"{ind}    #pragma omp parallel for schedule(static) num_threads(nv_T)")
-            w(f"{ind}    for (size_t nv_q = 0; nv_q < {count(P, n)}; nv_q++) for (int nv_u = 0; nv_u < nv_T - 1; nv_u++) nv_put_{op}_{ty}(&{carr(P, n)}[nv_q], nv_b_{n}[(size_t)nv_u * {count(P, n)} + nv_q]);")
+            w(f"{ind}    #pragma omp parallel for schedule(static) num_threads(nv_n) if ((double)({count(P, n)}) > 2048)")
+            w(f"{ind}    for (size_t nv_q = 0; nv_q < {count(P, n)}; nv_q++) for (int nv_u = 0; nv_u < nv_n - 1; nv_u++) nv_put_{op}_{ty}(&{carr(P, n)}[nv_q], nv_b_{n}[(size_t)nv_u * nv_w_{n} + nv_g_{n} + nv_q]);")
         w(f"{ind}}}\n{ind}{' '.join(f'free(nv_b_{n});' for n in g)}\n{ind}}}")
     if band:
         w("    #pragma omp parallel num_threads(nv_T)\n    {")

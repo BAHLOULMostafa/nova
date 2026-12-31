@@ -272,7 +272,7 @@ The smallest and largest heights and the counts are identical in every cell; the
 | Elevation histogram, 500 bins | **2.4** | 55.3 | 42.1 | 30.9 | | | GDAL 298, NumPy 376 |
 
 - **Nova on the GPU is the fastest in all three**, 2.4 to 18 times faster than Numba on the CPU and 13 to 15 times faster than CuPy.
-- **On the CPU, Numba is faster than Nova here**: 1.5 to 1.7 times for statistics by zone, 1.3 times for the histogram. Neighbouring cells add to the same few places; Numba's loop handles that better than Nova's generated loop, and the reason is not found yet.
+- **On the CPU, Numba is faster than Nova here**: 1.5 to 1.7 times for statistics by zone, 1.3 times for the histogram. Neighbouring cells add to the same few places; this was measured with version 1.0.0. The reason is now found and mostly fixed: see [Adding steps on the CPU](#adding-steps-on-the-cpu-after-version-100).
 - terrio needs polygons, made from the land-cover raster with its `polygonize` and `dissolve` before timing; it then took 41 times longer than Nova's CPU code (measured in a separate run with Nova and Numba, in which Nova took 44.4 ms and Numba 34.8 ms). xarray-spatial adds in 32 bits (sums off by about 3e-8); the others in 64 bits.
 
 ## Speed on a laptop CPU (4 cores, i5-10400H, AVX2, median ms, lower is better)
@@ -396,6 +396,36 @@ In this table Nova uses only its own engine:
 - For softmax and similar steps, the threads of a block share one row: they add up its parts, combine them, and use the result, all in one kernel.
 - `exp`, `log`, `sin`, `cos` and `pow` are Nova's own on the GPU, at most 3 units off in the last digit in the tests. The f32 versions of `exp` and `log` are also used on the CPU.
 - For matrices, each thread keeps a tile of the result in registers and requests the next data early.
+
+## Adding steps on the CPU, after version 1.0.0
+From `bench/scatter.py`, 2026-12-31, on another laptop (Intel i9-10885H, 8 cores, 16 threads): `+=`, `max=` and `min=` now, in version 1.0.0, and in Numba.
+Synthetic data, 8192 x 8192 cells. Median ms, the mean of two runs, lower is better. Every result was checked against NumPy first.
+"Numba, tables apart" is the same Numba loop with the threads' tables 128 bytes apart, as Nova now does.
+
+| Work | Threads | Nova now | Nova 1.0.0 | Numba | Numba, tables apart |
+|---|---|---|---|---|---|
+| 11 zones, numbered 0 to 10 | 1 | 146.0 | 716.7 | 142.9 | 141.0 |
+| 11 zones, numbered 0 to 10 | 8 | 38.9 | 168.3 | 92.8 | 31.5 |
+| 11 zones, numbered 0 to 10 | 16 | 24.9 | 79.7 | 60.6 | 32.1 |
+| Land-cover codes, 10 to 100 | 1 | 152.6 | 724.6 | 141.5 | 140.9 |
+| Land-cover codes, 10 to 100 | 8 | 38.4 | 43.2 | 34.9 | 35.3 |
+| Land-cover codes, 10 to 100 | 16 | 32.7 | 52.4 | 37.7 | 32.2 |
+| Histogram, 500 bins | 1 | 191.9 | 390.6 | 183.6 | - |
+| Histogram, 500 bins | 8 | 45.9 | 53.0 | 47.3 | - |
+| Histogram, 500 bins | 16 | 33.0 | 45.3 | 43.6 | - |
+| 20 million points to 2 rasters | 1 | 187.9 | 322.2 | - | - |
+| 20 million points to 2 rasters | 8 | 69.9 | 72.9 | - | - |
+| 20 million points to 2 rasters | 16 | 50.7 | 57.1 | - | - |
+
+Two things made version 1.0.0 slow:
+- **False sharing.** Each thread adds to its own copy of the outputs, but the copies lay directly next to each other. With few zones, several threads wrote to the same 64 bytes (one cache line) and waited for each other. The copies are now 128 bytes apart. Numba's usual loop has the same problem.
+- **Atomic operations on one thread.** With one thread, Nova used the slow operations that protect against other threads. It now uses plain ones.
+
+What it means:
+- **One thread:** 4.7 to 4.9 times faster than before for statistics by zone, 2 times for the histogram. Nova still takes 2 to 8% longer than Numba.
+- **Many threads:** 3 to 4 times faster than before with 11 zones. With land-cover codes on 8 threads the gain is only 1.1 times, and Nova takes 10% longer than Numba.
+- **Numba with its tables apart is a strong rival:** with 11 zones on 8 threads, Nova takes 23% longer than that loop.
+- The table for the Alps above has not been measured again: that needs the first laptop.
 
 ## Three GPUs: a laptop's, an RTX 4090 and an A100
 From `bench/gpus.py`, 2026-12-31: the same Nova programs on a laptop's Quadro RTX 3000 (Turing, 6 GB) and on two rented GPUs, an RTX 4090 (Ada, 24 GB) and an A100 (Ampere, 40 GB).

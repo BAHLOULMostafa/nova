@@ -103,6 +103,31 @@ for c in cases:
         comp(*c["args"]); ok(same(out, c, th == 1), f"{c['name']}, plan {pl}, {th} threads, spread {sp}\n{c['src']}")
 print(f"{len(cases)} random scatter programs match NumPy on the CPU, in {len(versions)} versions each")
 
+# OpenMP may start fewer threads than asked (OMP_THREAD_LIMIT): the copies of the threads that never ran must not be added.
+# Also shapes with fewer rows than threads, in 2 to 4 dimensions: every cell must be counted exactly once.
+FEWER = """
+import sys; sys.path.insert(0, sys.argv[1])
+import nova, numpy as np
+two = nova.Program("kernel k(a: Gpu[i32, H, W], o: mut Gpu[i32, N]) { o[a[y, x]] += 1 }\\npipeline p(a: Gpu[i32, H, W], o: mut Gpu[i32, N]) { k(a, o) }")["p"]
+three = nova.Program("kernel k(a: Gpu[i32, C, H, W], o: mut Gpu[i32, N]) { o[a[c, y, x]] += 1 }\\npipeline p(a: Gpu[i32, C, H, W], o: mut Gpu[i32, N]) { k(a, o) }")["p"]
+four = nova.Program("kernel k(a: Gpu[i32, D, C, H], b: Gpu[i32, W], o: mut Gpu[i32, N]) { o[a[d, c, y] + b[x]] += 1 }\\npipeline p(a: Gpu[i32, D, C, H], b: Gpu[i32, W], o: mut Gpu[i32, N]) { k(a, b, o) }")["p"]
+bad = 0
+for sp in (1, 2):
+    for f, shapes in ((two, ((300, 301), (1, 90001), (2, 50001), (90001, 1))), (three, ((3, 5, 7001), (1, 2, 50001), (41, 43, 47))), (four, ((3, 2, 5, 3001), (7, 1, 3, 4001)))):
+        f.set(None, 8, (), None, (("scatter", sp),))
+        for sh in shapes:
+            a = np.random.default_rng(1).integers(-2, 70, sh).astype("i4"); args = [a] if len(sh) < 4 else [a[..., 0].copy(), a[0, 0, 0].copy()]; p = a if len(sh) < 4 else args[0][..., None] + args[1]; want = np.bincount(p[(p >= 0) & (p < 60)], minlength=60)
+            for _ in range(5):
+                junk = [np.full(n, 123456, "i4") for n in (60, 92, 420, 644, 676) for _ in range(20)]; del junk       # so that memory from malloc is not zero
+                o = np.full(60, 7, "i4"); f(*args, o); bad += int((o != want).any())
+print(bad)
+"""
+for limit in (None, "1", "3"):
+    env = {k: v for k, v in os.environ.items() if k != "OMP_THREAD_LIMIT"} | ({"OMP_THREAD_LIMIT": limit} if limit else {})
+    r = subprocess.run([sys.executable, "-c", FEWER, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))], env=env, text=True, capture_output=True)
+    ok(r.returncode == 0 and r.stdout.strip() == "0", f"8 threads asked, limit {limit}: {r.stdout.strip()} wrong results {r.stderr[-300:]}")
+print("fewer threads than asked, and shapes with few rows: every value is added exactly once")
+
 # ---- 3. the order of -0 and +0, NaN, and nothing at all
 src = """kernel k(a: Gpu[f32, N], h: Gpu[i32, N], hi: mut Gpu[f32, M], lo: mut Gpu[f32, M], n: mut Gpu[i32, M], s: mut Gpu[f64, M]) {
   hi[h[i]] max= a[i]

@@ -3,6 +3,12 @@
 ## Not released yet
 - Fixed: with newer clang versions (seen with 21) and no CUDA toolkit, GPU programs that use sums over rows, such as softmax, did not compile
   (`needs target feature ptx60`). Nova now asks for PTX 6.0 or newer. `tests/test_nova.py` checks this for five kinds of GPU, also without a GPU.
+- Fixed: **wrong results** of `+=`, `max=` and `min=` on the CPU when OpenMP starts fewer threads than asked, for example with `OMP_THREAD_LIMIT` set.
+  Nova then also added the copies of threads that never ran, which hold random memory. `tests/test_scatter.py` checks this now.
+- Faster `+=`, `max=` and `min=` on the CPU: the threads' copies no longer share cache lines, and one thread alone uses no atomic operations.
+  Statistics by zone: 4.7 to 4.9 times faster on one thread, 1.1 to 4.3 times on many (`bench/scatter.py`, new).
+- Clear messages instead of Python tracebacks: an unknown pipeline (with the names that exist), no `gcc`, a file that cannot be read, a wrong size in `nova tune`. Printing a pipeline shows its arguments.
+- Article: new sections on three GPUs and on the faster adding steps.
 - `tests/test_gpu.py`: versions of `terrain_nodata` that need too many registers for their block are skipped, as `tune()` already did.
 - `bench/gpus.py`: the same programs on several GPUs, against CuPy, hand-written CUDA and cuBLAS, with settings tuned on that GPU and on another one.
   The website shows the results in its speed chart and in a table; the chart now says "about the same" when two tools are within 5 %.
