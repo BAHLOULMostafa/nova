@@ -402,7 +402,7 @@ From `bench/scatter.py`, 2026-12-31, on another laptop (Intel i9-10885H, 8 cores
 Synthetic data, 8192 x 8192 cells. Median ms, the mean of two runs, lower is better. Every result was checked against NumPy first.
 "Numba, tables apart" is the same Numba loop with the threads' tables 128 bytes apart, as Nova now does.
 
-| Work | Threads | Nova now | Nova 1.0.0 | Numba | Numba, tables apart |
+| Work | Threads | Nova 1.0.1 | Nova 1.0.0 | Numba | Numba, tables apart |
 |---|---|---|---|---|---|
 | 11 zones, numbered 0 to 10 | 1 | 146.0 | 716.7 | 142.9 | 141.0 |
 | 11 zones, numbered 0 to 10 | 8 | 38.9 | 168.3 | 92.8 | 31.5 |

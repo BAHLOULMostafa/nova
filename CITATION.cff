@@ -5,11 +5,14 @@ authors:
   - family-names: BAHLOUL
     given-names: Mostafa
     affiliation: "Independent researcher, Mnasra, Kénitra, Morocco"
-version: 1.0.0
-date-released: 2026-12-30
+version: 1.0.1
+date-released: 2026-12-31
 license: Apache-2.0
-doi: 10.5281/zenodo.25811524
+doi: 10.5281/zenodo.25811523
 identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25811523
+    description: "All versions of Nova on Zenodo"
   - type: doi
     value: 10.5281/zenodo.25811524
     description: "Nova 1.0.0, archived on Zenodo"

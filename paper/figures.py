@@ -199,7 +199,7 @@ def adding():
     """tables/adding.tex: adding steps on the CPU before and after the change (bench/scatter.py), the mean of the two runs' medians"""
     import json, statistics
     R = [json.load(open(os.path.join(RES, f"scatter-i9-10885h-run{i}.json")))["ms"] for i in (1, 2)]
-    L = [r"\begin{tabular}{l r r r r r}", r"\toprule", r"Task & Threads & Nova now & Nova 1.0.0 & Numba & Numba, tables apart \\", r"\midrule"]
+    L = [r"\begin{tabular}{l r r r r r}", r"\toprule", r"Task & Threads & Nova 1.0.1 & Nova 1.0.0 & Numba & Numba, tables apart \\", r"\midrule"]
     for k in R[0]["1"]:
         for T in R[0]:
             m = [statistics.mean(statistics.median(r[T][k][t]) for r in R) if t in R[0][T][k] else None for t in ("Nova", "Nova, older", "Numba", "Numba, padded")]; best = min(v for v in m if v)

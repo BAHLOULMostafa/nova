@@ -1,6 +1,8 @@
 # Changes
 
-## Not released yet
+## 1.0.1 (2026-12-31)
+Corrections and faster CPU code. Programs written for 1.0.0 run unchanged. **Update if you use `+=`, `max=` or `min=` on the CPU, or a home folder shared by several computers.**
+
 - Fixed: with newer clang versions (seen with 21) and no CUDA toolkit, GPU programs that use sums over rows, such as softmax, did not compile
   (`needs target feature ptx60`). Nova now asks for PTX 6.0 or newer. `tests/test_nova.py` checks this for five kinds of GPU, also without a GPU.
 - Fixed: **wrong results** of `+=`, `max=` and `min=` on the CPU when OpenMP starts fewer threads than asked, for example with `OMP_THREAD_LIMIT` set.
@@ -13,6 +15,11 @@
 - `bench/gpus.py`: the same programs on several GPUs, against CuPy, hand-written CUDA and cuBLAS, with settings tuned on that GPU and on another one.
   The website shows the results in its speed chart and in a table; the chart now says "about the same" when two tools are within 5 %.
 - Article: the related work now says how Halide, Futhark and Dex check programs. It wrongly said that none of the related tools does.
+- Fixed: possible crashes when computers with different CPUs share one home folder. The name of each compiled library now includes the CPU's instruction sets and GCC's version, so they no longer load each other's code.
+  `tests/test_nova.py` checks this and the safety rules of the cache folder.
+- `bench/cores.py`: every tool now makes new output arrays in each call, as GDAL does. Measured this way, Nova is 4.6 to 14.5 times faster than GDAL for slope and hillshade with equal threads; Numba is 1 to 5 % faster than Nova.
+- A short README; every benchmark table is now in `docs/6-speed.md`, and the background in `docs/7-background.md`.
+- Contributors: Mostafa BAHLOUL and Abdelilah ADIBA (GPU fix, faster adding steps, clear messages, benchmarks on three GPUs, related work).
 
 ## 1.0.0 (2026-12-30)
 The first complete version. Everything below is checked by the tests (`tests/`), on a CPU and on a real NVIDIA GPU.
@@ -57,9 +64,8 @@ The first complete version. Everything below is checked by the tests (`tests/`),
 - `examples/laz.py`: fast reading of LAS and LAZ files.
 - terrio (terrio.dev, a Rust rewrite of GDAL) added to `bench/geo.py`, `bench/analysis.py` and `bench/terrain.py`; `engines=` option for `bench/geo.py`.
 - `bench/files.py`: slope and hillshade from GeoTIFF files to GeoTIFF files, with and without missing cells: Nova, GDAL and terrio.
-- `bench/cores.py` and `bench/lidar_cores.py`: every CPU tool with exactly 1, 4 and 8 threads, on terrain maps and real point clouds; Nova and CuPy on the GPU again with 5 rounds. `bench/cores.py` now also makes new output arrays in each call for every tool, as GDAL does. The README, the article and the website now lead with the whole-job time and the equal-thread times, and show where Numba wins.
-- A short README; every benchmark table is now in `docs/6-speed.md`, and the background in `docs/7-background.md`.
-- Safer cache: compiled code is kept in `~/.cache/nova` instead of the shared `/tmp`, and Nova refuses a cache folder that belongs to, or can be changed by, another user. `NOVA_CACHE` still chooses another place. Each library's name also depends on the CPU's instruction sets and GCC's version, so computers that share one home folder don't load each other's code (it could crash an older CPU).
+- `bench/cores.py` and `bench/lidar_cores.py`: every CPU tool with exactly 1, 4 and 8 threads, on terrain maps and real point clouds; Nova and CuPy on the GPU again with 5 rounds. The README, the article and the website now lead with the whole-job time and the equal-thread times, and show where Numba wins.
+- Safer cache: compiled code is kept in `~/.cache/nova` instead of the shared `/tmp`, and Nova refuses a cache folder that belongs to, or can be changed by, another user. `NOVA_CACHE` still chooses another place.
 - `.github/workflows/tests.yml` runs the CPU tests on every push. `LICENSE-THIRD-PARTY.md` lists third-party code, data and tools.
 - License: Apache License 2.0. `CITATION.cff` and `.zenodo.json` for citing and for a Zenodo DOI.
 - `examples/nearest.py`: `max_dist=` for clouds that overlap only in part (exact; points further away get infinity).

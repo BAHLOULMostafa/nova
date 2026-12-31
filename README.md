@@ -3,7 +3,7 @@
 **An experimental language for safe, fast array calculations, used from Python.**
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25811524.svg)](https://doi.org/10.5281/zenodo.25811524)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25811523.svg)](https://doi.org/10.5281/zenodo.25811523)
 
 <p align="center">
   <img src="website/images/screenshot-home.jpg" alt="Nova's website: safe, fast array calculations for rasters and point clouds, with a LiDAR surface model next to the ground model" width="900">
@@ -30,7 +30,7 @@ The name says its main rule: **NOVA = NO mutable VAriables**.
 ## Install
 You need Linux, Python 3.10 or newer and GCC. For an NVIDIA GPU, also its driver and clang (no CUDA toolkit).
 
-    pip install https://github.com/BAHLOULMostafa/nova/releases/download/v1.0.0/nova_arrays-1.0.0-py3-none-any.whl
+    pip install https://github.com/BAHLOULMostafa/nova/releases/download/v1.0.1/nova_arrays-1.0.1-py3-none-any.whl
 
 For the examples and benchmarks too, clone the repository and run `pip install -e .` in it. More ways: [Getting started](docs/1-getting-started.md).
 
@@ -93,4 +93,4 @@ The code and the article were written with Claude, an AI model by Anthropic, dir
 
 To cite Nova:
 
-    Mostafa BAHLOUL (2026). Nova 1.0.0: a small language for safe, fast array calculations on CPUs and NVIDIA GPUs. Zenodo. https://doi.org/10.5281/zenodo.25811524
+    Mostafa BAHLOUL (2026). Nova 1.0.1: a small language for safe, fast array calculations on CPUs and NVIDIA GPUs. Zenodo. https://doi.org/10.5281/zenodo.25811523

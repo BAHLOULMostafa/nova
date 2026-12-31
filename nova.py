@@ -9,7 +9,7 @@
 
 From Python:  nova.load(FILE)[PIPELINE](input_array, 0.5, output_array)
 """
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 import matmul_gen
 import ctypes, functools, hashlib, itertools, json, os, re, subprocess, sys, time
 
