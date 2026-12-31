@@ -16,6 +16,12 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.25811524
     description: "Nova 1.0.0, archived on Zenodo"
+  - type: doi
+    value: 10.5281/zenodo.25833240
+    description: "Nova 1.0.1, archived on Zenodo"
+  - type: doi
+    value: 10.5281/zenodo.25845431
+    description: "Nova 1.0.2, archived on Zenodo"
 repository-code: "https://github.com/BAHLOULMostafa/nova"
 url: "https://bahloulmostafa.github.io/nova/"
 keywords: [array language, compiler, GPU, CUDA, OpenMP, geospatial, raster, point cloud, GDAL]
