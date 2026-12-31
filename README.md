@@ -63,7 +63,7 @@ nova_gpu.GpuPipeline(nova_gpu.Gpu(), soften.P)(image, out)
 ```
 
 ## Speed
-On one laptop (4-core i5-10400H, Quadro T2000), against tools at their best settings. Every result was checked before it was timed.
+Measured on a 4-core Intel i5-10400H and an NVIDIA Quadro T2000, against tools at their best settings. Every result was checked before it was timed.
 
 | Work | Nova | Others |
 |---|---|---|
@@ -73,16 +73,14 @@ On one laptop (4-core i5-10400H, Quadro T2000), against tools at their best sett
 | The same on the GPU, copies included | **103 ms** | CuPy 227 ms |
 | The same from the compressed LAZ file | **3.4 s** | terrio 10.4 s |
 
-**Where Nova loses:** a Numba loop written by hand is about as fast for simple maps, a little faster with one thread, and was 1.5 to 1.7 times faster than version 1.0.0 for statistics by zone on the CPU (since then [mostly fixed](docs/6-speed.md#adding-steps-on-the-cpu-after-version-100)).
-Triton is faster at preparing images on the GPU, and cuBLAS at some matrix sizes (at 4096 x 4096 on all three GPUs below).
-
-**On other GPUs:** the same programs, unchanged, also ran correctly on a Quadro RTX 3000, an RTX 4090 and an A100. For edge detection and slope with hillshade, hand-written CUDA took 1.4 to 1.7 times as long as Nova ([results](docs/6-speed.md#three-gpus-a-laptops-an-rtx-4090-and-an-a100)).
+**Where Nova loses:** on the CPU, a Numba loop written by hand is about as fast for simple maps, and often faster with one thread and for statistics by zone. On the GPU, Triton is faster at preparing images, and cuBLAS at some matrix sizes.
 
 All tables, methods and limits: [docs/6-speed.md](docs/6-speed.md). To repeat them: [bench/README.md](bench/README.md).
 
 ## Limits
-Nova is **experimental** and tested on few computers: four NVIDIA GPUs, and most speed results come from one laptop. It has no AMD support, no arrays over 3 dimensions, and no loops whose length depends on the data (flow accumulation, for example).
-Changes are in [CHANGELOG.md](CHANGELOG.md).
+Nova is **experimental**. It is tested on four NVIDIA GPUs (Quadro T2000, Quadro RTX 3000, RTX 4090 and A100) and has no AMD support. Arrays have at most 3 dimensions, and loops whose length depends on the data (flow accumulation, for example) are not possible.
+
+Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## License and citation
 Copyright (C) 2026 Mostafa BAHLOUL. Nova is under the [Apache License 2.0](LICENSE), the article in [`paper/`](paper/README.md) under CC BY 4.0. See also [NOTICE](NOTICE), [third-party licenses](LICENSE-THIRD-PARTY.md) and [how to contribute](CONTRIBUTING.md).
