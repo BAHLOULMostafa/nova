@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [test_nova, test_scatter, test_types, test_laz]
+        test: [test_nova, test_scatter, test_types, test_laz, test_tiles, test_saved]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

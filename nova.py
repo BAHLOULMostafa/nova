@@ -3,7 +3,7 @@
 
   nova.py check FILE                 check the program, print errors
   nova.py emit  FILE [-t c|cuda]     print the generated code
-  nova.py tune  FILE PIPELINE N=.. [M=..]   try many versions, keep the fastest
+  nova.py tune  FILE PIPELINE N=.. [M=..] [--save]   try many versions, show the fastest; --save: keep it for tune(..., save=True) in Python
 
   nova.py --version                  print the version
 
@@ -1222,6 +1222,34 @@ def fit_shape(dims, n, t, shape):
     for d, s in zip(t.dims, shape):
         if (d if isinstance(d, int) else dims.setdefault(d, s)) != s: raise TypeError(f"'{n}' has shape {tuple(shape)}, which doesn't match {t}")
 
+def cpu_name():
+    try:
+        with open("/proc/cpuinfo") as f: return next(l.split(":", 1)[1].strip() for l in f if l.startswith("model name"))
+    except (OSError, StopIteration): import platform; return platform.processor() or platform.machine()
+def sizes(P, args):
+    """The value of every size, from the shapes of the arguments (NumPy arrays or tensors)."""
+    dims = {}
+    for (n, t), a in zip(P.params.items(), args):
+        if not isinstance(t, str): fit_shape(dims, n, t, tuple(a.shape))
+    return dims
+class Saved:
+    """The result of tune(), kept in the cache folder for later runs. One small JSON file for each program, sizes and computer: if any of them changes, the name changes too.
+    What a file says is only used if the tuner itself could have chosen it, so a damaged file can cost time but never change a result."""
+    def __init__(self, P, dims, code, machine):
+        self.about = {"pipeline": P.name, "sizes": dims, "machine": machine}
+        self.path = os.path.join(cache_dir(), hashlib.sha256(json.dumps([__version__, code, self.about], sort_keys=True).encode()).hexdigest()[:24] + ".tune.json")
+    def read(self):
+        """(settings, seconds), or None"""
+        try:
+            with open(self.path) as f: d = json.load(f)
+            return d["settings"], float(d["seconds"])
+        except (OSError, ValueError, KeyError, TypeError): return None
+    def write(self, settings, seconds):
+        tmp = f"{self.path}.{os.getpid()}"
+        with open(tmp, "w") as f: json.dump({**self.about, "seconds": seconds, "settings": settings}, f, indent=1)
+        os.replace(tmp, self.path)
+
+WIDE = "-mprefer-vector-width=512"
 class Compiled:
     """A pipeline ready to call with NumPy arrays (outputs are arguments too)."""
     def __init__(self, prog, P, plan=None, threads=0, flags=(), band=None, mm=()):
@@ -1237,8 +1265,28 @@ class Compiled:
         rc = self.f(*[ctypes.c_int64(dims[d]) for d in self.P.dims], *ca)
         if rc: raise RuntimeError(f"{self.P.name}: {CODES[rc]}")
 
-    def tune(self, *args, log=None, reps=7):
-        """Time many versions on these arguments and keep the fastest."""
+    def by_tiles(self, *args, memory=2**30, tile=None, log=None):
+        """Like a call, but part by part, for data larger than memory: np.memmap arrays or nova_tiles.Raster files. The result is the same; see nova_tiles.py."""
+        import nova_tiles; nova_tiles.by_tiles(self, args, memory, tile, log)
+    def saved_tuning(self, args):
+        omp = {k: os.environ[k] for k in ("OMP_NUM_THREADS", "OMP_THREAD_LIMIT") if k in os.environ}; cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
+        return Saved(self.P, match(self.P, args), emit_c(self.P) + target(), {"cpu": cpu_name(), "cpus": cpus, **omp})
+    def use_saved(self, found):
+        """Use settings from a file, if they are ones that tune() could have chosen. True if so."""
+        try:
+            (plan, threads, flags, band, mm), self.time = found; mm = tuple((k, v) for k, v in mm); whole = lambda v, most: isinstance(v, int) and 0 <= v <= most
+            if not (must_keep(self.P) <= set(plan) <= set(self.P.temps) and whole(threads, 4096) and flags in ([], [WIDE]) and whole(band, 4096)
+                    and all(k in ("wide", "kc", "pack", "mc", "scatter") and whole(v, 4096) for k, v in mm)): return False
+            self.set(plan, threads, flags, band, mm); return True
+        except (ValueError, TypeError, TooBig): return False
+    def tune(self, *args, log=None, reps=7, save=False):
+        """Time many versions on these arguments and keep the fastest.
+        save=True: use the result of an earlier run for this program, these sizes and this computer; if there is none, tune and save it. save="new": tune again and save."""
+        file = self.saved_tuning(args) if save else None; self.from_file = False
+        if file and save != "new":
+            found = file.read(); before = self.plan, self.threads, self.flags, self.band, self.mm
+            if found and self.use_saved(found): self.from_file, self.tried = True, {}; return self
+            self.set(*before)
         P = self.P; keep = must_keep(P); T = [n for n in P.temps if n not in keep]; seen = {}
         def once(key, n):
             self.set(*key); self(*args); r = []
@@ -1270,7 +1318,7 @@ class Compiled:
         cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
         for plan, _, _, band, _ in sorted(seen, key=seen.get)[:3]:
             for bd in ((8, 16, 32, 64) if band else (0,)):
-                for fl in ((), ("-mprefer-vector-width=512",)): t(plan, 0, fl, bd)
+                for fl in ((), (WIDE,)): t(plan, 0, fl, bd)
         b = min(seen, key=seen.get)
         if any(as_matmul(P, set(P.outs) | b[0], n) for n in P.order if n in b[0] or n in P.outs):
             for wide in (True, False):
@@ -1286,6 +1334,7 @@ class Compiled:
             for k in final: final[k] += once(k, 3)
         med = {k: sorted(v)[len(v)//2] for k, v in final.items()}
         best = min(med, key=med.get); self.set(*best); self.time = med[best]; self.tried = seen
+        if file: file.write([sorted(best[0]), *best[1:]], self.time)
         return self
 
 def load(path):
@@ -1308,7 +1357,7 @@ def main(av):
         return 0
     import numpy as np
     if not rest or rest[0] not in prog.pipelines: print("choose a pipeline:", ", ".join(prog.pipelines)); return 2
-    c = prog[rest[0]]; sizes = {}
+    c = prog[rest[0]]; sizes = {}; save = "--save" in rest; rest = [x for x in rest if x != "--save"]
     for x in rest[1:]:
         d, _, v = x.partition("=")
         if d not in c.P.dims or not v.isdecimal() or int(v) < 1: print(f"'{x}' is not a size: give {', '.join(f'{d}=1024' for d in c.P.dims)}"); return 2
@@ -1321,7 +1370,7 @@ def main(av):
         sh = [d if isinstance(d, int) else int(sizes[d]) for d in t.dims]; dt = np_dtype(t.elem)
         args.append(np.zeros(sh, dt) if t.mut else (rng.random(sh).astype(dt) if t.elem in FLOATS + HALF else rng.integers(0, 255, sh).astype(dt)))
     say = lambda k, s: print(f"  {s*1e3:9.3f} ms  kept in memory: {', '.join(sorted(k[0])) or 'nothing'}; threads: {k[1] or 'auto'}{'; 512-bit' if k[2] else ''}{f'; {k[3]} rows at a time' if k[3] else ''}{'; ' + ' '.join(f'{a}={b}' for a, b in k[4]) if k[4] else ''}")
-    c.tune(*args, log=say); print(f"fastest: {c.time*1e3:.3f} ms, kept in memory: {', '.join(sorted(c.plan)) or 'nothing'}, threads: {c.threads or 'auto'}{f', {c.band} rows at a time' if c.band else ''}")
+    c.tune(*args, log=say, save="new" if save else False); print(f"fastest: {c.time*1e3:.3f} ms, kept in memory: {', '.join(sorted(c.plan)) or 'nothing'}, threads: {c.threads or 'auto'}{f', {c.band} rows at a time' if c.band else ''}")
     return 0
 
 def cli(): sys.exit(main(sys.argv[1:]))       # the `nova` command, after `pip install -e .`

@@ -85,6 +85,7 @@ Its speed has been compared with Numba, JAX, Taichi and Triton (see [6. Speed](6
 | `gpu_kernels.py` | Generates the fast GPU code |
 | `gpu_matmul.py` | The matrix multiplication engine for GPUs |
 | `nova_gpu.py` | Runs pipelines on an NVIDIA GPU through the driver, without the CUDA toolkit |
+| `nova_tiles.py` | Runs pipelines part by part, for data larger than memory, and finds out how far each result looks |
 | `examples/` | Example programs by topic (see [`examples/README.md`](../examples/README.md)), including one that is rejected |
 | `docs/` | How to use the language |
 | `website/` | The project website (published with GitHub Pages by `.github/workflows/pages.yml`); its pictures come from `examples/gallery.py`, its documentation pages from `docs/` (`website/build_docs.py`), its speed chart from `paper/results/` |
