@@ -58,6 +58,15 @@ edges(rgb, out)                              <span class="c"># NumPy arrays; out
 edges(rgb, out)             <span class="c"># now uses the fastest version</span>
 </code></pre></div>
 <p>From the command line: <code>python3 nova.py tune examples/image.nova edges H=1080 W=1920</code></p>
+<p>To tune only once, keep the result for later runs of your program:</p>
+<div class="codebox"><button class="copy" type="button">Copy</button><pre><code>edges.tune(rgb, out, save=<span class="k">True</span>)     <span class="c"># the first time: tunes and saves. Later: reads the result, without timing anything</span>
+</code></pre></div>
+<ul>
+<li>A result is used only for the same program, the same sizes and the same computer (or GPU). If one of them changes, Nova tunes again.</li>
+<li><code>save="new"</code> tunes again and replaces the result, for example when the computer was busy the first time.</li>
+<li><code>nova.py tune ... --save</code> saves it from the command line, for the CPU.</li>
+<li>Results are small JSON files (<code>*.tune.json</code>) in the cache folder: <code>~/.cache/nova</code>, or the folder in <code>NOVA_CACHE</code>. You can delete them at any time.</li>
+</ul>
 <h2 id="on-an-nvidia-gpu">On an NVIDIA GPU</h2>
 <div class="codebox"><button class="copy" type="button">Copy</button><pre><code><span class="k">import</span> nova_gpu
 gpu = nova_gpu.Gpu()                                     <span class="c"># one per program is enough</span>
@@ -73,6 +82,24 @@ fast(rgb, out)                                           <span class="c"># copie
     b.download()            <span class="c"># copy the outputs back into out</span>
 </code></pre></div>
 <p>If you change <code>rgb</code> in Python, call <code>b.upload()</code> again.</p>
+<h2 id="data-larger-than-memory">Data larger than memory</h2>
+<p><code>by_tiles</code> runs a pipeline part by part. It takes the same arguments as a call, but they can be memory-mapped files or GeoTIFF files:</p>
+<div class="codebox"><button class="copy" type="button">Copy</button><pre><code><span class="k">import</span> nova
+<span class="k">from</span> nova_tiles <span class="k">import</span> Raster                            <span class="c"># needs GDAL for Python (python3-gdal)</span>
+tri = nova.load(&quot;examples/geo.nova&quot;)[&quot;tri_map&quot;]
+<span class="k">with</span> Raster(&quot;dem.tif&quot;) <span class="k">as</span> z, Raster.create(&quot;tri.tif&quot;, like=z) <span class="k">as</span> out:
+    tri.by_tiles(z, out)
+</code></pre></div>
+<ul>
+<li><strong>You don't set an overlap.</strong> Nova reads from the program how far each result looks, and the parts overlap by that much.</li>
+<li><strong>The result is the same as in one piece.</strong> Only sums of decimals that are put together from several parts can differ in the last digits.</li>
+<li><strong>Statistics by zone and histograms</strong> (<code>+=</code>, <code>max=</code>, <code>min=</code>) are put together from the parts.</li>
+<li><strong>Nova refuses what can't be cut</strong>, and says why: for example a step that uses the row number <code>y</code> as a value, or one that reads <code>a.edge[2*y, x]</code>. Sums over a whole row need whole rows.</li>
+<li><code>memory=2**30</code> says about how many bytes the parts may use (1 GB if you don't say). <code>tile={"H": 1024, "W": 1024}</code> sets the parts yourself.</li>
+<li>Any object works that has a <code>shape</code> and a <code>dtype</code>, and gives and takes NumPy arrays for <code>a[y0:y1, x0:x1]</code>, such as <code>np.load("z.npy", mmap_mode="r")</code>.</li>
+<li>It also works on a <code>GpuPipeline</code>, for data larger than the GPU's memory.</li>
+<li>An input and an output may not be the same file.</li>
+</ul>
 <h2 id="with-pytorch-tensors">With PyTorch tensors</h2>
 <p>A <code>GpuPipeline</code> also accepts float32 PyTorch tensors that are already on the GPU. Nothing is copied, and the call only starts the work, like PyTorch's own operations:</p>
 <div class="codebox"><button class="copy" type="button">Copy</button><pre><code><span class="k">import</span> torch
@@ -102,7 +129,7 @@ For training, <code>examples/torch_softmax.py</code>, <code>examples/torch_layer
 </tr>
 <tr>
 <td><code>python3 nova.py tune FILE PIPELINE N=...</code></td>
-<td>Finds the fastest CPU version for these sizes</td>
+<td>Finds the fastest CPU version for these sizes. <code>--save</code> keeps it for <code>tune(..., save=True)</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -113,7 +140,7 @@ For training, <code>examples/torch_softmax.py</code>, <code>examples/torch_layer
     <div class="pager"><a class="pn prev" href="2-language.html"><small>Previous</small>The language</a><a class="pn next" href="4-safety.html"><small>Next</small>Safety checks and errors</a></div>
     <p class="edit"><a href="https://github.com/BAHLOULMostafa/nova/blob/main/docs/3-python.md">Edit this page on GitHub</a></p>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul><li><a href="#on-the-cpu">On the CPU</a></li><li><a href="#tuning-find-the-fastest-version">Tuning: find the fastest version</a></li><li><a href="#on-an-nvidia-gpu">On an NVIDIA GPU</a></li><li><a href="#with-pytorch-tensors">With PyTorch tensors</a></li><li><a href="#the-command-line">The command line</a></li><li><a href="#where-compiled-code-is-kept">Where compiled code is kept</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul><li><a href="#on-the-cpu">On the CPU</a></li><li><a href="#tuning-find-the-fastest-version">Tuning: find the fastest version</a></li><li><a href="#on-an-nvidia-gpu">On an NVIDIA GPU</a></li><li><a href="#data-larger-than-memory">Data larger than memory</a></li><li><a href="#with-pytorch-tensors">With PyTorch tensors</a></li><li><a href="#the-command-line">The command line</a></li><li><a href="#where-compiled-code-is-kept">Where compiled code is kept</a></li></ul></aside>
 </div>
 <footer><div class="wrap"><p><b>Nova 1.0.1</b> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE">Apache-2.0 license</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE-THIRD-PARTY.md">Third-party licenses</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova">GitHub</a></p></div></footer>
 <script src="../app.js"></script>

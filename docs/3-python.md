@@ -23,6 +23,17 @@ edges(rgb, out)             # now uses the fastest version
 
 From the command line: `python3 nova.py tune examples/image.nova edges H=1080 W=1920`
 
+To tune only once, keep the result for later runs of your program:
+
+```python
+edges.tune(rgb, out, save=True)     # the first time: tunes and saves. Later: reads the result, without timing anything
+```
+
+- A result is used only for the same program, the same sizes and the same computer (or GPU). If one of them changes, Nova tunes again.
+- `save="new"` tunes again and replaces the result, for example when the computer was busy the first time.
+- `nova.py tune ... --save` saves it from the command line, for the CPU.
+- Results are small JSON files (`*.tune.json`) in the cache folder: `~/.cache/nova`, or the folder in `NOVA_CACHE`. You can delete them at any time.
+
 ## On an NVIDIA GPU
 
 ```python
@@ -45,6 +56,26 @@ with fast.bind(rgb, out) as b:
 
 If you change `rgb` in Python, call `b.upload()` again.
 
+## Data larger than memory
+`by_tiles` runs a pipeline part by part. It takes the same arguments as a call, but they can be memory-mapped files or GeoTIFF files:
+
+```python
+import nova
+from nova_tiles import Raster                            # needs GDAL for Python (python3-gdal)
+tri = nova.load("examples/geo.nova")["tri_map"]
+with Raster("dem.tif") as z, Raster.create("tri.tif", like=z) as out:
+    tri.by_tiles(z, out)
+```
+
+- **You don't set an overlap.** Nova reads from the program how far each result looks, and the parts overlap by that much.
+- **The result is the same as in one piece.** Only sums of decimals that are put together from several parts can differ in the last digits.
+- **Statistics by zone and histograms** (`+=`, `max=`, `min=`) are put together from the parts.
+- **Nova refuses what can't be cut**, and says why: for example a step that uses the row number `y` as a value, or one that reads `a.edge[2*y, x]`. Sums over a whole row need whole rows.
+- `memory=2**30` says about how many bytes the parts may use (1 GB if you don't say). `tile={"H": 1024, "W": 1024}` sets the parts yourself.
+- Any object works that has a `shape` and a `dtype`, and gives and takes NumPy arrays for `a[y0:y1, x0:x1]`, such as `np.load("z.npy", mmap_mode="r")`.
+- It also works on a `GpuPipeline`, for data larger than the GPU's memory.
+- An input and an output may not be the same file.
+
 ## With PyTorch tensors
 A `GpuPipeline` also accepts float32 PyTorch tensors that are already on the GPU. Nothing is copied, and the call only starts the work, like PyTorch's own operations:
 
@@ -65,7 +96,7 @@ For training, `examples/torch_softmax.py`, `examples/torch_layer_norm.py` and `e
 |---|---|
 | `python3 nova.py check FILE` | Checks a program and explains every error |
 | `python3 nova.py emit FILE` | Prints the C code (add `-t cuda` for GPU code) |
-| `python3 nova.py tune FILE PIPELINE N=...` | Finds the fastest CPU version for these sizes |
+| `python3 nova.py tune FILE PIPELINE N=...` | Finds the fastest CPU version for these sizes. `--save` keeps it for `tune(..., save=True)` |
 
 The C code from `emit` can be called from other languages too.
 

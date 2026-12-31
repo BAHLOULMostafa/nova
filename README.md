@@ -63,7 +63,7 @@ nova_gpu.GpuPipeline(nova_gpu.Gpu(), soften.P)(image, out)
 ```
 
 ## Speed
-On one laptop (4-core i5-10400H, Quadro T2000), against tools at their best settings. Every result was checked before it was timed.
+Measured on a 4-core Intel i5-10400H and an NVIDIA Quadro T2000, against tools at their best settings. Every result was checked before it was timed.
 
 | Work | Nova | Others |
 |---|---|---|
@@ -109,8 +109,9 @@ Time in ms on another laptop (8-core i9-10885H), 8192 x 8192 cells. Lower is bet
 All tables, methods and limits: [docs/6-speed.md](docs/6-speed.md). To repeat them: [bench/README.md](bench/README.md).
 
 ## Limits
-Nova is **experimental** and tested on few computers: four NVIDIA GPUs, and most speed results come from one laptop. It has no AMD support, no arrays over 3 dimensions, and no loops whose length depends on the data (flow accumulation, for example).
-Changes are in [CHANGELOG.md](CHANGELOG.md).
+Nova is **experimental**. It is tested on four NVIDIA GPUs (Quadro T2000, Quadro RTX 3000, RTX 4090 and A100) and has no AMD support. Arrays have at most 3 dimensions, and loops whose length depends on the data (flow accumulation, for example) are not possible.
+
+Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## License and citation
 Copyright (C) 2026 Mostafa BAHLOUL. Nova is under the [Apache License 2.0](LICENSE), the article in [`paper/`](paper/README.md) under CC BY 4.0. See also [NOTICE](NOTICE), [third-party licenses](LICENSE-THIRD-PARTY.md) and [how to contribute](CONTRIBUTING.md).

@@ -21,7 +21,7 @@ torch = ["torch"]             # pipelines on PyTorch tensors
 nova = "nova:cli"
 
 [tool.setuptools]
-py-modules = ["nova", "nova_gpu", "gpu_kernels", "gpu_matmul", "matmul_gen"]
+py-modules = ["nova", "nova_gpu", "nova_tiles", "gpu_kernels", "gpu_matmul", "matmul_gen"]
 packages = ["nova_include"]          # the small headers the GPU code compiles with
 [tool.setuptools.package-data]
 nova_include = ["*.h"]

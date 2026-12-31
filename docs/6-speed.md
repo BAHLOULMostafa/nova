@@ -115,7 +115,7 @@ Inside the map, both give exactly the same missing cells, slope differs by at mo
 - **GDAL takes about 28 to 35 times as long for the calculation**, but it uses one core here. With equal threads and new output arrays for every tool it is 4.6 to 14.5 times (without smoothing, first section), and on whole files 2.4 to 3.8 times, because reading and writing files is slow for everyone.
 - **Numba beats Nova on the CPU** (11 to 34% less time) when all steps are merged by hand into one loop that keeps only a few rows.
 - **With copies, the GPU loses to the CPU** for one map: copying takes 10 times as long as the work. The GPU makes sense when the data stays on it for several steps.
-- Not done yet: maps in degrees (use `--cell=`), and reading the next tile while the current one is calculated.
+- Not done yet: maps in degrees (use `--cell=`), and reading the next tile while the current one is calculated (`by_tiles` in `nova_tiles.py` does this for other programs).
 
 ## More geospatial work and point clouds
 From `bench/geo.py` and `bench/analysis.py` on the laptop (i5-10400H with 4 cores and 8 threads, Quadro T2000 4 GB), 2026-12-30, plugged in. Median ms of 2 rounds, lower is better. Each tool ran alone in its own process, with the data already in memory (on the GPU for GPU tools), and every result was checked against NumPy in 64-bit first. Programs: `examples/geo.nova`, `examples/analysis.nova`, `examples/points.nova` and `examples/nearest.py`. The article in `paper/` has every number; raw outputs are in `paper/results/`.

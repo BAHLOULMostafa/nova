@@ -1,5 +1,12 @@
 # Changes
 
+## Not released yet
+- New: `by_tiles(...)` runs a pipeline part by part, for data larger than memory: memory-mapped arrays, GeoTIFF files (`nova_tiles.Raster`, with GDAL) or larger than the GPU's memory.
+  Nova works out the overlap from the program, puts statistics by zone together from the parts, and refuses programs that can't be cut, with the reason.
+  Example: a raster of 24000 x 24000 cells (2.3 GB) with at most 1.5 GB of memory for the whole process.
+- New: `tune(..., save=True)` keeps the result for later runs of the same program, sizes and computer. For edge detection on a 3840 x 2160 image, 31 s of tuning became 0.01 s on the CPU, and 52 s became 1.4 s on the GPU.
+- `examples/terrain.py` takes its overlap from the program too, instead of from a table.
+
 ## 1.0.1 (2026-12-31)
 Corrections and faster CPU code. Programs written for 1.0.0 run unchanged. **Update if you use `+=`, `max=` or `min=` on the CPU, or a home folder shared by several computers.**
 

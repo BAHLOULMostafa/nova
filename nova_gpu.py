@@ -13,7 +13,7 @@ If cuBLAS is already installed, tune() also tries it for matrix multiplications.
 
 exp, log, sin, cos and pow are Nova's own versions (nova_include/math_stub.h), so NVIDIA's math library is not needed.
 """
-import concurrent.futures, ctypes, functools, hashlib, os, shutil, statistics, subprocess, sys, tempfile, time
+import concurrent.futures, ctypes, functools, hashlib, json, os, shutil, statistics, subprocess, sys, tempfile, time
 import gpu_kernels, nova
 STUBS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nova_include")
 U64, PTR = ctypes.c_uint64, ctypes.c_void_p
@@ -146,6 +146,7 @@ def current_stream(torch, device):
     except (AttributeError, TypeError): pass
     return torch.cuda.current_stream(device).cuda_stream
 TORCH = {"f32": "float32", "f64": "float64", "i32": "int32", "u8": "uint8", "i16": "int16", "u16": "uint16", "f16": "float16", "bf16": "bfloat16"}
+def as_json(config): return json.loads(json.dumps({**config, "plan": sorted(config["plan"])}))       # as it comes back from a file: tuples become lists
 class GpuPipeline:
     """A pipeline compiled for the GPU. config: see gpu_kernels.py. simple=True uses the plain code of nova.emit_cuda with the given plan."""
     def __init__(self, gpu, P, plan=None, simple=False, config=None):
@@ -230,8 +231,30 @@ class GpuPipeline:
     def __call__(self, *args, block=None):
         if any(hasattr(a, "is_cuda") for a in args): return self.on_tensors(args, block)
         with self.bind(*args) as b: b.upload(); b.run(block); b.download()
-    def tune(self, *args, log=None, configs=None):
-        """Time many versions on these arguments, check that each gives the same result as the first, and keep the fastest."""
+    def by_tiles(self, *args, memory=2**30, tile=None, log=None):
+        """Like a call, but part by part, for data larger than the GPU's memory or the computer's: np.memmap arrays or nova_tiles.Raster files. The result is the same; see nova_tiles.py."""
+        import nova_tiles; free = ctypes.c_size_t(); self.gpu.call("cuMemGetInfo_v2", ctypes.byref(free), ctypes.byref(ctypes.c_size_t()))
+        nova_tiles.by_tiles(self, args, min(memory, 3*0.8*free.value), tile, log)        # only one of the three parts in memory is on the GPU
+    def saved_tuning(self, args):
+        return nova.Saved(self.P, nova.sizes(self.P, args), source(self.P, gpu_kernels.default(self.P))[0], {"gpu": self.gpu.name, "arch": self.gpu.arch, "cublas": bool(self.gpu.cublas)})
+    def use_saved(self, found, todo):
+        """Use settings from a file, if they are among the versions the tuner tries. True if so."""
+        try: (config, block), seconds = found
+        except (ValueError, TypeError): return False
+        c = next((c for c in todo if as_json(c) == config), None)
+        if c is None: return False
+        self.set(c); block = block and tuple(block)
+        if not self.usable() or (block and block not in self.blocks()): return False
+        self.block, self.time = block, seconds; return True
+    def tune(self, *args, log=None, configs=None, save=False):
+        """Time many versions on these arguments, check that each gives the same result as the first, and keep the fastest.
+        save=True: use the result of an earlier run for this program, these sizes and this GPU; if there is none, tune and save it. save="new": tune again and save."""
+        if save and configs: raise ValueError("save works only when the tuner tries all versions, so not together with configs")
+        file = self.saved_tuning(args) if save else None; self.from_file = False
+        if file and save != "new":
+            found = file.read(); before = self.config, self.block
+            if found and self.use_saved(found, gpu_kernels.configs(self.P, bool(self.gpu.cublas))): self.from_file, self.tried = True, 0; return self
+            self.set(*before)
         import numpy as np
         def copy(a):
             a = a.detach().cpu()
@@ -274,6 +297,7 @@ class GpuPipeline:
                     t += new
                 p.close()
         i = min(range(len(best)), key=lambda i: statistics.median(times[i])); self.set(best[i][2], best[i][3]); self.time, self.tried = statistics.median(times[i]), len(seen)
+        if file: file.write([as_json(self.config), self.block], self.time)
         for n, a in old.items(): dict(zip(self.P.params, args))[n][...] = a
         return self
 
