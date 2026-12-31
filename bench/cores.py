@@ -1,8 +1,8 @@
-"""Run: python3 bench/cores.py [rounds=5] [relief] [nodata] [four]    How much of Nova's lead over GDAL is only the number of cores?
-The same maps with every tool on ONE core, then on ALL cores, calculation only (the map is in memory, no files). About 8 minutes.
+"""Run: python3 bench/cores.py [rounds=5] [relief] [nodata] [four]    How much of Nova's lead over GDAL is only the number of threads?
+The same maps with exactly the same number of threads for every tool: 1, then 4, then 8, calculation only (the map is in memory, no files).
   relief: slope and hillshade.   nodata: the same, 8.6 % of the cells missing.   four: aspect, TRI, TPI and roughness.
-One core: the process is pinned to one CPU with sched_setaffinity, for every tool.
-All cores: gdaldem itself uses one core, so here the map is cut into 4, 8 or 16 strips and a thread runs gdaldem on each (the fastest counts).
+The number is fixed by each tool's settings and by pinning the process to the same CPUs; no tool may choose another number.
+gdaldem has no threads of its own, so with 4 or 8 threads the map is cut into 1, 2 or 4 strips per thread, and the threads run gdaldem on them (the fastest counts).
 The strips are cut before the timing, and joining the results is not timed. GDAL and terrio make new output arrays in each call; Nova and Numba write into existing ones.
 Each tool runs alone in its own process, the tools take turns, and every result is checked against NumPy in 64-bit. CORES_QUICK=1 uses 1024 x 1024 cells."""
 import json, os, statistics, subprocess, sys
@@ -11,6 +11,13 @@ from others import WORK, clock, small
 from terrain import CELL, SUN, answer, hills
 SIDE = 1024 if os.environ.get("CORES_QUICK") else 8192; ND = -9999.0; FOUR = ("aspect", "tri", "tpi", "roughness")
 TOOLS = {"Nova": ("nova_", sys.executable), "Numba, one loop written by hand": ("numba_", small), "terrio 0.16.1": ("terrio_", small), "GDAL 3.8.4 (gdaldem)": ("gdal_", "/usr/bin/python3.12")}
+def one_per_core():
+    """the first logical CPU of each core (a core with two threads counts as two logical CPUs)"""
+    return sorted({min(int(x) for x in open(f"/sys/devices/system/cpu/cpu{c}/topology/thread_siblings_list").read().replace("-", ",").split(",")) for c in os.sched_getaffinity(0)})
+if sys.argv[1:2] == ["worker"]: CPUS = {int(sys.argv[-2]): set(map(int, sys.argv[-1].split(",")))}
+else: ALL, CORES = sorted(os.sched_getaffinity(0)), one_per_core(); CPUS = {1: {CORES[-2:][0]}, len(CORES): set(CORES), len(ALL): set(ALL)}          # on our laptop: 1, 4 and 8 threads
+ENV = ("OMP_NUM_THREADS", "NUMBA_NUM_THREADS", "RAYON_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+LABEL = {n: f"{n} thread{'s' if n > 1 else ''} on {min(n, len(CORES))} core{'s' if n > 1 else ''}" for n in CPUS} if sys.argv[1:2] != ["worker"] else {}
 path = lambda n: f"{WORK}/cores_{n}{SIDE}.npy"
 
 def prepare(tasks):
@@ -43,7 +50,7 @@ def nova_(task, z, n):
     o = np.zeros((4 if task == "four" else 2, *z.shape), "f4"); a = (z, *o) if task == "four" else (z, CELL, *SUN, *([ND] if task == "nodata" else []), *o)
     keep = f"{WORK}/cores_tuned_{task}_{n}_{SIDE}.json"          # tuned in the first round; the later rounds use the same version
     if os.path.exists(keep): p, th, fl, band, mm = json.load(open(keep)); f.set(p, th, tuple(fl), band, tuple(map(tuple, mm)))
-    else: f.tune(*a, reps=3); json.dump([sorted(f.plan), f.threads, f.flags, f.band, f.mm], open(keep, "w"))
+    else: f.tune(*a, reps=3); f.set(f.plan, n, f.flags, f.band, f.mm); json.dump([sorted(f.plan), f.threads, f.flags, f.band, f.mm], open(keep, "w"))
     return {f"kept: {sorted(f.plan)}, band {f.band}": (lambda: f(*a), lambda: o)}
 
 def numba_(task, z, n):
@@ -77,7 +84,7 @@ def numba_(task, z, n):
     def with_threads(t):
         def go(): nb.set_num_threads(t); run()
         return go
-    return {f"{t} threads": (with_threads(t), get) for t in ({1} if n == 1 else {n//2, n})}
+    return {f"{t} threads": (with_threads(t), get) for t in (n,)}
 
 def terrio_(task, z, n):
     import terrio as T
@@ -103,11 +110,11 @@ def gdal_(task, z, n):
         def one(i, m, kw): keep[i, m] = gdal.DEMProcessing("", strips[i][0], m, format="MEM", **kw)
         def go(): keep.clear(); [f.result() for f in [pool.submit(one, i, m, kw) for m, kw in runs for i in range(parts)]]
         return go, lambda: [np.concatenate([keep[i, m].ReadAsArray()[p:q] for i, (_, p, q) in enumerate(strips)]) for m, _ in runs]
-    return {f"{p} strips" if p > 1 else "whole map": version(p) for p in ((1,) if n == 1 else (4, 8, 16))}
+    return {f"{p} strips" if p > 1 else "whole map": version(p) for p in ((1,) if n == 1 else (n, 2*n, 4*n))}
 
 def worker(tool, task, n):
     import numpy as np
-    if n == 1: os.sched_setaffinity(0, {2})          # before the tools start their threads
+    os.sched_setaffinity(0, CPUS[n])          # before the tools start their threads
     z = np.load(path("z_" + task)); best = None
     for how, (run, get) in globals()[tool](task, z, n).items():
         run(); check(task, get()); t = [clock(run) for _ in range(2)]
@@ -116,23 +123,23 @@ def worker(tool, task, n):
     print(json.dumps(best))
 
 def main():
-    rounds = next((int(a[7:]) for a in sys.argv if a.startswith("rounds=")), 5); tasks = [t for t in ("relief", "nodata", "four") if t in sys.argv] or ["relief", "nodata", "four"]; cpus = len(os.sched_getaffinity(0))
+    rounds = next((int(a[7:]) for a in sys.argv if a.startswith("rounds=")), 5); tasks = [t for t in ("relief", "nodata", "four") if t in sys.argv] or ["relief", "nodata", "four"]
     try: print("plugged in:", {"1": "yes", "0": "NO, on battery, so the times are too slow"}[open("/sys/class/power_supply/AC/online").read().strip()])
     except OSError: pass
     prepare(tasks)
     for task in tasks:
-        for n in (1, cpus):
+        for n in CPUS:
             if os.path.exists(k := f"{WORK}/cores_tuned_{task}_{n}_{SIDE}.json"): os.remove(k)
         got = {}
         for r in range(rounds):
             for name, (fn, py) in list(TOOLS.items())[::-1 if r % 2 else 1]:
-                for n in (1, cpus):
-                    p = subprocess.run([py, "-W", "ignore", __file__, "worker", fn, task, str(n)], capture_output=True, text=True, env={**os.environ, **({"OMP_NUM_THREADS": "1", "RAYON_NUM_THREADS": "1", "NUMBA_NUM_THREADS": "1"} if n == 1 else {})})
+                for n in CPUS:
+                    p = subprocess.run([py, "-W", "ignore", __file__, "worker", fn, task, str(n), ",".join(map(str, sorted(CPUS[n])))], capture_output=True, text=True, env={**os.environ, **{k: str(n) for k in ENV}})
                     if p.returncode: print(f"  {name}, {n} failed: {(p.stderr.strip().splitlines() or ['?'])[-1][:300]}", flush=True); continue
                     got.setdefault((name, n), []).append(json.loads(p.stdout.strip().splitlines()[-1]))
         print(f"\n{ {'relief': 'slope and hillshade', 'nodata': 'slope and hillshade, 8.6 % of the cells missing', 'four': 'aspect, TRI, TPI and roughness'}[task]}, {SIDE} x {SIDE} cells, calculation only")
-        for n in (1, cpus):
-            print("  one core" if n == 1 else f"  all cores ({cpus} threads)"); base = statistics.median(x[0] for x in got["Nova", n])
+        for n in CPUS:
+            print("  " + LABEL[n]); base = statistics.median(x[0] for x in got["Nova", n])
             for (name, _), v in sorted(((k, v) for k, v in got.items() if k[1] == n), key=lambda q: statistics.median(x[0] for x in q[1])):
                 m = statistics.median(x[0] for x in v); print(f"    {name:34s}{m:9.1f} ms  {m/base:6.2f}x Nova's time   (rounds {', '.join('%.1f' % x[0] for x in v)})  {v[-1][1]}")
         sys.stdout.flush()

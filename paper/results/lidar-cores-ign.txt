@@ -1,0 +1,60 @@
+plugged in: yes
+
+points to raster (min, max, mean, count), ign, calculation only
+  1 thread on 1 core
+    Numba          645.0 ms    0.89x Nova's time   used  1.0   (rounds 645.0, 647.3, 642.0, 647.4, 644.3)
+    Nova           721.0 ms    1.00x Nova's time   used  1.0   (rounds 721.0, 722.3, 723.4, 714.3, 720.8)
+    NumPy         1084.6 ms    1.50x Nova's time   used  1.0   (rounds 1084.7, 1083.8, 1087.9, 1084.6, 1080.7)
+    terrio        1224.0 ms    1.70x Nova's time   used  1.0   (rounds 1240.9, 1219.0, 1229.3, 1223.7, 1224.0)
+  4 threads on 4 cores
+    Numba          317.8 ms    0.98x Nova's time   used  3.1   (rounds 317.8, 320.4, 316.3, 318.5, 315.6)
+    Nova           322.7 ms    1.00x Nova's time   used  3.4   (rounds 324.9, 322.7, 325.8, 320.5, 322.6)
+    terrio         416.2 ms    1.29x Nova's time   used  3.7   (rounds 416.2, 420.2, 416.4, 415.3, 415.3)
+  8 threads on 4 cores
+    Nova           277.5 ms    1.00x Nova's time   used  6.3   (rounds 283.3, 277.5, 283.0, 277.5, 277.5)
+    Numba          326.7 ms    1.18x Nova's time   used  4.9   (rounds 323.4, 326.6, 327.6, 326.7, 363.4)
+    terrio         436.0 ms    1.57x Nova's time   used  7.3   (rounds 436.0, 433.2, 430.9, 436.3, 436.4)
+
+surface, ground, canopy height, density, ign, calculation only
+  1 thread on 1 core
+    Numba          570.6 ms    0.90x Nova's time   used  1.0   (rounds 565.3, 570.6, 568.4, 570.7, 576.2)
+    Nova           637.3 ms    1.00x Nova's time   used  1.0   (rounds 639.7, 639.3, 631.9, 637.3, 629.1)
+    NumPy         1081.8 ms    1.70x Nova's time   used  1.0   (rounds 1082.2, 1079.6, 1079.4, 1083.2, 1081.8)
+    terrio        3380.5 ms    5.30x Nova's time   used  1.0   (rounds 3381.5, 3389.3, 3380.5, 3371.7, 3376.8)
+  4 threads on 4 cores
+    Nova           218.9 ms    1.00x Nova's time   used  3.5   (rounds 218.9, 219.6, 218.9, 218.5, 219.3)
+    Numba          253.6 ms    1.16x Nova's time   used  3.2   (rounds 251.4, 258.6, 253.7, 253.6, 253.1)
+    terrio        1058.2 ms    4.83x Nova's time   used  3.7   (rounds 1067.8, 1052.7, 1061.0, 1052.5, 1058.2)
+  8 threads on 4 cores
+    Nova           179.3 ms    1.00x Nova's time   used  6.7   (rounds 175.3, 179.3, 178.0, 189.3, 181.3)
+    Numba          248.8 ms    1.39x Nova's time   used  5.1   (rounds 247.7, 254.8, 248.0, 253.8, 248.8)
+    terrio         949.4 ms    5.30x Nova's time   used  7.3   (rounds 952.4, 939.7, 949.4, 937.4, 965.2)
+
+height above ground, ign, calculation only
+  1 thread on 1 core
+    Nova           402.4 ms    1.00x Nova's time   used  1.0   (rounds 398.3, 407.4, 415.1, 402.4, 401.5)
+    Numba          430.0 ms    1.07x Nova's time   used  1.0   (rounds 430.4, 429.4, 449.5, 430.0, 428.9)
+    SciPy         1802.3 ms    4.48x Nova's time   used  1.0   (rounds 1815.0, 1804.5, 1802.3, 1801.8, 1799.3)
+    NumPy         2931.5 ms    7.28x Nova's time   used  1.0   (rounds 2931.5, 2926.1, 2935.5, 2959.1, 2926.6)
+  4 threads on 4 cores
+    Nova           113.2 ms    1.00x Nova's time   used  4.0   (rounds 113.2, 112.8, 113.8, 112.8, 113.3)
+    Numba          121.1 ms    1.07x Nova's time   used  3.7   (rounds 121.1, 120.3, 123.5, 121.1, 120.3)
+  8 threads on 4 cores
+    Nova            99.8 ms    1.00x Nova's time   used  7.3   (rounds 98.3, 98.5, 101.4, 99.8, 100.7)
+    Numba          103.0 ms    1.03x Nova's time   used  6.7   (rounds 102.4, 103.0, 106.7, 104.6, 102.5)
+
+distance between two flight lines, ign, calculation only
+  1 thread on 1 core
+    Nova          1148.4 ms    1.00x Nova's time   used  1.0   (rounds 1148.4, 1145.1, 1149.7, 1147.0, 1160.9)
+    SciPy         3056.3 ms    2.66x Nova's time   used  1.0   (rounds 3051.8, 3056.3, 3029.5, 3082.2, 3068.0)
+    Open3D        9567.0 ms    8.33x Nova's time   used  1.0   (rounds 9567.0, 9512.2, 9516.5, 9944.4, 9571.8)
+  4 threads on 4 cores
+    Nova           928.5 ms    1.00x Nova's time   used  1.3   (rounds 923.2, 964.2, 931.3, 928.5, 927.3)
+    SciPy         2583.0 ms    2.78x Nova's time   used  1.2   (rounds 2612.3, 2583.0, 2577.2, 2610.2, 2555.7)
+    Open3D        4605.6 ms    4.96x Nova's time   used  2.1   (rounds 4605.6, 4600.8, 4693.4, 4605.6, 4617.6)
+  8 threads on 4 cores
+    Nova           934.1 ms    1.00x Nova's time   used  1.8   (rounds 934.2, 940.3, 921.8, 934.1, 924.3)
+    SciPy         2552.2 ms    2.73x Nova's time   used  1.5   (rounds 2551.2, 2550.1, 2552.2, 2573.5, 2571.0)
+    Open3D        4576.2 ms    4.90x Nova's time   used  3.4   (rounds 4530.5, 4576.2, 4645.2, 4557.2, 4606.2)
+
+The whole benchmark took 2959 s.

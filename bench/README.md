@@ -129,6 +129,7 @@ The whole benchmark took 99 s (with checking every result, tuning and starting o
 
 - **Every result is checked first**, against a 64-bit NumPy answer. Only correct tools are timed.
 - **Each tool runs alone, in its own process**, so that tools never slow each other down. The tools take turns in each round.
+- **Equal threads:** NumPy and terrio's `grid` use one core by themselves. `bench/lidar_cores.py` gives every CPU tool the same number of threads.
 - **Each tool gets its best settings**: all CPU cores where it can (for example Numba's threads each fill their own grids, SciPy's `workers=-1`), and the GPU for the GPU tools.
 - **A time** is one call from Python until the result is ready: the median of at least 3 calls, after a first call that is not timed.
 - **Not included**: compiling and tuning, and (without `LIDAR_COPIES=1`) the copies to and from the GPU, and reading the files.
@@ -141,7 +142,8 @@ The whole benchmark took 99 s (with checking every result, tuning and starting o
 | `.venv-compare/small/bin/python bench/lidar_job.py nova` (then `terrio8`, `terrio1`, `compare`) | A whole job on the IGN tile: from the LAZ file to four rasters, Nova against terrio |
 | `ZONAL_QUICK=1 python3 bench/zonal.py` | Statistics by land-cover class and histograms on a Sentinel-2 grid (needs `bench/realraster.py` first) |
 | `GEO_QUICK=1 python3 bench/geo.py` | `gdaldem` products (aspect, TRI, TPI, roughness) and NDVI against GDAL, terrio and others |
-| `python3 bench/cores.py` | Terrain maps with **the same number of cores** for Nova, Numba, terrio and GDAL: one core, then all (10 minutes; `CORES_QUICK=1` for a 1-minute check) |
+| `python3 bench/cores.py` | Terrain maps with **exactly the same number of threads** (1, 4 and 8) for Nova, Numba, terrio and GDAL (15 minutes; `CORES_QUICK=1` for a 1-minute check) |
+| `python3 bench/lidar_cores.py ign` | The same for real point clouds: Nova, Numba, NumPy, SciPy, terrio and Open3D (50 minutes; `LIDAR_QUICK=1 ... rounds=1` for a 2-minute check) |
 | `python3 bench/terrain.py` | Slope and hillshade against GDAL and others (GDAL from the system's Python 3.12) |
 | `python3 bench/analysis.py` | Focal statistics, resampling, flow direction, curvature, suitability |
 | `python3 bench/others.py` | Image processing and matrix multiplication against Numba, JAX, Taichi and Triton (see the top of the file for its environments) |

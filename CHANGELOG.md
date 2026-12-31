@@ -43,7 +43,7 @@ The first complete version. Everything below is checked by the tests (`tests/`),
 - `examples/laz.py`: fast reading of LAS and LAZ files.
 - terrio (terrio.dev, a Rust rewrite of GDAL) added to `bench/geo.py`, `bench/analysis.py` and `bench/terrain.py`; `engines=` option for `bench/geo.py`.
 - `bench/files.py`: slope and hillshade from GeoTIFF files to GeoTIFF files, with and without missing cells: Nova, GDAL and terrio.
-- `bench/cores.py`: Nova, Numba, terrio and GDAL with the same number of cores. The README, the article and the website now lead with the whole-job time and the equal-core times, and show where Numba wins.
+- `bench/cores.py` and `bench/lidar_cores.py`: every CPU tool with exactly 1, 4 and 8 threads, on terrain maps and real point clouds; Nova and CuPy on the GPU again with 5 rounds. The README, the article and the website now lead with the whole-job time and the equal-thread times, and show where Numba wins.
 - Safer cache: compiled code is kept in `~/.cache/nova` instead of the shared `/tmp`, and Nova refuses a cache folder that belongs to, or can be changed by, another user. `NOVA_CACHE` still chooses another place.
 - `.github/workflows/tests.yml` runs the CPU tests on every push. `LICENSE-THIRD-PARTY.md` lists third-party code, data and tools.
 - License: Apache License 2.0. `CITATION.cff` and `.zenodo.json` for citing and for a Zenodo DOI.

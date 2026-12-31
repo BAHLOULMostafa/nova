@@ -137,8 +137,9 @@ def data():
                                                ("Height above ground", la[("hag", "autzen")]), ("Distance between flight lines (1.4 M vs 1.5 M points)", la[("c2c", "autzen")])]),
              ("Sentinel-2 and land cover, Alps: 8192 x 8192 cells", [("Statistics by land-cover class", zo[("zonal", S8)]), ("NDVI statistics by land-cover class", zo[("ndvi_zonal", S8)]),
                                                                     ("Elevation histogram", zo[("histogram", S8)])]),
-             ("Equal cores for every tool: terrain, 8192 x 8192 cells, CPU", [(f"{n}, {w}", {("Nova, CPU" if t == "Nova" else t): v for t, v in F.parse_cores()[(k, c)].items()}) for n, k in (("Slope and hillshade", F.CORES[0][0]),
-                                              ("Slope and hillshade, 8.6 % missing", F.CORES[1][0]), ("Aspect, TRI, TPI, roughness", F.CORES[2][0])) for c, w in (("one", "one core"), ("all", "all cores"))]),
+             *[(f"Equal threads for every tool: {what}, CPU", [(f"{lab}, {n} thread{'s' if n > 1 else ''}", {("Nova, CPU" if t == "Nova" else t): v for t, v in c[(k, n)].items()}) for k, lab in rows for n in (1, 4, 8)])
+               for what, c, rows in (("LiDAR, IGN tile, 53 M points", F.parse_cores("lidar-cores-ign.txt"), [(k, l.replace("C2C", "Distance")) for k, l in F.LCORES]),
+                                     ("terrain, 8192 x 8192 cells", F.parse_cores(), [(F.CORES[0][0], "Slope and hillshade"), (F.CORES[1][0], "Slope and hillshade, 8.6 % missing"), (F.CORES[2][0], "Aspect, TRI, TPI, roughness")]))],
              ("Terrain like gdaldem: 8192 x 8192 cells", [(n, ge[(k, S8)]) for n, k in (("Aspect", "aspect"), ("TRI (Riley)", "tri"), ("TPI", "tpi"), ("Roughness", "roughness"),
                                                                                          ("Aspect, TRI, TPI and roughness together", "all four"), ("NDVI from 16-bit bands", "ndvi"))]),
              ("Real DEM, Alps: 2492 x 2492 cells of 30 m", [(n, ga[(k, SA)]) for n, k in (("Aspect", "aspect"), ("TRI (Riley)", "tri"), ("Aspect, TRI, TPI and roughness together", "all four"))]

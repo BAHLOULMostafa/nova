@@ -1,37 +1,52 @@
 plugged in: yes
 
 slope and hillshade, 8192 x 8192 cells, calculation only
-  one core
-    Numba, one loop written by hand        61.4 ms    0.91x Nova's time   (rounds 59.9, 61.1, 61.8, 61.4, 61.4)  1 threads
-    Nova                                   67.8 ms    1.00x Nova's time   (rounds 66.3, 69.4, 67.8, 68.6, 67.3)  kept: ['gy'], band 16
-    terrio 0.16.1                         530.4 ms    7.82x Nova's time   (rounds 519.5, 531.0, 530.4, 527.3, 534.2)  one call per map
-    GDAL 3.8.4 (gdaldem)                 1426.1 ms   21.03x Nova's time   (rounds 1411.9, 1408.0, 1426.1, 1438.3, 1432.0)  whole map
-  all cores (8 threads)
-    Numba, one loop written by hand        42.7 ms    0.95x Nova's time   (rounds 41.1, 42.7, 43.3, 43.6, 41.6)  4 threads
-    Nova                                   45.0 ms    1.00x Nova's time   (rounds 43.0, 44.3, 45.4, 45.4, 45.0)  kept: [], band 0
-    terrio 0.16.1                         136.0 ms    3.02x Nova's time   (rounds 129.9, 152.7, 132.2, 136.0, 141.3)  one call per map
-    GDAL 3.8.4 (gdaldem)                  322.9 ms    7.17x Nova's time   (rounds 314.4, 322.9, 325.7, 327.4, 320.2)  16 strips
+  1 thread on 1 core
+    Numba, one loop written by hand        59.4 ms    0.90x Nova's time   (rounds 59.4, 59.1, 59.3, 59.6, 59.8)  1 threads
+    Nova                                   65.8 ms    1.00x Nova's time   (rounds 65.8, 66.0, 65.8, 65.4, 66.3)  kept: ['gy'], band 8
+    terrio 0.16.1                         516.8 ms    7.85x Nova's time   (rounds 515.0, 516.9, 516.8, 516.1, 528.4)  one call per map
+    GDAL 3.8.4 (gdaldem)                 1390.8 ms   21.14x Nova's time   (rounds 1390.8, 1387.6, 1397.5, 1388.9, 1424.3)  whole map
+  4 threads on 4 cores
+    Nova                                   38.0 ms    1.00x Nova's time   (rounds 38.0, 38.2, 38.0, 37.9, 39.9)  kept: [], band 0
+    Numba, one loop written by hand        38.5 ms    1.01x Nova's time   (rounds 38.6, 38.5, 38.4, 38.5, 40.5)  4 threads
+    terrio 0.16.1                         165.5 ms    4.35x Nova's time   (rounds 165.5, 163.9, 163.7, 165.8, 167.7)  one call per map
+    GDAL 3.8.4 (gdaldem)                  360.5 ms    9.48x Nova's time   (rounds 359.6, 356.8, 360.5, 364.9, 363.2)  16 strips
+  8 threads on 4 cores
+    Numba, one loop written by hand        39.8 ms    0.99x Nova's time   (rounds 39.8, 39.5, 39.7, 40.3, 40.7)  8 threads
+    Nova                                   40.0 ms    1.00x Nova's time   (rounds 39.8, 40.0, 40.0, 47.1, 40.9)  kept: [], band 0
+    terrio 0.16.1                         130.0 ms    3.25x Nova's time   (rounds 135.7, 130.0, 126.3, 129.9, 130.9)  one call per map
+    GDAL 3.8.4 (gdaldem)                  301.2 ms    7.53x Nova's time   (rounds 306.7, 298.4, 299.3, 301.2, 307.5)  32 strips
 
 slope and hillshade, 8.6 % of the cells missing, 8192 x 8192 cells, calculation only
-  one core
-    Numba, one loop written by hand        83.5 ms    0.78x Nova's time   (rounds 85.3, 82.7, 81.2, 83.9, 83.5)  1 threads
-    Nova                                  107.7 ms    1.00x Nova's time   (rounds 117.8, 106.6, 108.6, 107.0, 107.7)  kept: [], band 0
-    terrio 0.16.1                        2122.0 ms   19.70x Nova's time   (rounds 2117.9, 2111.4, 2122.0, 2156.0, 2379.2)  one call per map
-    GDAL 3.8.4 (gdaldem)                 2957.5 ms   27.46x Nova's time   (rounds 2957.5, 2904.2, 3162.2, 2902.4, 2975.4)  whole map
-  all cores (8 threads)
-    Numba, one loop written by hand        43.6 ms    0.97x Nova's time   (rounds 50.1, 42.9, 41.6, 44.2, 43.6)  8 threads
-    Nova                                   44.8 ms    1.00x Nova's time   (rounds 44.8, 45.1, 44.7, 44.8, 44.4)  kept: [], band 0
-    terrio 0.16.1                         549.6 ms   12.27x Nova's time   (rounds 668.1, 510.5, 649.5, 528.7, 549.6)  one call per map
-    GDAL 3.8.4 (gdaldem)                  642.4 ms   14.34x Nova's time   (rounds 645.3, 636.9, 639.3, 642.4, 669.6)  16 strips
+  1 thread on 1 core
+    Numba, one loop written by hand        82.1 ms    0.77x Nova's time   (rounds 82.8, 82.0, 82.1, 81.9, 83.0)  1 threads
+    Nova                                  106.7 ms    1.00x Nova's time   (rounds 106.7, 107.7, 106.5, 106.8, 106.3)  kept: [], band 0
+    terrio 0.16.1                        2096.1 ms   19.64x Nova's time   (rounds 2097.5, 2096.1, 2083.2, 2088.9, 2096.4)  one call per map
+    GDAL 3.8.4 (gdaldem)                 2894.0 ms   27.12x Nova's time   (rounds 2877.7, 2888.1, 2896.0, 2896.5, 2894.0)  whole map
+  4 threads on 4 cores
+    Nova                                   39.6 ms    1.00x Nova's time   (rounds 40.5, 38.8, 39.6, 39.5, 39.8)  kept: [], band 0
+    Numba, one loop written by hand        40.2 ms    1.01x Nova's time   (rounds 40.2, 39.7, 40.5, 44.2, 39.6)  4 threads
+    terrio 0.16.1                         575.4 ms   14.53x Nova's time   (rounds 573.7, 571.5, 575.4, 576.7, 581.6)  one call per map
+    GDAL 3.8.4 (gdaldem)                  748.1 ms   18.89x Nova's time   (rounds 745.9, 744.2, 748.1, 750.5, 754.7)  16 strips
+  8 threads on 4 cores
+    Numba, one loop written by hand        41.4 ms    0.99x Nova's time   (rounds 42.3, 41.3, 41.4, 41.7, 40.4)  8 threads
+    Nova                                   41.7 ms    1.00x Nova's time   (rounds 41.7, 41.9, 41.6, 41.7, 42.0)  kept: [], band 0
+    terrio 0.16.1                         508.2 ms   12.18x Nova's time   (rounds 506.1, 499.2, 509.9, 508.2, 511.2)  one call per map
+    GDAL 3.8.4 (gdaldem)                  625.0 ms   14.98x Nova's time   (rounds 621.2, 625.0, 625.0, 623.7, 626.1)  32 strips
 
 aspect, TRI, TPI and roughness, 8192 x 8192 cells, calculation only
-  one core
-    Nova                                  271.6 ms    1.00x Nova's time   (rounds 271.6, 272.2, 268.3, 269.6, 280.2)  kept: [], band 0
-    terrio 0.16.1                         796.8 ms    2.93x Nova's time   (rounds 788.8, 798.9, 798.3, 787.2, 796.8)  one call per map
-    Numba, one loop written by hand      1363.5 ms    5.02x Nova's time   (rounds 1357.2, 1524.7, 1357.5, 1363.5, 1415.6)  1 threads
-    GDAL 3.8.4 (gdaldem)                 3534.1 ms   13.01x Nova's time   (rounds 3534.1, 3533.3, 3502.9, 3537.9, 3629.8)  whole map
-  all cores (8 threads)
-    Nova                                   96.3 ms    1.00x Nova's time   (rounds 101.7, 96.3, 94.3, 94.8, 104.2)  kept: [], band 0
-    terrio 0.16.1                         289.4 ms    3.01x Nova's time   (rounds 285.5, 332.8, 298.1, 285.9, 289.4)  one call per map
-    Numba, one loop written by hand       327.9 ms    3.41x Nova's time   (rounds 347.5, 327.9, 319.4, 319.5, 389.6)  8 threads
-    GDAL 3.8.4 (gdaldem)                  876.7 ms    9.11x Nova's time   (rounds 876.7, 859.5, 890.4, 936.7, 857.2)  8 strips
+  1 thread on 1 core
+    Nova                                  263.9 ms    1.00x Nova's time   (rounds 261.7, 263.9, 262.7, 264.1, 264.9)  kept: [], band 0
+    terrio 0.16.1                         766.4 ms    2.90x Nova's time   (rounds 767.9, 766.4, 762.4, 768.1, 764.6)  one call per map
+    Numba, one loop written by hand      1308.2 ms    4.96x Nova's time   (rounds 1310.6, 1296.8, 1308.2, 1323.1, 1297.2)  1 threads
+    GDAL 3.8.4 (gdaldem)                 3390.5 ms   12.85x Nova's time   (rounds 3383.3, 3395.0, 3390.5, 3400.3, 3389.9)  whole map
+  4 threads on 4 cores
+    Nova                                   75.8 ms    1.00x Nova's time   (rounds 75.1, 74.7, 76.4, 78.1, 75.8)  kept: [], band 0
+    terrio 0.16.1                         289.5 ms    3.82x Nova's time   (rounds 289.0, 291.0, 290.1, 288.7, 289.5)  one call per map
+    Numba, one loop written by hand       343.7 ms    4.54x Nova's time   (rounds 348.7, 342.5, 343.7, 348.8, 343.4)  4 threads
+    GDAL 3.8.4 (gdaldem)                  915.0 ms   12.07x Nova's time   (rounds 908.1, 918.2, 920.8, 915.0, 906.8)  4 strips
+  8 threads on 4 cores
+    Nova                                   78.3 ms    1.00x Nova's time   (rounds 80.2, 78.9, 76.9, 77.9, 78.3)  kept: [], band 0
+    terrio 0.16.1                         261.4 ms    3.34x Nova's time   (rounds 264.8, 260.7, 261.4, 258.8, 265.0)  one call per map
+    Numba, one loop written by hand       294.6 ms    3.76x Nova's time   (rounds 293.7, 294.6, 293.8, 300.3, 300.2)  8 threads
+    GDAL 3.8.4 (gdaldem)                  780.3 ms    9.97x Nova's time   (rounds 780.3, 778.0, 849.0, 780.0, 837.1)  32 strips

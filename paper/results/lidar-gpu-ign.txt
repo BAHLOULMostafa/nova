@@ -1,0 +1,57 @@
+plugged in: yes
+ign: 52955937 points, grid 2000 x 2000 cells of 0.5; c2c: 5828225 points against 8260954
+Progress: each line is one tool and task, with its time; the full table comes at the end.
+times: from NumPy arrays in memory to NumPy results in memory, copies to and from the GPU included
+[     1 s] round 1/5  nova_gpu    grid       104.4 ms
+[    33 s] round 1/5  nova_gpu    surfaces   84.7 ms
+[    52 s] round 1/5  nova_gpu    hag        80.2 ms
+[    60 s] round 1/5  cupy        grid       226.6 ms
+[    63 s] round 1/5  cupy        surfaces   221.9 ms
+[    66 s] round 1/5  cupy        hag        407.4 ms
+[    70 s] round 2/5  cupy        grid       225.7 ms
+[    74 s] round 2/5  cupy        surfaces   221.3 ms
+[    77 s] round 2/5  cupy        hag        407.2 ms
+[    81 s] round 2/5  nova_gpu    grid       103.1 ms
+[   112 s] round 2/5  nova_gpu    surfaces   83.7 ms
+[   131 s] round 2/5  nova_gpu    hag        80.0 ms
+[   138 s] round 3/5  nova_gpu    grid       102.5 ms
+[   169 s] round 3/5  nova_gpu    surfaces   84.4 ms
+[   188 s] round 3/5  nova_gpu    hag        79.9 ms
+[   195 s] round 3/5  cupy        grid       226.5 ms
+[   199 s] round 3/5  cupy        surfaces   221.1 ms
+[   202 s] round 3/5  cupy        hag        407.4 ms
+[   206 s] round 4/5  cupy        grid       226.3 ms
+[   209 s] round 4/5  cupy        surfaces   221.8 ms
+[   212 s] round 4/5  cupy        hag        408.1 ms
+[   216 s] round 4/5  nova_gpu    grid       102.9 ms
+[   248 s] round 4/5  nova_gpu    surfaces   83.6 ms
+[   266 s] round 4/5  nova_gpu    hag        80.0 ms
+[   273 s] round 5/5  nova_gpu    grid       102.7 ms
+[   305 s] round 5/5  nova_gpu    surfaces   85.8 ms
+[   324 s] round 5/5  nova_gpu    hag        83.2 ms
+[   331 s] round 5/5  cupy        grid       229.3 ms
+[   334 s] round 5/5  cupy        surfaces   224.0 ms
+[   338 s] round 5/5  cupy        hag        410.0 ms
+
+grid, ign
+  Nova, GPU (with copies)                                               103.11 ms    1.00x the best   (rounds 104.45, 103.07, 102.51, 102.86, 102.68)
+    copy in 54.37 ms + calculation 43.11 ms + copy out 5.59 ms
+  CuPy (with copies)                                                    226.87 ms    2.20x the best   (rounds 226.56, 225.75, 226.46, 226.28, 229.29)
+    copy in 90.77 ms + calculation 123.02 ms + copy out 12.96 ms
+
+surfaces, ign
+  Nova, GPU (with copies)                                                84.43 ms    1.00x the best   (rounds 84.73, 83.69, 84.37, 83.57, 85.80)
+    copy in 59.31 ms + calculation 19.55 ms + copy out 5.56 ms
+  CuPy (with copies)                                                    222.03 ms    2.63x the best   (rounds 221.90, 221.28, 221.14, 221.82, 224.02)
+    copy in 90.65 ms + calculation 118.75 ms + copy out 12.23 ms
+
+hag, ign
+  Nova, GPU (with copies)                                                80.66 ms    1.00x the best   (rounds 80.19, 80.01, 79.94, 79.96, 83.18)
+    copy in 56.00 ms + calculation 6.89 ms + copy out 17.58 ms
+  CuPy, array expressions (with copies)                                 408.00 ms    5.06x the best   (rounds 407.39, 407.16, 407.36, 408.12, 409.98)
+    copy in 90.25 ms + calculation 285.57 ms + copy out 32.09 ms
+
+CuPy 14.3.0 (cupyx.scatter_max, scatter_min, bincount)
+Nova (GPU)
+
+The whole benchmark took 341 s (with checking every result, tuning and starting one process per tool and task).

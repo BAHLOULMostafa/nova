@@ -676,177 +676,551 @@ const SPEED = [
   ]
  },
  {
-  "group": "Equal cores for every tool: terrain, 8192 x 8192 cells, CPU",
+  "group": "Equal threads for every tool: LiDAR, IGN tile, 53 M points, CPU",
   "tasks": [
    {
-    "name": "Slope and hillshade, one core",
+    "name": "Points to raster, 1 thread",
     "times": [
      {
-      "tool": "Numba, one loop written by hand",
-      "ms": 61.4,
+      "tool": "Numba",
+      "ms": 645.0,
       "gpu": false,
       "nova": false
      },
      {
       "tool": "Nova, CPU",
-      "ms": 67.8,
+      "ms": 721.0,
       "gpu": false,
       "nova": true
      },
      {
-      "tool": "terrio 0.16.1",
-      "ms": 530.4,
+      "tool": "NumPy",
+      "ms": 1084.6,
       "gpu": false,
       "nova": false
      },
      {
-      "tool": "GDAL 3.8.4 (gdaldem)",
-      "ms": 1426.1,
+      "tool": "terrio",
+      "ms": 1224.0,
       "gpu": false,
       "nova": false
      }
     ]
    },
    {
-    "name": "Slope and hillshade, all cores",
+    "name": "Points to raster, 4 threads",
     "times": [
      {
-      "tool": "Numba, one loop written by hand",
-      "ms": 42.7,
+      "tool": "Numba",
+      "ms": 317.8,
       "gpu": false,
       "nova": false
      },
      {
       "tool": "Nova, CPU",
-      "ms": 45.0,
+      "ms": 322.7,
       "gpu": false,
       "nova": true
      },
      {
-      "tool": "terrio 0.16.1",
-      "ms": 136.0,
-      "gpu": false,
-      "nova": false
-     },
-     {
-      "tool": "GDAL 3.8.4 (gdaldem)",
-      "ms": 322.9,
+      "tool": "terrio",
+      "ms": 416.2,
       "gpu": false,
       "nova": false
      }
     ]
    },
    {
-    "name": "Slope and hillshade, 8.6 % missing, one core",
+    "name": "Points to raster, 8 threads",
     "times": [
      {
-      "tool": "Numba, one loop written by hand",
-      "ms": 83.5,
-      "gpu": false,
-      "nova": false
-     },
-     {
       "tool": "Nova, CPU",
-      "ms": 107.7,
+      "ms": 277.5,
       "gpu": false,
       "nova": true
      },
      {
-      "tool": "terrio 0.16.1",
-      "ms": 2122.0,
+      "tool": "Numba",
+      "ms": 326.7,
       "gpu": false,
       "nova": false
      },
      {
-      "tool": "GDAL 3.8.4 (gdaldem)",
-      "ms": 2957.5,
+      "tool": "terrio",
+      "ms": 436.0,
       "gpu": false,
       "nova": false
      }
     ]
    },
    {
-    "name": "Slope and hillshade, 8.6 % missing, all cores",
+    "name": "Surface, ground, canopy, density, 1 thread",
     "times": [
      {
-      "tool": "Numba, one loop written by hand",
-      "ms": 43.6,
+      "tool": "Numba",
+      "ms": 570.6,
       "gpu": false,
       "nova": false
      },
      {
       "tool": "Nova, CPU",
-      "ms": 44.8,
+      "ms": 637.3,
       "gpu": false,
       "nova": true
      },
      {
-      "tool": "terrio 0.16.1",
-      "ms": 549.6,
+      "tool": "NumPy",
+      "ms": 1081.8,
       "gpu": false,
       "nova": false
      },
      {
-      "tool": "GDAL 3.8.4 (gdaldem)",
-      "ms": 642.4,
+      "tool": "terrio",
+      "ms": 3380.5,
       "gpu": false,
       "nova": false
      }
     ]
    },
    {
-    "name": "Aspect, TRI, TPI, roughness, one core",
+    "name": "Surface, ground, canopy, density, 4 threads",
     "times": [
      {
       "tool": "Nova, CPU",
-      "ms": 271.6,
+      "ms": 218.9,
       "gpu": false,
       "nova": true
      },
      {
-      "tool": "terrio 0.16.1",
-      "ms": 796.8,
+      "tool": "Numba",
+      "ms": 253.6,
       "gpu": false,
       "nova": false
      },
      {
-      "tool": "Numba, one loop written by hand",
-      "ms": 1363.5,
-      "gpu": false,
-      "nova": false
-     },
-     {
-      "tool": "GDAL 3.8.4 (gdaldem)",
-      "ms": 3534.1,
+      "tool": "terrio",
+      "ms": 1058.2,
       "gpu": false,
       "nova": false
      }
     ]
    },
    {
-    "name": "Aspect, TRI, TPI, roughness, all cores",
+    "name": "Surface, ground, canopy, density, 8 threads",
     "times": [
      {
       "tool": "Nova, CPU",
-      "ms": 96.3,
+      "ms": 179.3,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 248.8,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio",
+      "ms": 949.4,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Height above ground, 1 thread",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 402.4,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 430.0,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "SciPy",
+      "ms": 1802.3,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 2931.5,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Height above ground, 4 threads",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 113.2,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 121.1,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Height above ground, 8 threads",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 99.8,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 103.0,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Distance between flight lines, 1 thread",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 1148.4,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "SciPy",
+      "ms": 3056.3,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Open3D",
+      "ms": 9567.0,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Distance between flight lines, 4 threads",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 928.5,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "SciPy",
+      "ms": 2583.0,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Open3D",
+      "ms": 4605.6,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Distance between flight lines, 8 threads",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 934.1,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "SciPy",
+      "ms": 2552.2,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Open3D",
+      "ms": 4576.2,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "Equal threads for every tool: terrain, 8192 x 8192 cells, CPU",
+  "tasks": [
+   {
+    "name": "Slope and hillshade, 1 thread",
+    "times": [
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 59.4,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 65.8,
       "gpu": false,
       "nova": true
      },
      {
       "tool": "terrio 0.16.1",
-      "ms": 289.4,
-      "gpu": false,
-      "nova": false
-     },
-     {
-      "tool": "Numba, one loop written by hand",
-      "ms": 327.9,
+      "ms": 516.8,
       "gpu": false,
       "nova": false
      },
      {
       "tool": "GDAL 3.8.4 (gdaldem)",
-      "ms": 876.7,
+      "ms": 1390.8,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Slope and hillshade, 4 threads",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 38.0,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 38.5,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 165.5,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 360.5,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Slope and hillshade, 8 threads",
+    "times": [
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 39.8,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 40.0,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 130.0,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 301.2,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Slope and hillshade, 8.6 % missing, 1 thread",
+    "times": [
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 82.1,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 106.7,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 2096.1,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 2894.0,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Slope and hillshade, 8.6 % missing, 4 threads",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 39.6,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 40.2,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 575.4,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 748.1,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Slope and hillshade, 8.6 % missing, 8 threads",
+    "times": [
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 41.4,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 41.7,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 508.2,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 625.0,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Aspect, TRI, TPI, roughness, 1 thread",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 263.9,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 766.4,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 1308.2,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 3390.5,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Aspect, TRI, TPI, roughness, 4 threads",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 75.8,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 289.5,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 343.7,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 915.0,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Aspect, TRI, TPI, roughness, 8 threads",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 78.3,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 261.4,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 294.6,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 780.3,
       "gpu": false,
       "nova": false
      }

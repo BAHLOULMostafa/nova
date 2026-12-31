@@ -9,9 +9,12 @@ on a larger GPU, memory-bound kernels would gain from higher bandwidth. The rank
 except where stated (the nearest-neighbour search includes its copies and its grid construction, like the trees of the other tools).
 For a single operation on data that starts and ends on disk, file input and output can dominate:
 with GeoTIFF files, the advantage of Nova over \texttt{gdaldem} for slope and hillshade with missing cells was $3.5\times$ for the whole job (Table~\ref{tab:files}),
-against $14\times$ (all cores) to $27\times$ (one core) for the calculation alone (Table~\ref{tab:cores}). GDAL's times also include building its in-memory datasets.
+against $15\times$ (8 threads) to $27\times$ (one thread) for the calculation alone (Table~\ref{tab:cores}). GDAL's times also include building its in-memory datasets.
 
-\paragraph{Few rounds.} Most times are the mean of two rounds, each the median of several calls, and the file jobs are the median of three rounds; Table~\ref{tab:cores} uses five.
+\paragraph{Numbers of threads.} Only Tables~\ref{tab:cores} and~\ref{tab:lidarcores} give every tool the same number of threads. In the other CPU comparisons each tool runs as it does by itself:
+NumPy, GDAL and SciPy's filters mostly on one core, and Nova, Numba, OpenCV and terrio's raster functions on all. Ratios against the first group therefore include the effect of threads.
+
+\paragraph{Few rounds.} Most times are the mean of two rounds, each the median of several calls, and the file jobs are the median of three rounds; Tables~\ref{tab:cores} and~\ref{tab:lidarcores} use five.
 Differences below about 10\,\% between two tools should not be read as a ranking.
 
 \paragraph{Synthetic data.} Synthetic rasters and clouds have no missing data except where added on purpose,

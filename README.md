@@ -20,28 +20,40 @@ More pictures and the programs behind them: <a href="examples/README.md">example
 
 The name says its main rule: **NOVA = NO mutable VAriables**. Every `let` value is set once, there are no loop counters, and each output place is written once (except with the explicit `+=`, `max=` and `min=`). This is what lets Nova prove that a program is safe and run it on thousands of GPU threads at once.
 
-A small GPU-first language. You write separate, simple steps. Nova checks them for safety, merges them,
-and times many versions to find a fast one on your machine.
+**You write simple, checked formulas. Nova gives you speed that is usually close to hand-written parallel code on the CPU, and a fast GPU version from the same program.**
+
+You write separate, simple steps. Nova checks them for safety, merges them, and times many versions to find a fast one on your machine:
+
+| | Parallel code written by hand (Numba, CUDA) | Nova |
+|---|---|---|
+| CPU and GPU | Usually separate code for each | The same program runs on both |
+| Reading outside an array | A crash or wrong results, often without an error | Refused before the program runs |
+| Two threads writing to one place | You must notice and avoid it | Refused, except with the explicit `+=`, `max=` and `min=` |
+| Merging steps for speed | By hand; the code gets harder to change | Automatic; the steps stay separate |
+| Finding the best settings | By hand, for each computer | `tune()` measures them on your computer |
+
+Hand-written code can do more: Nova has no loops whose length depends on the data (flow accumulation, for example), and it is new and tested on one computer.
+On the CPU, a good Numba loop is sometimes faster than Nova; the results below show where.
 
 Website with pictures of the results, an interactive speed chart and the documentation: https://bahloulmostafa.github.io/nova/ (made from [`website/`](website/)).
 
 ## Result: terrain maps, Nova against GDAL, terrio and Numba
 Slope and hillshade from an elevation map of 8192 x 8192 cells (30 m) in which 8.6 % of the cells have no data, on a laptop (Intel i5-10400H with 4 cores, NVIDIA Quadro T2000):
 
-| | Whole job with GeoTIFF files | Calculation only, all cores | Calculation only, one core |
-|---|---|---|---|
-| **Nova** (CPU) | **1.60 s** | 45 ms | 108 ms |
-| Numba 0.68.1 (one parallel loop, written by hand) | not measured | **44 ms** | **84 ms** |
-| terrio 0.16.1 (Rust rewrite of GDAL) | 2.20 s | 550 ms | 2122 ms |
-| GDAL 3.8.4 (`gdaldem`) | 5.63 s | 642 ms, when we cut the map into 16 strips | 2958 ms |
+| | Whole job with GeoTIFF files | Calculation, 1 thread | 4 threads | 8 threads |
+|---|---|---|---|---|
+| **Nova** (CPU) | **1.60 s** | 107 ms | **39.6 ms** | 41.7 ms |
+| Numba 0.68.1 (one parallel loop, written by hand) | not measured | **82.1 ms** | 40.2 ms | **41.4 ms** |
+| terrio 0.16.1 (Rust rewrite of GDAL) | 2.20 s | 2096 ms | 575 ms | 508 ms |
+| GDAL 3.8.4 (`gdaldem`) | 5.63 s | 2894 ms | 748 ms, in strips | 625 ms, in strips |
 
 - **For the whole job, as people run it, Nova is 3.5 times faster than GDAL** and 1.4 times faster than terrio. Reading and compressing the files takes most of the time.
-- **For the calculation alone, with the same number of cores, Nova is 14 times (all cores) to 27 times (one core) faster than GDAL.** `gdaldem` itself uses one core; the strips are our addition, to be fair to it. Without missing cells it is 7 to 21 times.
-- **Numba is the closest rival, and here it is a little faster than Nova**: 3 % less time on all cores, 22 % less on one core. The Numba loop was written and merged by hand; in Nova these are two short steps that it checks and merges itself.
-- For aspect, TRI, TPI and roughness together, Nova wins against all three on equal cores: 3.4 to 5 times faster than Numba, 3 times faster than terrio and 9 to 13 times faster than GDAL.
+- **For the calculation alone, every tool had exactly the same number of threads.** Nova is 15 to 27 times faster than GDAL here. `gdaldem` has no threads of its own: we cut the map into strips for it, to be fair to it.
+- **Nova and a Numba loop written by hand are equal** with 4 and 8 threads (within 2 %). With 1 thread Numba takes 23 % less time.
+- For aspect, TRI, TPI and roughness together, Nova is the fastest: 3.8 to 5.0 times faster than Numba, 2.9 to 3.8 times faster than terrio and 10 to 13 times faster than GDAL.
 
 The maps are the same inside the map: the same missing cells, slope within 0.0013 %, and hillshade equal to GDAL's except for 0.0011 % of cells that differ by 1 (rounding).
-Calculation: `bench/cores.py`, 2026-12-30, median of 5 rounds. Nova and Numba write into arrays that already exist, GDAL and terrio make new ones; when Nova also copies its input and makes new outputs in each call, it takes 151 ms on all cores.
+Calculation: `bench/cores.py`, 2026-12-30, median of 5 rounds. Nova and Numba write into arrays that already exist, GDAL and terrio make new ones; when Nova also copies its input and makes new outputs in each call, it takes 151 ms with all threads.
 Whole job: `bench/files.py`, 3 rounds. One made-up map on one computer: details and the other tools are under [Terrain maps](#terrain-maps-geospatial-slope-and-hillshade).
 
 On real LiDAR (53 million points) and real Sentinel-2 rasters, Nova's GPU code is the fastest tool in every gridding and zonal task: see [Real data](#real-data-lidar-sentinel-2-and-land-cover). Seven more raster analyses and three point-cloud tasks, including a real map of the Alps, are compared with GDAL, OpenCV, Numba, CuPy, xarray-spatial, pysheds, SciPy and Open3D: see [More geospatial work and point clouds](#more-geospatial-work-and-point-clouds) and the article in [`paper/nova.pdf`](paper/nova.pdf).
@@ -403,24 +415,29 @@ The calculation itself takes about 50 ms of Nova's 1.66 s: reading and compressi
 | Nova on the GPU | 1.82 s | |
 | GDAL 3.8.4 (`gdaldem`, calculation on one core) | 5.69 s | 2925 ms |
 
-Nova is about 3.4 times faster with files. The calculation alone is about 18 times faster, but that compares all cores with one core: on equal cores, see the next table.
+Nova is about 3.4 times faster with files. The calculation alone is about 18 times faster, but that compares all cores with one core: for equal threads, see the next table.
 
 Inside the map, both give exactly the same missing cells, slope differs by at most 0.0013 %, and 0.0011 % of hillshade cells differ by 1.
 
-**The same number of cores for every tool** (`bench/cores.py`, 8192 x 8192 cells, calculation only, median ms of 5 rounds, 2026-12-30; raw output in `paper/results/cores-8192.txt`):
+**The same number of threads for every tool** (`bench/cores.py`, 8192 x 8192 cells, calculation only, median ms of 5 rounds, 2026-12-30; raw output in `paper/results/cores-8192.txt`):
 
-| Work | Cores | Nova | Numba, one loop by hand | terrio | GDAL |
+| Work | Threads | Nova | Numba, one loop by hand | terrio | GDAL |
 |---|---|---|---|---|---|
-| Slope and hillshade | one | 67.8 | **61.4** | 530 | 1426 |
-| | all | 45.0 | **42.7** | 136 | 323 |
-| Slope and hillshade, 8.6 % missing | one | 108 | **83.5** | 2122 | 2958 |
-| | all | 44.8 | **43.6** | 550 | 642 |
-| Aspect, TRI, TPI and roughness | one | **272** | 1364 | 797 | 3534 |
-| | all | **96.3** | 328 | 289 | 877 |
+| Slope and hillshade | 1 | 65.8 | **59.4** | 517 | 1391 |
+|  | 4 | **38.0** | 38.5 | 166 | 360 |
+|  | 8 | 40.0 | **39.8** | 130 | 301 |
+| Slope and hillshade, 8.6 % missing | 1 | 107 | **82.1** | 2096 | 2894 |
+|  | 4 | **39.6** | 40.2 | 575 | 748 |
+|  | 8 | 41.7 | **41.4** | 508 | 625 |
+| Aspect, TRI, TPI and roughness | 1 | **264** | 1308 | 766 | 3390 |
+|  | 4 | **75.8** | 344 | 290 | 915 |
+|  | 8 | **78.3** | 295 | 261 | 780 |
 
-- `gdaldem` uses one core. For "all", we cut the map into 4, 8 or 16 strips, ran `gdaldem` on them in threads and kept the fastest; cutting and joining are not timed.
-- Using all cores makes GDAL 4.0 to 4.6 times faster, so **cores explain only a part of the difference**. We did not measure what makes up the rest; one pass over the map for all products and loops that handle 8 cells at once are the likely reasons.
-- Numba wins for slope and hillshade (3 to 22 % less time). Nova wins for the four products (3.4 to 5 times), mostly because the C compiler can vectorise Nova's `atan2`. Numba's `fastmath` option did not help there: the same time within 2 %, and wrong aspects.
+- 1 thread runs on 1 core, 4 threads on the 4 cores, and 8 threads on the same 4 cores. The number is fixed for every tool, and the process is pinned to those CPUs.
+- `gdaldem` has no threads of its own. For 4 and 8 threads we cut the map into strips, ran `gdaldem` on them in threads and kept the fastest cutting; cutting and joining are not timed.
+- Threads make GDAL 3.7 to 4.6 times faster, so **they explain only a part of the difference**. We did not measure what makes up the rest; one pass over the map for all products and loops that handle 8 cells at once are the likely reasons.
+- Slope and hillshade: Nova and Numba are equal with 4 and 8 threads (within 2 %); with 1 thread Numba takes 10 to 23 % less time. For the four products Nova is 3.8 to 5.0 times faster than Numba, mostly because the C compiler can vectorise Nova's `atan2`.
+  Numba's `fastmath` option did not help there: the same time within 2 %, and wrong aspects.
 - Nova and Numba write into existing arrays; GDAL and terrio make new ones in each call.
 
 **Only the calculation**, arrays already in memory (`bench/terrain.py`, median ms, lower is better):
@@ -445,7 +462,7 @@ Inside the map, both give exactly the same missing cells, slope differs by at mo
 | NumPy + SciPy 1.18.1 (one core) | 239 | 4464 |
 
 - **Nova wins on the GPU**: the next best, hand-written CUDA, takes 38 to 42% more time.
-- **GDAL takes about 28 to 35 times as long for the calculation**, but it uses one core here. On equal cores it is 7 to 21 times (table above), and on whole files 2.4 to 3.8 times, because reading and writing files is slow for everyone.
+- **GDAL takes about 28 to 35 times as long for the calculation**, but it uses one core here. With equal threads it is 7.5 to 21 times (table above), and on whole files 2.4 to 3.8 times, because reading and writing files is slow for everyone.
 - **Numba beats Nova on the CPU** (11 to 34% less time) when all steps are merged by hand into one loop that keeps only a few rows.
 - **With copies, the GPU loses to the CPU** for one map: copying takes 10 times as long as the work. The GPU makes sense when the data stays on it for several steps.
 - Not done yet: maps in degrees (use `--cell=`), and reading the next tile while the current one is calculated.
@@ -465,7 +482,7 @@ From `bench/geo.py` and `bench/analysis.py` on the laptop (i5-10400H with 4 core
 | NDVI from two 16-bit bands | **3.1** | 23.7 | 23.8 | 30.3 | 344 | 1203 (reads 2 GeoTIFF files) |
 
 - **Nova gives the same results as GDAL** inside the map: TPI, roughness and NDVI exactly, aspect within 0.00003 degrees, TRI within 0.00006 m. GDAL leaves the outer ring empty; Nova repeats the nearest cell there.
-- **On the CPU, Nova takes 17 to 51 times less time than `gdaldem`** per product, and 44 times less for all four. This GDAL version uses one core and Nova all four; on equal cores, Nova takes 9 to 13 times less for all four (`bench/cores.py`). Against Numba (all cores, one hand-written loop) Nova takes 4 times less for all four. Aspect became 8 times faster with Nova's own `atan2`, which the C compiler can vectorise.
+- **On the CPU, Nova takes 17 to 51 times less time than `gdaldem`** per product, and 44 times less for all four. This GDAL version uses one core and Nova all four; with equal threads, Nova takes 10 to 13 times less for all four (`bench/cores.py`). Against Numba (all cores, one hand-written loop) Nova takes 4 times less for all four. Aspect became 8 times faster with Nova's own `atan2`, which the C compiler can vectorise.
 - NDVI only moves memory: Nova and Numba are equal on the CPU.
 
 **Everyday raster analyses** (`examples/analysis.nova`), 8192 x 8192 cells:
@@ -535,13 +552,36 @@ Every result was checked against NumPy in 64-bit first; Nova gives the same mini
 | Distance between two flight lines (up to 10 ft / 3 m) | Autzen, 1.36 M vs 1.49 M | **190** | 370 | | | | | SciPy cKDTree 506, Open3D 588 |
 | | IGN, 5.8 M vs 8.3 M | 1021 | **1013** | | | | | SciPy cKDTree 2744, Open3D 5136 |
 
-- **Nova on the GPU is the fastest in every gridding task**, 3 to 9 times faster than CuPy (40 times for height above ground). On the CPU Nova is faster than Numba, but only a little on the large tile (4 % for gridding); terrio's grid takes 3.7 to 17 times longer than Nova's CPU code.
+- **Nova on the GPU is the fastest in every gridding task**, 3 to 9 times faster than CuPy (40 times for height above ground). This table gives each tool its own best setting, and **NumPy, SciPy's height above ground and terrio's `grid` use one core**, so their times can't show how good their code is: the next table compares the CPU tools with equal threads.
 - Distances: GPU times include copying the points both ways. On the IGN tile the GPU was no faster than the CPU; where its time goes is not measured yet.
 - CuPy's height above ground ran out of the GPU's 4 GB on the IGN tile in one piece; it is timed in pieces of 8 million points. The terrio surfaces row uses two `grid` calls and a ground filter, plus NumPy for the canopy height.
 - f32 coordinates: heights above ground differ from the 64-bit answer by up to 0.002 ft where the ground model jumps by tens of feet between cells, in every tool.
 
+**The same number of threads for every CPU tool** (`bench/lidar_cores.py`, IGN tile, 53 million points in memory, median ms of 5 rounds, 2026-12-30; raw output in `paper/results/lidar-cores-ign.txt`):
+
+| Work | Threads | Nova | Numba | NumPy | SciPy | terrio | Open3D |
+|---|---|---|---|---|---|---|---|
+| Points to raster | 1 | 721 | **645** | 1085 |  | 1224 |  |
+|  | 4 | 323 | **318** |  |  | 416 |  |
+|  | 8 | **278** | 327 |  |  | 436 |  |
+| Surface, ground, canopy, density | 1 | 637 | **571** | 1082 |  | 3380 |  |
+|  | 4 | **219** | 254 |  |  | 1058 |  |
+|  | 8 | **179** | 249 |  |  | 949 |  |
+| Height above ground | 1 | **402** | 430 | 2932 | 1802 |  |  |
+|  | 4 | **113** | 121 |  |  |  |  |
+|  | 8 | **99.8** | 103 |  |  |  |  |
+| C2C between flight lines | 1 | **1148** |  |  | 3056 |  | 9567 |
+|  | 4 | **928** |  |  | 2583 |  | 4606 |
+|  | 8 | **934** |  |  | 2552 |  | 4576 |
+
+- **With 1 thread, Numba makes rasters from points about 10 % faster than Nova.** With 4 threads they are equal for points to raster, and with 8 threads Nova is 1.2 to 1.4 times faster. For height above ground Nova is 3 to 7 % faster.
+- terrio's `grid` has no threads of its own (checked: it used 1.0 cores). For 4 and 8 threads we cut the map into bands, one thread each; that made it about 3 times faster. Nova is then 1.3 to 1.7 times faster for points to raster and 4.8 to 5.3 times for the four surfaces.
+- NumPy, and SciPy for height above ground, only work with 1 thread. There Nova is 1.5 to 7.3 times faster than NumPy.
+- Distances: Nova is 2.7 times faster than SciPy and 4.9 to 8.3 times faster than Open3D. More than 4 threads don't help Nova: a part of its search is NumPy sorting, on one core.
+- CPU only: on the GPU, Nova and CuPy both use the whole card.
+
 **From the file, and with the copies** (IGN tile, `LIDAR_COPIES=1 python3 bench/lidar.py ign rounds=2 read grid surfaces hag c2c`, same laptop, ms).
-Here every tool starts from NumPy arrays in normal memory and ends with NumPy results there, so the GPU tools pay for their copies:
+Here every tool starts from NumPy arrays in normal memory and ends with NumPy results there, so the GPU tools pay for their copies. NumPy and terrio's `grid` use one core here, and terrio's time includes 1.7 s to build its point cloud:
 
 | Work | Nova, GPU (copy in + calculation + copy out) | Nova, CPU | Numba | CuPy, GPU | NumPy | terrio |
 |---|---|---|---|---|---|---|
@@ -549,6 +589,9 @@ Here every tool starts from NumPy arrays in normal memory and ends with NumPy re
 | Surface, ground, canopy height, density | **86** (60 + 20 + 6) | 183 | 259 | 223 | 1107 | 5156 |
 | Height above ground | **82** (57 + 7 + 18) | 98 | 104 | 409 | 2970 | |
 | Distance between flight lines | **893** | 935 | | | | |
+
+The two GPU tools again with 5 rounds (`paper/results/lidar-gpu-ign.txt`), copies included: Nova 103, 84.4 and 80.7 ms, CuPy 227, 222 and 408 ms, so Nova is 2.2, 2.6 and 5.1 times faster.
+Each has the whole card for itself. CuPy uses its array functions here; a GPU kernel written by hand could be faster, and we have not measured one for point clouds.
 
 Reading the 53-million-point LAZ file costs far more than any of these, so Nova has its own reader, [`examples/laz.py`](examples/laz.py)
 (`python3 bench/lidar.py ign rounds=2 read`, ms; every reader gives the same f32 points and classes, checked value by value; raw output in `paper/results/lidar-read-*.txt`):
@@ -567,7 +610,7 @@ Reading the 53-million-point LAZ file costs far more than any of these, so Nova 
 - The rest (about 3.2 s) is the LAZ decompression itself. For a file used again and again, `laz.read(..., cache="folder")` keeps an uncompressed copy: later reads took 0.1 to 0.2 s (from the operating system's memory; from a disk it depends on the disk).
 
 A whole job, from the IGN file to the four rasters of "points to raster" in NumPy ([`bench/lidar_job.py`](bench/lidar_job.py), each tool in its own process, `paper/results/lidar-job-ign.txt`):
-**3.40 s with Nova** (reading, then the GPU with its copies), 10.41 s with terrio read in strips, 23.99 s with terrio's `read_points`.
+**3.40 s with Nova** (reading, then the GPU with its copies), 10.41 s with terrio read in strips by 8 threads, 23.99 s with terrio's `read_points`. terrio's `grid` step ran on one core in both; it takes about 1.2 s, or 0.4 s in bands.
 The smallest and largest heights and the counts are identical in every cell; the means differ by up to 0.00006 m (Nova's heights are 32-bit).
 
 **Real rasters** (`examples/zonal.nova`): 8192 x 8192 cells of 10 m in the Alps around Mont Blanc: Sentinel-2 L2A (15 September 2024), Copernicus GLO-30 elevation and ESA WorldCover 2021 land cover on one grid (`bench/realraster.py`).

@@ -36,28 +36,29 @@ An earlier comparison with slope and hillshade, on a DEM of the same size with 8
 gave 160\,ms for Nova's CPU code against 2\,925\,ms for \texttt{gdaldem} (calculation only), with identical maps inside the border,
 and 1.64\,s against 5.69\,s for the whole job including reading and writing GeoTIFF files.
 
-\subsection{The same number of cores for every tool}
+\subsection{The same number of threads for every tool}
 \label{sec:cores}
 
 \begin{table}[t]
 \centering\small
-\caption{The same number of cores for every tool: $8192\times8192$ cells, calculation only, times in ms, median of 5 rounds (\texttt{bench/cores.py}).
-``One'': the process is pinned to one core. ``All'': four cores, eight threads; \texttt{gdaldem} uses one core, so the map was cut into 4, 8 or 16 strips, each in its own thread, and the fastest is shown.}
+\caption{The same number of threads for every tool: $8192\times8192$ cells, calculation only, times in ms, median of 5 rounds (\texttt{bench/cores.py}).
+One thread runs on one core, four on the four cores, eight on the same four cores. \texttt{gdaldem} has no threads of its own, so for 4 and 8 threads the map was cut into strips, and the fastest cutting is shown.}
 \label{tab:cores}
 \input{tables/cores}
 \end{table}
 
-A tool on four cores against a tool on one core says little about the code itself, so we also ran Nova, Numba, terrio and GDAL on one core each,
-and GDAL on all cores by cutting the map into strips, with one overlapping row on each side (Table~\ref{tab:cores}).
-Cutting and joining the strips is not timed. GDAL and terrio allocate their outputs in each call, while Nova and Numba write into existing arrays.
+A tool on four cores against a tool on one core says little about the code itself, so we also ran Nova, Numba, terrio and GDAL with exactly 1, 4 and 8 threads,
+fixed by each tool's settings and by pinning the process to the same CPUs (Table~\ref{tab:cores}). GDAL's strips overlap by one row on each side; cutting and joining them is not timed.
+GDAL and terrio allocate their outputs in each call, while Nova and Numba write into existing arrays.
 
-On one core, Nova was 13 to 27 times faster than \texttt{gdaldem}; on all cores, 7 to 14 times. The strips made GDAL 4.0 to 4.6 times faster.
-Cores therefore explain only a part of the difference in Table~\ref{tab:terrain}; one pass for all products and vectorised loops are the likely reasons for the rest, which we did not measure separately.
+Nova was 7.5 to 27 times faster than \texttt{gdaldem} and 2.9 to 20 times faster than terrio. The strips made GDAL 3.7 to 4.6 times faster.
+Threads therefore explain only a part of the difference in Table~\ref{tab:terrain}; one pass for all products and vectorised loops are the likely reasons for the rest, which we did not measure separately.
 
-Numba is the more demanding comparison. For slope and hillshade, one Numba loop written by hand took 9\,\% less time than Nova on one core and 5\,\% less on all cores;
-with missing cells, 22\,\% and 3\,\% less. For the four products together, Nova was $5.0\times$ (one core) and $3.4\times$ (all cores) faster than Numba, because its \texttt{atan2} vectorises.
+Numba is the more demanding comparison. For slope and hillshade, one Numba loop written by hand and Nova were equal with 4 and 8 threads (within 2\,\%),
+and with one thread Numba took 10\,\% less time, or 23\,\% less with missing cells. For the four products together, Nova was 3.8 to 5.0 times faster than Numba, because its \texttt{atan2} vectorises.
 Numba's \texttt{fastmath} option did not change this: its times stayed within 2\,\%, and its aspects became wrong.
 For such stencils on the CPU, Nova's advantage over Numba is thus mainly that the steps are written separately, checked and merged automatically, and not speed.
+Section~\ref{sec:realdata} repeats this comparison for point clouds.
 
 \subsection{Everyday raster analysis}
 

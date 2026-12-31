@@ -1,0 +1,18 @@
+\begin{tabular}{l r r r r r r r}
+\toprule
+Task & Threads & Nova & Numba & NumPy & SciPy & terrio & Open3D \\
+\midrule
+Points to raster & 1 & 721 & \textbf{645} & 1085 & -- & 1224 & -- \\
+ & 4 & 323 & \textbf{318} & -- & -- & 416 & -- \\
+ & 8 & \textbf{278} & 327 & -- & -- & 436 & -- \\
+Surface, ground, canopy, density & 1 & 637 & \textbf{571} & 1082 & -- & 3380 & -- \\
+ & 4 & \textbf{219} & 254 & -- & -- & 1058 & -- \\
+ & 8 & \textbf{179} & 249 & -- & -- & 949 & -- \\
+Height above ground & 1 & \textbf{402} & 430 & 2932 & 1802 & -- & -- \\
+ & 4 & \textbf{113} & 121 & -- & -- & -- & -- \\
+ & 8 & \textbf{99.8} & 103 & -- & -- & -- & -- \\
+C2C between flight lines & 1 & \textbf{1148} & -- & -- & 3056 & -- & 9567 \\
+ & 4 & \textbf{928} & -- & -- & 2583 & -- & 4606 \\
+ & 8 & \textbf{934} & -- & -- & 2552 & -- & 4576 \\
+\bottomrule
+\end{tabular}

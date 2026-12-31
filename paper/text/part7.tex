@@ -3,7 +3,7 @@
 
 \paragraph{Where the speed comes from.} Three effects explain most of the differences, and they are worth separating, because only one of them is specific to Nova.
 (1) \emph{Parallelism}: \texttt{gdaldem}, \texttt{gdal\_calc.py} and SciPy's filters compute on one core in these versions, while Nova, Numba and OpenCV use all four;
-running \texttt{gdaldem} on strips of the map with all cores made it 4.0 to 4.6 times faster (Section~\ref{sec:cores}), so this explains a part of its distance to Nova, but not most of it.
+running \texttt{gdaldem} on strips of the map with 4 or 8 threads made it 3.7 to 4.6 times faster (Section~\ref{sec:cores}), so this explains a part of its distance to Nova, but not most of it.
 (2) \emph{One pass instead of many}: NumPy, CuPy array expressions and \texttt{gdal\_calc.py} evaluate one operation at a time and write each intermediate result to memory;
 Nova evaluates the whole formula for a cell in registers and writes only the outputs. This is also why Nova's GPU code ran every task at $8192\times8192$
 on a 4\,GB GPU, where CuPy and xarray-spatial ran out of memory.
@@ -15,7 +15,7 @@ Where there is a gain, it is between $1.4\times$ and $5\times$ on the CPU in our
 \paragraph{Where Nova does not win.} On the CPU, tasks that read and write each value once with little arithmetic (spectral indices, NDVI, $2\times2$ averaging)
 run at memory speed in every parallel tool, and Nova and Numba were within 3\,\% of each other on the synthetic rasters.
 On the real DEM, Numba was 10\,\% faster for averaging, in both rounds.
-For slope and hillshade, a hand-written Numba loop took 3 to 22\,\% less time than Nova (Table~\ref{tab:cores}), and in an earlier benchmark with smoothing before them (\texttt{bench/terrain.py}), 34\,\% less at $8192\times8192$ cells. On the GPU, Nova's grid search for nearest points runs partly in NumPy (sorting the cells),
+For slope and hillshade, a hand-written Numba loop was as fast as Nova with 4 and 8 threads and took 10 to 23\,\% less time with one (Table~\ref{tab:cores}); for rasters from points it took 10\,\% less with one thread (Table~\ref{tab:lidarcores}), and in an earlier benchmark with smoothing before them (\texttt{bench/terrain.py}), 34\,\% less at $8192\times8192$ cells. On the GPU, Nova's grid search for nearest points runs partly in NumPy (sorting the cells),
 so for clouds much smaller than 50\,000 points the fixed costs dominate. In earlier work on AI kernels (not repeated here),
 PyTorch's softmax was faster than Nova's. Finally, Nova cannot express the global, irregular algorithms listed in Section~\ref{sec:limits},
 and on this hardware it was not compared with commercial GIS software.
@@ -29,13 +29,14 @@ and \texttt{docs/4-safety.md} lists the other errors it rejects, such as write r
 
 \section{Conclusion}
 
-Nova shows that a small, checked array language can make common geospatial operations much faster on ordinary hardware without asking the user
-to write parallel code. On a laptop with a 4-core CPU and a 4\,GB GPU, short Nova programs that read like the formulas in the literature
-ran 7 to 27 times faster than \texttt{gdaldem} on the CPU with the same number of cores (3.5 to 3.8 times with files), were the fastest of the four GPU tools for every raster task we measured,
+The user writes simple, checked formulas; Nova gives speed that is usually close to that of parallel code written by hand on the CPU, and a fast GPU version from the same program.
+Its value is less in beating an expert's loop than in not needing one: reads outside an array and write races are refused before the program runs, steps are merged automatically,
+and the settings are found by timing. On a laptop with a 4-core CPU and a 4\,GB GPU, short Nova programs that read like the formulas in the literature
+ran 7.5 to 27 times faster than \texttt{gdaldem} on the CPU with the same number of threads (3.5 to 3.8 times with files), were the fastest of the four GPU tools for every raster task we measured,
 were close to hand-written Numba loops on the CPU, sometimes faster and sometimes slower,
 and, with a grid-based search, computed exact cloud-to-cloud distances 2.4 to 3.7 times faster than SciPy's and Open3D's $k$-d trees on the CPU,
 and 3.6 to 6.4 times faster on the GPU.
-The same results held on a real elevation model of the Alps. On real data, Nova's adding steps made rasters from 53 million LiDAR points 2.9 times faster than CuPy and 32 times faster than terrio on the GPU,
+The same results held on a real elevation model of the Alps. On real data, Nova's adding steps made rasters from 53 million LiDAR points 2.9 times faster than CuPy on the GPU, and 1.3 to 1.7 times faster than terrio on the CPU with equal threads,
 and computed statistics by land cover on an $8192\times8192$ Sentinel-2 grid 2.4 times faster than Numba; on the CPU, Numba remained faster for statistics by zone.
 
 The most useful next steps are the ones the limitations point to: a faster CPU version of the adding steps, safe data-dependent loops, which would allow flow accumulation; tiled processing of rasters larger than memory with GDAL for input and output;

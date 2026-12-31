@@ -1,12 +1,15 @@
-\begin{tabular}{l l r r r r}
+\begin{tabular}{l r r r r r}
 \toprule
-Task & Cores & Nova & Numba, by hand & terrio & GDAL \\
+Task & Threads & Nova & Numba & terrio & GDAL \\
 \midrule
-Slope and hillshade & one & 67.8 & \textbf{61.4} & 530 & 1426 \\
- & all & 45.0 & \textbf{42.7} & 136 & 323 \\
-Slope and hillshade, 8.6\,\% missing & one & 108 & \textbf{83.5} & 2122 & 2958 \\
- & all & 44.8 & \textbf{43.6} & 550 & 642 \\
-Aspect, TRI, TPI, roughness & one & \textbf{272} & 1364 & 797 & 3534 \\
- & all & \textbf{96.3} & 328 & 289 & 877 \\
+Slope and hillshade & 1 & 65.8 & \textbf{59.4} & 517 & 1391 \\
+ & 4 & \textbf{38.0} & 38.5 & 166 & 360 \\
+ & 8 & 40.0 & \textbf{39.8} & 130 & 301 \\
+The same, 8.6\,\% missing & 1 & 107 & \textbf{82.1} & 2096 & 2894 \\
+ & 4 & \textbf{39.6} & 40.2 & 575 & 748 \\
+ & 8 & 41.7 & \textbf{41.4} & 508 & 625 \\
+Aspect, TRI, TPI, roughness & 1 & \textbf{264} & 1308 & 766 & 3390 \\
+ & 4 & \textbf{75.8} & 344 & 290 & 915 \\
+ & 8 & \textbf{78.3} & 295 & 261 & 780 \\
 \bottomrule
 \end{tabular}

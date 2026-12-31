@@ -47,7 +47,22 @@ Nova's GPU code was the fastest tool in every gridding and zonal task. For point
 and 286 and 1368\,ms for terrio; the four surfaces took 4.1 and 19.6\,ms, against 38 and 119\,ms for CuPy.
 Every tool's minimum, maximum and count agreed exactly with the 64-bit reference in every cell; on Autzen, Nova's means differ from terrio's by at most $6\times10^{-5}$\,ft, because Nova's heights are 32-bit.
 On the CPU, Nova was faster than Numba (our hand-written parallel loops with a private grid per thread) or equal to it in every LiDAR task, by only 4\,\% for gridding on the IGN tile and by nothing for height above ground on Autzen,
-and 3.7 to 17 times faster than terrio.
+and 3.7 to 17 times faster than terrio; but terrio's \texttt{grid}, like NumPy, uses one core.
+
+\begin{table}[t]
+\centering\small
+\caption{Real LiDAR with the same number of threads for every CPU tool: the IGN tile, 52.96 million points in memory, times in ms, median of 5 rounds (\texttt{bench/lidar\_cores.py}).
+terrio's \texttt{grid} has no threads of its own, so for 4 and 8 threads the map was cut into bands, one thread each (cutting and joining not timed). ``--'': the tool has no such function, or no threads for it.}
+\label{tab:lidarcores}
+\resizebox{\linewidth}{!}{\input{tables/lidar_cores}}
+\end{table}
+
+Table~\ref{tab:lidarcores} therefore gives every CPU tool exactly 1, 4 and 8 threads. With one thread, Numba made both kinds of rasters about 10\,\% faster than Nova;
+with four, the two were equal for points to raster and Nova was 1.16 times faster for the four surfaces; with eight, Nova was 1.2 to 1.4 times faster.
+Cut into bands, terrio became about 3 times faster, and Nova's lead over it shrank to 1.3--1.7 times for points to raster and 4.8--5.3 times for the surfaces.
+On one core, Nova was 1.5 to 1.7 times faster than NumPy for the rasters and 7.3 times for height above ground. For C2C it was 2.7 times faster than SciPy and 4.9 to 8.3 times faster than Open3D at every thread count,
+but gained little from threads itself, because it sorts the points in NumPy on one core.
+
 For the bounded C2C, Nova's grid search was 1.4 (Autzen) and 2.7 (IGN) times faster than SciPy's \texttt{cKDTree} with \texttt{distance\_upper\_bound} on the CPU;
 on the GPU it was 1.9 times faster than its CPU version on Autzen and equal on the IGN tile.
 
@@ -76,8 +91,10 @@ The two rounds of each reader differ by less than 2\,\%; terrio's one-core reade
 
 \paragraph{Copies and files.} The times above start with the points already where each tool needs them. Table~\ref{tab:copies} starts from NumPy arrays in main memory instead.
 Copying 53 million points to the GPU then costs more than the calculation itself (55\,ms against 43\,ms for points to raster),
-yet Nova's GPU code stayed the fastest in every task: 104\,ms for points to raster, against 228\,ms for CuPy, 284\,ms for Nova's CPU code and 2998\,ms for terrio.
+yet Nova's GPU code stayed the fastest in every task: 104\,ms for points to raster, against 228\,ms for CuPy, 284\,ms for Nova's CPU code and 2998\,ms for terrio (on one core, and with 1.75\,s for building its point cloud).
 For height above ground the lead over the CPU shrinks to 1.2 times.
+A repetition of the two GPU tools with five rounds gave the same picture: 103, 84 and 81\,ms for Nova and 227, 222 and 408\,ms for CuPy.
+CuPy is used through its array functions; we did not measure a GPU kernel written by hand for these tasks.
 
 Reading the compressed file costs much more than any of these (Table~\ref{tab:read}). Every reader there gives the same 32-bit points and classes, checked value by value.
 terrio's \texttt{read\_points} took 25.7\,s for the IGN tile, on one core: setting \texttt{set\_max\_threads(8)} or \texttt{RAYON\_NUM\_THREADS=8}, or reading in chunks, did not change this.
@@ -91,5 +108,5 @@ and, for LAS 1.4 point formats, only the fields asked for (here coordinates and 
 Nova's own part is the last step: one Nova kernel turns the stored records (32-bit integers with a scale and an offset) into 32-bit coordinates relative to the grid's corner in 0.08\,s,
 where the usual NumPy expressions took 1.1\,s; it gives exactly NumPy's result, and \texttt{tests/test\_laz.py} checks this on the CPU and the GPU.
 A whole job from the IGN file to the four rasters of points to raster, in NumPy arrays (\texttt{bench/lidar\_job.py}, each tool in its own process), took 3.40\,s with Nova (GPU copies included),
-10.41\,s with terrio read in strips and 23.99\,s with its one-core reader; minima, maxima and counts were identical in every cell, and means differed by at most $6\times10^{-5}$\,m. The remaining time is LAZ decompression;
+10.41\,s with terrio read in strips and 23.99\,s with its one-core reader (its \texttt{grid} step, about 1.2\,s, ran on one core in both); minima, maxima and counts were identical in every cell, and means differed by at most $6\times10^{-5}$\,m. The remaining time is LAZ decompression;
 for a file used repeatedly, \texttt{laz.read} can keep an uncompressed copy, which loaded in 0.1 to 0.2\,s from the operating system's file cache.

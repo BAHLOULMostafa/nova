@@ -129,25 +129,27 @@ def real_data():
     data = {("a", ""): rd[("read", "ign")], ("b", ""): co[("grid", "ign")], ("c", ""): zo[("zonal", sz)], ("d", ""): co[("surfaces", "ign")]}
     panels(data, list(data), ["Reading the LAZ file, IGN", "Raster, with copies", "Statistics by land cover, Alps", "Surfaces, with copies"], "realdata.pdf", bar=0.2)
     from_file()
-CORES = [("slope and hillshade", "Slope and hillshade"), ("slope and hillshade, 8.6 % of the cells missing", r"Slope and hillshade, 8.6\,\% missing"), ("aspect, TRI, TPI and roughness", "Aspect, TRI, TPI, roughness")]
-def parse_cores():
-    """{(task, "one" or "all"): {tool: ms}} from bench/cores.py's output"""
+CORES = [("slope and hillshade", "Slope and hillshade"), ("slope and hillshade, 8.6 % of the cells missing", r"The same, 8.6\,\% missing"), ("aspect, TRI, TPI and roughness", "Aspect, TRI, TPI, roughness")]
+LCORES = [("points to raster (min, max, mean, count), ign", "Points to raster"), ("surface, ground, canopy height, density, ign", "Surface, ground, canopy, density"),
+          ("height above ground, ign", "Height above ground"), ("distance between two flight lines, ign", "C2C between flight lines")]
+def parse_cores(name="cores-8192.txt"):
+    """{(task, threads): {tool: ms}} from the output of bench/cores.py or bench/lidar_cores.py"""
     out, task, cur = {}, None, None
-    for line in open(os.path.join(RES, "cores-8192.txt")):
-        m = re.match(r"^(\S.*), \d+ x \d+ cells, calculation only", line)
+    for line in open(os.path.join(RES, name)):
+        m = re.match(r"^(\S.*?)(?:, \d+ x \d+ cells)?, calculation only", line)
         if m: task = m.group(1); continue
-        m = re.match(r"^  (one|all) core", line)
-        if m: cur = out.setdefault((task, m.group(1)), {}); continue
+        m = re.match(r"^  (\d) threads? on", line)
+        if m: cur = out.setdefault((task, int(m.group(1))), {}); continue
         m = re.match(r"^    (\S.*?)\s{2,}([\d.]+) ms", line)
         if m: cur[m.group(1)] = float(m.group(2))
     return out
-def cores_table():
-    c = parse_cores(); L = [r"\begin{tabular}{l l r r r r}", r"\toprule", r"Task & Cores & Nova & Numba, by hand & terrio & GDAL \\", r"\midrule"]
-    for t, lab in CORES:
-        for n in ("one", "all"):
-            v = [pick(c[(t, n)], (w,)) for w in ("Nova", "Numba", "terrio", "GDAL")]
-            L.append((lab if n == "one" else "") + f" & {n} & " + " & ".join(r"\textbf{%s}" % fmt(x) if x == min(v) else fmt(x) for x in v) + r" \\")
-    L += [r"\bottomrule", r"\end{tabular}"]; open(os.path.join(HERE, "tables", "cores.tex"), "w").write("\n".join(L) + "\n"); print("wrote cores.tex")
+def cores_table(name, rows, tools, out):
+    c = parse_cores(name); L = [r"\begin{tabular}{l r" + " r"*len(tools) + "}", r"\toprule", "Task & Threads & " + " & ".join(tools) + r" \\", r"\midrule"]
+    for t, lab in rows:
+        for n in (1, 4, 8):
+            v = [pick(c[(t, n)], (w,)) for w in tools]; best = min(x for x in v if x is not None)
+            L.append((lab if n == 1 else "") + f" & {n} & " + " & ".join("--" if x is None else r"\textbf{%s}" % fmt(x) if x == best else fmt(x) for x in v) + r" \\")
+    L += [r"\bottomrule", r"\end{tabular}"]; open(os.path.join(HERE, "tables", out), "w").write("\n".join(L) + "\n"); print("wrote", out)
 def splits(name):
     """{(task, size): {tool: "copy in a + calculation b + copy out c"}} from the lines under GPU tools in a LIDAR_COPIES=1 run"""
     out, cur, tool = {}, None, None
@@ -181,7 +183,7 @@ def from_file():
     L += [r"\bottomrule", r"\end{tabular}"]; open(os.path.join(HERE, "tables", "read.tex"), "w").write("\n".join(L) + "\n"); print("wrote read.tex")
 def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(os.path.join(HERE, "tables"), exist_ok=True)
-    cores_table()
+    cores_table("cores-8192.txt", CORES, ["Nova", "Numba", "terrio", "GDAL"], "cores.tex"); cores_table("lidar-cores-ign.txt", LCORES, ["Nova", "Numba", "NumPy", "SciPy", "terrio", "Open3D"], "lidar_cores.tex")
     geo = add_terrio(parse("geo-terrain.txt"), "terrio-geo.txt"); s = "8192 x 8192 cells"
     tt = [("Aspect", ("aspect", s)), ("TRI (Riley)", ("tri", s)), ("TPI", ("tpi", s)), ("Roughness", ("roughness", s)), ("All four together", ("all four", s)), ("NDVI (16-bit bands)", ("ndvi", s))]
     summary(geo, tt, "terrain.tex")

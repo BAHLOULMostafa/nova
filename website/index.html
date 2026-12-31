@@ -36,13 +36,13 @@
     <div class="intro">
       <p class="eyebrow">Open source &middot; Python &middot; CPU and NVIDIA GPU</p>
       <h1>Safe, fast array calculations for <span>rasters and point&nbsp;clouds</span></h1>
-      <p class="lead">Write each step as a short formula. Nova checks it, merges the steps and runs them fast on your CPU or NVIDIA GPU, straight from Python and NumPy.</p>
+      <p class="lead">You write simple, checked formulas in Python projects. Nova gives you speed that is usually close to hand-written parallel code on the CPU, and a fast GPU version from the same program.</p>
       <div class="cta">
         <a class="btn primary" href="#start">Get started</a>
         <a class="btn" href="#speed">See the speed</a>
       </div>
       <dl class="facts">
-        <div><dt>3.4 s</dt><dd>from a 53-million-point LAZ file to rasters, on a laptop (terrio 10.4&nbsp;s at best)</dd></div>
+        <div><dt>3.4 s</dt><dd>from a 53-million-point LAZ file to rasters, on a laptop (terrio 10.4&nbsp;s, read by 8 threads)</dd></div>
         <div><dt>104 ms</dt><dd>the same points to rasters on the GPU, copies from and to NumPy included (CuPy 228&nbsp;ms)</dd></div>
         <div><dt>30,000+</dt><dd>automatic checks against a simple interpreter and NumPy</dd></div>
       </dl>
@@ -177,13 +177,13 @@ gpu(*args)               <span class="c"># NumPy arrays are copied in and out; P
       <summary>Where Nova loses</summary>
       <ul>
         <li>On the CPU, Numba's parallel loops are faster for statistics by zone (1.5 to 1.7&times;) and histograms (1.3&times;). The reason is not found yet.</li>
-        <li>For slope and hillshade on the CPU, a parallel loop written by hand in Numba takes 3 to 22&nbsp;% less time than Nova (group &ldquo;Equal cores&rdquo; in the chart).</li>
-        <li><code>gdaldem</code> uses one core. In the groups &ldquo;Terrain&rdquo; and &ldquo;Real DEM&rdquo; it runs as it is, against Nova on all cores; the group &ldquo;Equal cores&rdquo; gives every tool the same number of cores.</li>
+        <li>With 1 thread, loops written by hand in Numba take 10 to 23&nbsp;% less time than Nova for slope and hillshade, and about 10&nbsp;% less for rasters from points. With 4 and 8 threads Nova is equal or faster (groups &ldquo;Equal threads&rdquo; in the chart).</li>
+        <li><code>gdaldem</code>, NumPy and terrio's <code>grid</code> use one core. In most groups each tool runs as it does by itself, against Nova on all cores; the groups &ldquo;Equal threads&rdquo; give every tool the same number of threads.</li>
         <li>Work that only moves memory (NDVI, 2&times;2 averaging) runs at the same speed in every parallel tool; Numba was 10&nbsp;% faster for averaging on the real DEM.</li>
         <li>On the 53-million-point tile, the GPU was no faster than the CPU for the distance between flight lines.</li>
         <li>Copies to the GPU can cost more than the calculation: 55&nbsp;ms to copy the 53 million points, 43&nbsp;ms to grid them. Nova's GPU still won every task with copies included, but for height above ground only by 1.2&times; over its CPU code.</li>
         <li>Reading LAZ files: Nova's reader is 2.5&times; faster than terrio read in 8 threads over strips of a COPC tile (7.7&times; faster than its one-core <code>read_points</code>). Most of that gain comes from the Rust decoder lazrs, used through laspy; Nova's own part is turning the records into points (0.08&nbsp;s instead of 1.1&nbsp;s in NumPy).</li>
-        <li>Nova only calculates: writing files, reprojection and vectors are for GDAL, rasterio or terrio. With GeoTIFF files read and written, Nova is 3.5&times; faster than <code>gdaldem</code> for slope and hillshade with missing cells; the calculation alone, on equal cores, is 14 to 27&times; faster.</li>
+        <li>Nova only calculates: writing files, reprojection and vectors are for GDAL, rasterio or terrio. With GeoTIFF files read and written, Nova is 3.5&times; faster than <code>gdaldem</code> for slope and hillshade with missing cells; the calculation alone, with equal threads, is 15 to 27&times; faster.</li>
         <li>All numbers come from one laptop. Nova is experimental, tested on one CPU family and one GPU.</li>
       </ul>
     </details>
