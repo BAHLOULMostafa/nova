@@ -1,0 +1,21 @@
+\begin{tabular}{l r r l r r r r}
+\toprule
+ & \multicolumn{3}{c}{CPU, 2 threads} & \multicolumn{2}{c}{T4, data in place} & \multicolumn{2}{c}{T4, with copies} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Task & Nova & Numba & fastest other & Nova & CuPy & Nova & CuPy \\
+\midrule
+Slope and hillshade & \textbf{27.7} & 36.2 & 102 (terrio) & \textbf{0.63} & 0.96 & \textbf{44.0} & 44.1 \\
+TRI, TPI and roughness & 40.6 & \textbf{31.9} & 108 (terrio) & \textbf{0.84} & 1.16 & 60.9 & \textbf{59.1} \\
+NDVI & 16.2 & \textbf{15.7} & 189 (NumPy) & \textbf{0.56} & 0.58 & 43.5 & \textbf{41.4} \\
+$7\times7$ average and spread & 71.2 & \textbf{45.7} & 226 (OpenCV) & \textbf{1.20} & 6.07 & \textbf{69.8} & 79.3 \\
+Statistics by zone & 34.7 & \textbf{32.8} & 456 (NumPy) & \textbf{2.76} & 77.0 & \textbf{22.3} & 99.3 \\
+Whole job, GeoTIFF to GeoTIFF & \textbf{1033} & 1067 & 1325 (terrio) & -- & -- & -- & -- \\
+\midrule
+Statistics per cell & 237 & \textbf{192} & 426 (terrio) & \textbf{3.10} & 43.6 & \textbf{48.8} & 93.0 \\
+Surface, ground, canopy models & 182 & \textbf{154} & 401 (NumPy) & \textbf{2.02} & 38.8 & \textbf{50.4} & 88.1 \\
+Height above ground & \textbf{91.7} & 103 & 670 (SciPy) & \textbf{0.93} & 22.3 & \textbf{48.5} & 73.9 \\
+Distance between flight lines & 2108 & -- & \textbf{1377} (SciPy) & -- & -- & \textbf{340} & -- \\
+Read a LAZ file & \textbf{2999} & -- & 6219 (laspy) & -- & -- & -- & -- \\
+Whole job, LAZ to GeoTIFF & \textbf{4678} & 7133 & 9733 (terrio) & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}

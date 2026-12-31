@@ -195,6 +195,29 @@ def gpus():
             L.append(" & ".join([lab if name == "RTX 3000" else "", name, *map(cell, ("Nova, tuned", "Nova, not tuned", "Nova, tuned on Quadro RTX 3000", "CUDA by hand", "cuBLAS" if k == "matmul" else "CuPy"))]) + r" \\")
         if k != "matmul": L.append(r"\addlinespace[2pt]")
     L += [r"\bottomrule", r"\end{tabular}"]; open(os.path.join(HERE, "tables", "gpus.tex"), "w").write("\n".join(L) + "\n"); print("wrote gpus.tex")
+def parse_colab():
+    """{(part, device): {task: {tool: ms}}} from the tables that bench/geospatial_benchmark.ipynb printed on Google Colab (results/colab-t4.txt)"""
+    out, cur, tools = {}, None, []
+    for line in open(os.path.join(RES, "colab-t4.txt")):
+        m = re.match(r"^(.+), ms \(lower is better\)\s+(.+?)\s+Fastest$", line)
+        if m: cur = out[("points" if any(k[0] == "rasters" and k[1] == "gpu" for k in out) else "rasters", "cpu" if m[1] == "CPU" else "gpu")] = {}; tools = m[2].split(); continue
+        v = line[46:46 + 9*len(tools)].split() if cur is not None else []
+        if not v or len(v) != len(tools) or not all(re.fullmatch(r"-|[\d.]+", x) for x in v): cur = None; continue
+        cur[line[:46].strip()] = {t: float(x) for t, x in zip(tools, v) if x != "-"}
+    return out
+def colab():
+    """tables/colab.tex: the notebook on Google Colab, CPU tools and GPU tools with and without the copies"""
+    C = parse_colab(); f = lambda v: "--" if v is None else f"{v:.2f}" if v < 10 else f"{v:.0f}" if v >= 100 else f"{v:.1f}"
+    L = [r"\begin{tabular}{l r r l r r r r}", r"\toprule", r" & \multicolumn{3}{c}{CPU, 2 threads} & \multicolumn{2}{c}{T4, data in place} & \multicolumn{2}{c}{T4, with copies} \\",
+         r"\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}", r"Task & Nova & Numba & fastest other & Nova & CuPy & Nova & CuPy \\", r"\midrule"]
+    def group(*v):          # the smallest one in bold
+        b = min((x for x in v if x is not None), default=None); return [r"\textbf{%s}" % f(x) if x is not None and x == b else f(x) for x in v]
+    for part in ("rasters", "points"):
+        for k, d in C[part, "cpu"].items():
+            g, c = C[part, "gpu"].get(k, {}), C[part, "gpu"].get(k + " + copies", {}); o = min(((v, t) for t, v in d.items() if t not in ("Nova", "Numba")), default=(None, "")); a = group(d.get("Nova"), d.get("Numba"), o[0])
+            L.append(" & ".join([k.replace("7 x 7", r"$7\times7$"), a[0], a[1], a[2] + f" ({o[1]})", *group(g.get("Nova"), g.get("CuPy")), *group(c.get("Nova"), c.get("CuPy"))]) + r" \\")
+        if part == "rasters": L.append(r"\midrule")
+    L += [r"\bottomrule", r"\end{tabular}"]; open(os.path.join(HERE, "tables", "colab.tex"), "w").write("\n".join(L) + "\n"); print("wrote colab.tex")
 def adding():
     """tables/adding.tex: adding steps on the CPU before and after the change (bench/scatter.py), the mean of the two runs' medians"""
     import json, statistics
@@ -252,4 +275,4 @@ def main():
         summary(pts, [(("Move and crop, 10M" if k[0] == "move and crop" else "Height above ground, 10M") if k in pk2 else label(k).replace("Cloud-to-cloud, ", "C2C "), k) for k in pk2 + pk], "points.tex", gdal_words=("no GDAL",))
         full(pts, pk2 + pk, [k[0].capitalize() + ", " + k[1] for k in pk2 + pk], "points_full.tex", "Point clouds")
 
-if __name__ == "__main__": main(); real_data(); gpus(); adding()
+if __name__ == "__main__": main(); real_data(); gpus(); adding(); colab()

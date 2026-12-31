@@ -2066,6 +2066,612 @@ const SPEED = [
   ]
  },
  {
+  "group": "Google Colab (2 CPU threads, Tesla T4), rasters around Toubkal, Morocco; GPU copies included",
+  "tasks": [
+   {
+    "name": "Slope and hillshade",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 27.7,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 36.2,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 44.0,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy (with copies)",
+      "ms": 44.1,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "terrio",
+      "ms": 102.0,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL",
+      "ms": 125.5,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 448.2,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "TRI, TPI and roughness",
+    "times": [
+     {
+      "tool": "Numba",
+      "ms": 31.9,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 40.6,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "CuPy (with copies)",
+      "ms": 59.1,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 60.9,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "terrio",
+      "ms": 108.0,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL",
+      "ms": 316.0,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 869.8,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "NDVI",
+    "times": [
+     {
+      "tool": "Numba",
+      "ms": 15.7,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 16.2,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "CuPy (with copies)",
+      "ms": 41.4,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 43.5,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "NumPy",
+      "ms": 188.7,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "7 x 7 average and spread",
+    "times": [
+     {
+      "tool": "Numba",
+      "ms": 45.7,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 69.8,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 71.2,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "CuPy (with copies)",
+      "ms": 79.3,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "OpenCV",
+      "ms": 225.6,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "SciPy",
+      "ms": 1320.9,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Statistics by zone",
+    "times": [
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 22.3,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 32.8,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 34.7,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "CuPy (with copies)",
+      "ms": 99.3,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 456.0,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Whole job, GeoTIFF to GeoTIFF",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 1032.8,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 1066.9,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio",
+      "ms": 1324.6,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL",
+      "ms": 1607.1,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "Google Colab (Tesla T4), rasters around Toubkal, Morocco; data already on the GPU",
+  "tasks": [
+   {
+    "name": "Slope and hillshade, data in place",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 0.63,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 0.96,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "TRI, TPI and roughness, data in place",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 0.84,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 1.16,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "NDVI, data in place",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 0.56,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 0.58,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "7 x 7 average and spread, data in place",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 1.2,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 6.07,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Statistics by zone, data in place",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 2.76,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 77.0,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "Google Colab (2 CPU threads, Tesla T4), LiDAR, Autzen, 10.7 M points; GPU copies included",
+  "tasks": [
+   {
+    "name": "Statistics per cell",
+    "times": [
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 48.8,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy (with copies)",
+      "ms": 93.0,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Numba",
+      "ms": 192.3,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 236.9,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio",
+      "ms": 426.5,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 478.4,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "PDAL",
+      "ms": 1606.5,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Surface, ground, canopy models",
+    "times": [
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 50.4,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy (with copies)",
+      "ms": 88.1,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Numba",
+      "ms": 153.5,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 182.5,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "NumPy",
+      "ms": 401.4,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio",
+      "ms": 1063.4,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Height above ground",
+    "times": [
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 48.5,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy (with copies)",
+      "ms": 73.9,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 91.7,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 102.8,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "SciPy",
+      "ms": 669.8,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "NumPy",
+      "ms": 845.0,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Distance between flight lines",
+    "times": [
+     {
+      "tool": "Nova, GPU (with copies)",
+      "ms": 340.5,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "SciPy",
+      "ms": 1377.4,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Open3D",
+      "ms": 1760.7,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 2108.4,
+      "gpu": false,
+      "nova": true
+     }
+    ]
+   },
+   {
+    "name": "Read a LAZ file",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 2998.8,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "laspy",
+      "ms": 6219.2,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio",
+      "ms": 8640.2,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "PDAL",
+      "ms": 9881.8,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Whole job, LAZ to GeoTIFF",
+    "times": [
+     {
+      "tool": "Nova, CPU",
+      "ms": 4678.1,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "Numba",
+      "ms": 7132.8,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "terrio",
+      "ms": 9733.0,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "PDAL",
+      "ms": 9949.2,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "Google Colab (Tesla T4), LiDAR, Autzen, 10.7 M points; data already on the GPU",
+  "tasks": [
+   {
+    "name": "Statistics per cell, data in place",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 3.1,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 43.6,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Surface, ground, canopy models, data in place",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 2.02,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 38.8,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Height above ground, data in place",
+    "times": [
+     {
+      "tool": "Nova, GPU",
+      "ms": 0.93,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 22.3,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ },
+ {
   "group": "Same programs on three GPUs: Quadro RTX 3000 (laptop), data already on the GPU",
   "machine": "Quadro RTX 3000",
   "tasks": [

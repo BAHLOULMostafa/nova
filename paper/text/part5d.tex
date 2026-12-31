@@ -76,3 +76,35 @@ The computer was slower in this run than in the earlier ones (Numba's unchanged 
 With 8.6\,\% of the cells missing, Nova took 6 and 16\,\% less time with 4 and 8 threads, although the rounds varied by up to 38\,\%; Numba took 21\,\% less with one.
 On the real rasters, the histogram now takes about half of Numba's time, and the statistics by land cover the same time. For NDVI by land cover Numba stays 1.4 times faster.
 All other results in this article were measured with the earlier versions.
+
+\subsection{A notebook on Google Colab}
+\label{sec:colab}
+
+So that readers can repeat a comparison without our hardware, the repository contains a notebook (\texttt{bench/geospatial\_benchmark.ipynb}) that downloads public data, checks every tool's result and times it.
+We report one run of it on Google Colab with version~1.0.2, two CPU threads and a Tesla T4: rasters around Toubkal in Morocco (elevation of $3500\times2900$ cells, Sentinel-2 bands of $4096\times4096$ cells) and the Autzen cloud of 10.7 million points (Figures~\ref{fig:toubkal} and~\ref{fig:autzen}).
+Each tool ran in its own process, all tools had the same number of CPU threads and made new output arrays in every call, and a time is the median of three rounds.
+
+\begin{figure}[t]
+\centering\includegraphics[width=0.92\linewidth]{figures/colab-toubkal.jpg}
+\caption{Made by Nova in the notebook: the High Atlas around Toubkal. Copernicus DEM GLO-30, produced using Copernicus WorldDEM-30 \copyright{} DLR e.V. 2010--2014 and \copyright{} Airbus Defence and Space GmbH 2014--2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Contains modified Copernicus Sentinel data 2024. Land cover: \copyright{} ESA WorldCover project 2021.}
+\label{fig:toubkal}
+\end{figure}
+
+\begin{figure}[t]
+\centering\includegraphics[width=0.92\linewidth]{figures/colab-autzen.jpg}
+\caption{Made by Nova in the notebook: rasters and a slice from the Autzen point cloud (PDAL's sample data; units are feet).}
+\label{fig:autzen}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{The notebook on Google Colab: times in ms, the fastest of each group in bold. ``Fastest other'': the fastest of GDAL, PDAL, terrio, NumPy, SciPy, OpenCV, Open3D and laspy that does the task.}
+\label{tab:colab}
+\resizebox{\linewidth}{!}{\input{tables/colab}}
+\end{table}
+
+Table~\ref{tab:colab} shows a mixed picture on the CPU. Numba's hand-written loops were 1.6 times faster than Nova for the average and spread of $7\times7$ cells, 1.3 times for the ruggedness products and 1.2 times for two of the three point tasks; Nova was 1.3 times faster for slope and hillshade.
+For the distance between flight lines, SciPy was 1.5 times faster than Nova's CPU code. For the whole job with files, Nova was the fastest for points (1.5 times faster than Numba, 2.1 times faster than terrio and PDAL) and equal to Numba for rasters.
+On the GPU with the data in place, Nova was as fast as CuPy for NDVI and 1.4 to 28 times faster elsewhere; CuPy was used through its array functions, not with kernels written by hand.
+With the copies, four of the five raster tasks took longer on the GPU than on the CPU, and in three of them Nova and CuPy were equal. For the points, Nova on the GPU was 1.9 to 4.0 times faster than the fastest CPU tool, copies included.
+This is one run on a shared machine, so differences below about 10\,\% should not be read as real.

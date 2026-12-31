@@ -126,7 +126,7 @@ gpu(*args)               <span class="c"># NumPy arrays are copied in and out; P
   <div class="wrap">
     <div class="head">
       <h2>Results on real data</h2>
-      <p>Every picture was calculated by Nova from public data with <a href="https://github.com/BAHLOULMostafa/nova/blob/main/examples/gallery.py"><code>examples/gallery.py</code></a>. Click a picture to see it full size.</p>
+      <p>Every picture was calculated by Nova from public data, with <a href="https://github.com/BAHLOULMostafa/nova/blob/main/examples/gallery.py"><code>examples/gallery.py</code></a> or, for the last two, the <a href="https://github.com/BAHLOULMostafa/nova/blob/main/bench/geospatial_benchmark.ipynb">Colab notebook</a>. Click a picture to see it full size.</p>
     </div>
     <div class="chips" role="group" aria-label="Show pictures of">
       <button class="chip" type="button" aria-pressed="true" data-filter="all">All</button>
@@ -146,6 +146,8 @@ gpu(*args)               <span class="c"># NumPy arrays are copied in and out; P
       <button class="card" type="button" data-kind="satellite"><span class="shot"><img src="images/ndvi-alps.jpg" alt="NDVI map of the Alps: forests dark green, rock, snow and water grey" loading="lazy" width="769" height="990"></span><span class="cap"><b>Vegetation index (NDVI)</b><small>From the 16-bit Sentinel-2 bands &middot; <code>geo.nova</code></small></span></button>
       <button class="card wide" type="button" data-kind="satellite"><span class="shot"><img src="images/histogram-alps.png" alt="Histogram of elevations from about 350 to 4800 metres" loading="lazy" width="1118" height="451"></span><span class="cap"><b>Elevation histogram</b><small>67 million cells in 2.4&nbsp;ms on the GPU &middot; <code>zonal.nova</code></small></span></button>
       <button class="card full" type="button" data-kind="satellite"><span class="shot"><img src="images/zonal-classes.png" alt="Bar charts of mean elevation and mean NDVI for each land-cover class" loading="lazy" width="1280" height="556"></span><span class="cap"><b>Statistics by land-cover class</b><small>ESA WorldCover, Copernicus elevation and Sentinel-2 NDVI &middot; <code>zonal.nova</code></small></span></button>
+      <button class="card full" type="button" data-kind="satellite"><span class="shot"><img src="images/colab-toubkal.jpg" alt="Maps around Toubkal in Morocco: hillshade, slope, NDVI, spread of near infrared, roughness, and NDVI by land cover" loading="lazy" width="1310" height="851"></span><span class="cap"><b>High Atlas around Toubkal, Morocco</b><small>Made on Google Colab. Copernicus DEM 30&nbsp;m, Sentinel-2 of 29 July 2024, ESA WorldCover &middot; <code>geospatial_benchmark.ipynb</code></small></span></button>
+      <button class="card full" type="button" data-kind="lidar"><span class="shot"><img src="images/colab-autzen.jpg" alt="Autzen stadium: shaded surface, height of trees and buildings, point density, and a slice through the points" loading="lazy" width="1308" height="871"></span><span class="cap"><b>Autzen stadium, 10.7 million points</b><small>Made on Google Colab: surface, heights, density and a slice through the points &middot; <code>geospatial_benchmark.ipynb</code></small></span></button>
     </div>
   </div>
 </section>
@@ -154,7 +156,7 @@ gpu(*args)               <span class="c"># NumPy arrays are copied in and out; P
   <div class="wrap">
     <div class="head">
       <h2>Speed against other tools</h2>
-      <p>Time per call on one laptop (Intel i5-10400H, NVIDIA Quadro T2000 4&nbsp;GB), data already in memory. The last three groups were measured on <a href="#gpus-head">other GPUs</a>. Each tool ran alone in its own process with its best settings, and every result was checked against a 64-bit NumPy answer first.</p>
+      <p>Time per call on one laptop (Intel i5-10400H, NVIDIA Quadro T2000 4&nbsp;GB), data already in memory. The groups &ldquo;Google Colab&rdquo; were measured <a href="#colab-head">there</a>, and the last three on <a href="#gpus-head">other GPUs</a>. Each tool ran alone in its own process with its best settings, and every result was checked against a 64-bit NumPy answer first.</p>
     </div>
     <div class="chart-ui">
       <label class="select"><span>Task</span><select id="task"></select></label>
@@ -173,7 +175,17 @@ gpu(*args)               <span class="c"># NumPy arrays are copied in and out; P
       <div class="tip" id="tip" hidden></div>
     </div>
     <p class="note">Times start with the data in memory, except in the groups &ldquo;from NumPy arrays&rdquo; (GPU copies included) and &ldquo;Reading LAZ files&rdquo;. terrio was timed in separate runs. Full tables and the method are in the <a href="https://bahloulmostafa.github.io/nova/nova-article.pdf">article</a>; the raw output of every run is in <a href="https://github.com/BAHLOULMostafa/nova/tree/main/paper/results"><code>paper/results/</code></a>.</p>
-    <p class="note"><b>Try it yourself:</b> <a href="https://colab.research.google.com/github/BAHLOULMostafa/nova/blob/main/bench/geospatial_benchmark.ipynb">open the benchmark notebook in Google Colab</a>. It compares Nova with GDAL, PDAL, terrio, Numba, CuPy and others on real rasters and LiDAR, on the CPU and a free GPU (<a href="https://github.com/BAHLOULMostafa/nova/blob/main/bench/geospatial_benchmark.ipynb">source</a>).</p>
+    <div class="gpus colab">
+      <h3 id="colab-head">Run on Google Colab</h3>
+      <p>A similar comparison on a cloud computer: 2 CPU threads and a Tesla T4. Rasters around Toubkal in Morocco, and 10.7 million LiDAR points. <a href="https://colab.research.google.com/github/BAHLOULMostafa/nova/blob/main/bench/geospatial_benchmark.ipynb">Run it yourself in Colab</a>, or <a href="https://github.com/BAHLOULMostafa/nova/blob/main/bench/geospatial_benchmark.ipynb">read the notebook with its results</a>.</p>
+      <div class="figs">
+        <figure><img src="images/colab-rasters-cpu.png" alt="Raster jobs on the CPU: Numba is faster than Nova in four of six, all other tools are slower" loading="lazy" width="1011" height="540"><figcaption>Rasters, CPU</figcaption></figure>
+        <figure><img src="images/colab-points-cpu.png" alt="Point-cloud jobs on the CPU: Numba is faster than Nova in two, SciPy and Open3D for distances, all other tools are slower" loading="lazy" width="1011" height="540"><figcaption>Point clouds, CPU</figcaption></figure>
+        <figure><img src="images/colab-rasters-gpu.png" alt="Raster jobs on the Tesla T4: CuPy is equal or slower than Nova" loading="lazy" width="1011" height="788"><figcaption>Rasters, Tesla T4</figcaption></figure>
+        <figure><img src="images/colab-points-gpu.png" alt="Point-cloud jobs on the Tesla T4: CuPy is slower than Nova in all" loading="lazy" width="1011" height="540"><figcaption>Point clouds, Tesla T4</figcaption></figure>
+      </div>
+      <p class="note">Each point is a tool&rsquo;s time compared with Nova: left of 1&times; is faster than Nova. Numba&rsquo;s hand-written loops win several CPU jobs here, up to 1.6&times;, and SciPy is 1.5&times; faster for the distance between flight lines. With copies, four of the five raster jobs take longer on this GPU than on the CPU; for the points, the GPU is 1.9 to 4&times; faster than the fastest CPU tool. Median of 3 rounds, one run on a shared computer. <a href="docs/6-speed.html#google-colab-rasters-and-point-clouds-on-a-tesla-t4">All Colab numbers</a>.</p>
+    </div>
     <div class="gpus">
       <h3 id="gpus-head">The same programs on three GPUs</h3>
       <p>Unchanged programs on a laptop GPU and two rented ones. Each cell shows Nova after <code>tune()</code>, compared with the fastest other tool: CuPy, hand-written CUDA or cuBLAS.</p>
@@ -193,7 +205,7 @@ gpu(*args)               <span class="c"># NumPy arrays are copied in and out; P
         <li>Copies to the GPU can cost more than the calculation: 55&nbsp;ms to copy the 53 million points, 43&nbsp;ms to grid them. Nova's GPU still won every task with copies included, but for height above ground only by 1.2&times; over its CPU code.</li>
         <li>Reading LAZ files: Nova's reader is 2.5&times; faster than terrio read in 8 threads over strips of a COPC tile (7.7&times; faster than its one-core <code>read_points</code>). Most of that gain comes from the Rust decoder lazrs, used through laspy; Nova's own part is turning the records into points (0.08&nbsp;s instead of 1.1&nbsp;s in NumPy).</li>
         <li>Nova only calculates: writing files, reprojection and vectors are for GDAL, rasterio or terrio. With GeoTIFF files read and written, Nova is 3.5&times; faster than <code>gdaldem</code> for slope and hillshade with missing cells; for the calculation alone, with equal threads and new output arrays for both, Nova is 4.6 to 14.5&times; faster (without missing cells).</li>
-        <li>Except for the three GPUs above, all numbers come from one laptop. Nova is experimental, and only one machine of each kind was measured.</li>
+        <li>Except for Google Colab and the three GPUs above, all numbers come from one laptop. Nova is experimental, and only one machine of each kind was measured.</li>
       </ul>
     </details>
   </div>

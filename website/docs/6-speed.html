@@ -2081,6 +2081,276 @@ Versions: CuPy 14.3.0, cuBLAS 13.11, clang 21 on the laptop and clang 18 on the 
 <li>Tuning all six programs at these sizes took about 7 to 13 minutes on each GPU, because hundreds of versions are loaded and timed at full size.</li>
 <li>One machine of each kind was measured. The raw results are in <code>paper/results/gpus-*.json</code>.</li>
 </ul>
+<h2 id="google-colab-rasters-and-point-clouds-on-a-tesla-t4">Google Colab: rasters and point clouds on a Tesla T4</h2>
+<p>From <a href="https://github.com/BAHLOULMostafa/nova/blob/main/bench/geospatial_benchmark.ipynb"><code>bench/geospatial_benchmark.ipynb</code></a>, run on Google Colab on 2026-12-31 with Nova 1.0.2: 2 CPU threads and a Tesla T4. The notebook in the repository contains this run, and you can <a href="https://colab.research.google.com/github/BAHLOULMostafa/nova/blob/main/bench/geospatial_benchmark.ipynb">run it yourself in Colab</a>.
+Median ms of 3 rounds, lower is better, the fastest is bold. Every tool ran in its own process with the same number of CPU threads and made new output arrays in each call. Every result was checked first. Nova was tuned; tuning is not in the times.</p>
+<p><img alt="Hillshade, slope, NDVI, spread of near infrared, roughness and NDVI by land cover around Toubkal, made by Nova" loading="lazy" src="../images/colab-toubkal.jpg" /></p>
+<p><strong>Rasters around Toubkal, Morocco, CPU</strong> (elevation 3500 x 2900 cells of 30 m, Sentinel-2 4096 x 4096 cells of 10 m):</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova</th>
+<th>Numba</th>
+<th>GDAL</th>
+<th>terrio</th>
+<th>NumPy</th>
+<th>OpenCV</th>
+<th>SciPy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slope and hillshade</td>
+<td><strong>27.7</strong></td>
+<td>36.2</td>
+<td>125.5</td>
+<td>102.0</td>
+<td>448.2</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>TRI, TPI and roughness</td>
+<td>40.6</td>
+<td><strong>31.9</strong></td>
+<td>316.0</td>
+<td>108.0</td>
+<td>869.8</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>NDVI</td>
+<td>16.2</td>
+<td><strong>15.7</strong></td>
+<td>-</td>
+<td>-</td>
+<td>188.7</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>7 x 7 average and spread</td>
+<td>71.2</td>
+<td><strong>45.7</strong></td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>225.6</td>
+<td>1321</td>
+</tr>
+<tr>
+<td>Statistics by zone</td>
+<td>34.7</td>
+<td><strong>32.8</strong></td>
+<td>-</td>
+<td>-</td>
+<td>456.0</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Whole job, GeoTIFF to GeoTIFF</td>
+<td><strong>1033</strong></td>
+<td>1067</td>
+<td>1607</td>
+<td>1325</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="Raster jobs on the CPU: time of each tool compared with Nova" loading="lazy" src="../images/colab-rasters-cpu.png" /></p>
+<p><strong>The same on the Tesla T4</strong>, with the data already on the GPU, and with copying it in and the results out:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova</th>
+<th>CuPy</th>
+<th>Nova, with copies</th>
+<th>CuPy, with copies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slope and hillshade</td>
+<td><strong>0.63</strong></td>
+<td>0.96</td>
+<td><strong>44.0</strong></td>
+<td>44.1</td>
+</tr>
+<tr>
+<td>TRI, TPI and roughness</td>
+<td><strong>0.84</strong></td>
+<td>1.16</td>
+<td>60.9</td>
+<td><strong>59.1</strong></td>
+</tr>
+<tr>
+<td>NDVI</td>
+<td><strong>0.56</strong></td>
+<td>0.58</td>
+<td>43.5</td>
+<td><strong>41.4</strong></td>
+</tr>
+<tr>
+<td>7 x 7 average and spread</td>
+<td><strong>1.20</strong></td>
+<td>6.07</td>
+<td><strong>69.8</strong></td>
+<td>79.3</td>
+</tr>
+<tr>
+<td>Statistics by zone</td>
+<td><strong>2.76</strong></td>
+<td>77.0</td>
+<td><strong>22.3</strong></td>
+<td>99.3</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="Raster jobs on the Tesla T4: CuPy's time compared with Nova" loading="lazy" src="../images/colab-rasters-gpu.png" /></p>
+<p><img alt="Surface, height of trees and buildings, point density and a slice through the Autzen point cloud, made by Nova" loading="lazy" src="../images/colab-autzen.jpg" /></p>
+<p><strong>Autzen point cloud, 10.7 million points, CPU:</strong></p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova</th>
+<th>Numba</th>
+<th>PDAL</th>
+<th>terrio</th>
+<th>NumPy</th>
+<th>SciPy</th>
+<th>Open3D</th>
+<th>laspy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Statistics per cell</td>
+<td>236.9</td>
+<td><strong>192.3</strong></td>
+<td>1606</td>
+<td>426.5</td>
+<td>478.4</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Surface, ground, canopy models</td>
+<td>182.5</td>
+<td><strong>153.5</strong></td>
+<td>-</td>
+<td>1063</td>
+<td>401.4</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Height above ground</td>
+<td><strong>91.7</strong></td>
+<td>102.8</td>
+<td>-</td>
+<td>-</td>
+<td>845.0</td>
+<td>669.8</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Distance between flight lines</td>
+<td>2108</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td><strong>1377</strong></td>
+<td>1761</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Read a LAZ file</td>
+<td><strong>2999</strong></td>
+<td>-</td>
+<td>9882</td>
+<td>8640</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>6219</td>
+</tr>
+<tr>
+<td>Whole job, LAZ to GeoTIFF</td>
+<td><strong>4678</strong></td>
+<td>7133</td>
+<td>9949</td>
+<td>9733</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="Point-cloud jobs on the CPU: time of each tool compared with Nova" loading="lazy" src="../images/colab-points-cpu.png" /></p>
+<p><strong>The same on the Tesla T4:</strong></p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Nova</th>
+<th>CuPy</th>
+<th>Nova, with copies</th>
+<th>CuPy, with copies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Statistics per cell</td>
+<td><strong>3.10</strong></td>
+<td>43.6</td>
+<td><strong>48.8</strong></td>
+<td>93.0</td>
+</tr>
+<tr>
+<td>Surface, ground, canopy models</td>
+<td><strong>2.02</strong></td>
+<td>38.8</td>
+<td><strong>50.4</strong></td>
+<td>88.1</td>
+</tr>
+<tr>
+<td>Height above ground</td>
+<td><strong>0.93</strong></td>
+<td>22.3</td>
+<td><strong>48.5</strong></td>
+<td>73.9</td>
+</tr>
+<tr>
+<td>Distance between flight lines</td>
+<td>-</td>
+<td>-</td>
+<td>340.5</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="Point-cloud jobs on the Tesla T4: CuPy's time compared with Nova" loading="lazy" src="../images/colab-points-gpu.png" /></p>
+<ul>
+<li><strong>On this CPU, a Numba loop written by hand often wins:</strong> 1.6 times faster than Nova for the 7 x 7 average and spread, 1.3 times for TRI, TPI and roughness, and 1.2 times for two of the three point jobs. Nova is 1.3 times faster for slope and hillshade.</li>
+<li><strong>Against GDAL, PDAL and terrio,</strong> Nova is 1.3 to 1.6 times faster for the whole raster job with files, and 2.1 times faster for the whole point job. For the calculations alone it is 1.8 to 7.8 times faster.</li>
+<li><strong>Distance between flight lines:</strong> on the CPU, SciPy is 1.5 times faster than Nova and Open3D 1.2 times. On the GPU, Nova is 4 times faster than SciPy, copies included.</li>
+<li><strong>On the GPU with the data already there,</strong> Nova is faster than CuPy in every job except NDVI, where they are equal: 1.4 to 5 times for the maps, and 14 to 28 times for the jobs that add to cells or zones or look up heights. CuPy was used as most people use it, not with kernels written by hand.</li>
+<li><strong>Copies change the picture.</strong> For four of the five raster jobs, one single call with copies is slower on this GPU than on the CPU, and Nova and CuPy are equal in three of them. For the point clouds, Nova on the GPU is 1.9 to 4 times faster than the fastest CPU tool, copies included.</li>
+<li>One run on a shared computer: differences under about 10 % can change from run to run. Nova's full tests were not run on this GPU. The raw output is in <code>paper/results/colab-t4.txt</code>.</li>
+</ul>
+<p>Data: Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved); contains modified Copernicus Sentinel data 2024; © ESA WorldCover project 2021; Autzen point cloud from PDAL's sample data.</p>
 <h2 id="nova-against-numba-jax-taichi-and-triton">Nova against Numba, JAX, Taichi and Triton</h2>
 <p>From <code>bench/others.py</code> on the same laptop (Quadro T2000, i5-10400H), 2026-12-29. Median ms of 3 rounds, lower is better, the fastest is bold.
 Versions: Triton 3.8.0 with PyTorch 2.14.1, JAX 0.12.2, Taichi 1.7.4, Numba 0.68.1 with numba-cuda 0.30.4.
@@ -2577,7 +2847,7 @@ All tools worked on the same GPU tensors in one process and took turns. Each res
     <div class="pager"><a class="pn prev" href="5-examples.html"><small>Previous</small>Examples</a><a class="pn next" href="7-background.html"><small>Next</small>Background</a></div>
     <p class="edit"><a href="https://github.com/BAHLOULMostafa/nova/blob/main/docs/6-speed.md">Edit this page on GitHub</a></p>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul><li><a href="#result-terrain-maps-nova-against-gdal-terrio-and-numba">Result: terrain maps, Nova against GDAL, terrio and Numba</a></li><li><a href="#terrain-maps-geospatial-slope-and-hillshade">Terrain maps (geospatial): slope and hillshade</a></li><li><a href="#more-geospatial-work-and-point-clouds">More geospatial work and point clouds</a></li><li><a href="#real-data-lidar-sentinel-2-and-land-cover">Real data: LiDAR, Sentinel-2 and land cover</a></li><li><a href="#speed-on-a-laptop-cpu-4-cores-i5-10400h-avx2-median-ms-lower-is-better">Speed on a laptop CPU (4 cores, i5-10400H, AVX2, median ms, lower is better)</a></li><li><a href="#speed-on-the-first-workspaces-cpu-2-cores-xeon-26-ghz-median-ms-lower-is-better">Speed on the first workspace's CPU (2 cores, Xeon 2.6 GHz, median ms, lower is better)</a></li><li><a href="#matrix-multiplication-against-openblas">Matrix multiplication against OpenBLAS</a></li><li><a href="#gpu-speed">GPU speed</a></li><li><a href="#adding-steps-on-the-cpu-after-version-100">Adding steps on the CPU, after version 1.0.0</a></li><li><a href="#faster-cpu-code-in-version-102">Faster CPU code in version 1.0.2</a></li><li><a href="#three-gpus-a-laptops-an-rtx-4090-and-an-a100">Three GPUs: a laptop's, an RTX 4090 and an A100</a></li><li><a href="#nova-against-numba-jax-taichi-and-triton">Nova against Numba, JAX, Taichi and Triton</a></li><li><a href="#softmax-and-layer-normalization-inside-pytorch">Softmax and layer normalization, inside PyTorch</a></li><li><a href="#what-nova-could-do-for-ai-and-llm-training">What Nova could do for AI and LLM training</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul><li><a href="#result-terrain-maps-nova-against-gdal-terrio-and-numba">Result: terrain maps, Nova against GDAL, terrio and Numba</a></li><li><a href="#terrain-maps-geospatial-slope-and-hillshade">Terrain maps (geospatial): slope and hillshade</a></li><li><a href="#more-geospatial-work-and-point-clouds">More geospatial work and point clouds</a></li><li><a href="#real-data-lidar-sentinel-2-and-land-cover">Real data: LiDAR, Sentinel-2 and land cover</a></li><li><a href="#speed-on-a-laptop-cpu-4-cores-i5-10400h-avx2-median-ms-lower-is-better">Speed on a laptop CPU (4 cores, i5-10400H, AVX2, median ms, lower is better)</a></li><li><a href="#speed-on-the-first-workspaces-cpu-2-cores-xeon-26-ghz-median-ms-lower-is-better">Speed on the first workspace's CPU (2 cores, Xeon 2.6 GHz, median ms, lower is better)</a></li><li><a href="#matrix-multiplication-against-openblas">Matrix multiplication against OpenBLAS</a></li><li><a href="#gpu-speed">GPU speed</a></li><li><a href="#adding-steps-on-the-cpu-after-version-100">Adding steps on the CPU, after version 1.0.0</a></li><li><a href="#faster-cpu-code-in-version-102">Faster CPU code in version 1.0.2</a></li><li><a href="#three-gpus-a-laptops-an-rtx-4090-and-an-a100">Three GPUs: a laptop's, an RTX 4090 and an A100</a></li><li><a href="#google-colab-rasters-and-point-clouds-on-a-tesla-t4">Google Colab: rasters and point clouds on a Tesla T4</a></li><li><a href="#nova-against-numba-jax-taichi-and-triton">Nova against Numba, JAX, Taichi and Triton</a></li><li><a href="#softmax-and-layer-normalization-inside-pytorch">Softmax and layer normalization, inside PyTorch</a></li><li><a href="#what-nova-could-do-for-ai-and-llm-training">What Nova could do for AI and LLM training</a></li></ul></aside>
 </div>
 <footer><div class="wrap"><p><b>Nova 1.0.2</b> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE">Apache-2.0 license</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE-THIRD-PARTY.md">Third-party licenses</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova">GitHub</a></p></div></footer>
 <script src="../app.js"></script>

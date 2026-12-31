@@ -202,6 +202,12 @@ tr.nova td:first-child { font-weight: 600; }
 
 .gpus { margin-top: 40px; }
 .gpus h3 { margin: 0 0 8px; }
+.figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.figs figure { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.figs img { display: block; width: 100%; height: auto; padding: 10px; }
+.figs figcaption { background: var(--card); border-top: 1px solid var(--line); padding: 10px 14px; font-weight: 600; font-size: .92rem; }
+.doc img { max-width: 100%; height: auto; background: #fff; border-radius: 8px; }
+@media (max-width: 760px) { .figs { grid-template-columns: 1fr; } }
 .gpus > p:not(.note) { color: var(--ink-2); margin: 0 0 16px; max-width: 760px; }
 .gpus .tablewrap { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 12px; box-shadow: var(--shadow); }
 .gpus tr:last-child td { border-bottom: 0; }

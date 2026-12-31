@@ -37,10 +37,10 @@ The data files themselves are not in this repository; `bench/README.md` says how
 | Data | Used for | Credit and terms |
 |---|---|---|
 | LiDAR HD, one tile near Annecy | Point-cloud pictures and benchmarks | © IGN, [Etalab Open Licence 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
-| Sentinel-2 L2A, 15 September 2024 | NDVI and land-cover statistics | Contains modified Copernicus Sentinel data 2024 |
+| Sentinel-2 L2A, 15 September 2024 and (notebook, from Element 84's Earth Search) 29 July 2024 | NDVI and land-cover statistics | Contains modified Copernicus Sentinel data 2024 |
 | Copernicus DEM GLO-30 | Hillshade, curvature, real elevation map | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved |
 | ESA WorldCover 2021 v200 | Statistics by land cover | © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Autzen point cloud | Point-cloud pictures and benchmarks | PDAL's sample data |
+| Autzen point cloud | Point-cloud pictures and benchmarks | PDAL's sample data; provided by Aaron Reyna of Watershed Sciences, Inc., classified by Hobu, Inc. |
 
 ## 3. Software Nova uses
 Not included in Nova: you install these yourself, under their own licenses.

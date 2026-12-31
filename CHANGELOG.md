@@ -1,5 +1,9 @@
 # Changes
 
+## Not released yet
+- `bench/geospatial_benchmark.ipynb` now contains the results of a run on Google Colab (Tesla T4, 2 CPU threads). Its maps, charts and tables are in the README, the docs, the website and the article.
+- Website and citation: the Zenodo DOI for all versions.
+
 ## 1.0.2 (2026-12-31)
 Larger data, saved tuning, faster copies to the GPU and faster CPU code. Programs written for 1.0.0 and 1.0.1 run unchanged.
 

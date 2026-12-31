@@ -50,7 +50,7 @@ def page(i):
     body = re.sub(r'<pre><code(?: class="language-(\w+)")?>(.*?)</code></pre>',
                   lambda m: f'<div class="codebox"><button class="copy" type="button">Copy</button><pre><code>{highlight(m.group(2), m.group(1) or "")}</code></pre></div>', body, flags=re.S)
     body = re.sub(r"(<table>.*?</table>)", r'<div class="tablewrap">\1</div>', body, flags=re.S)
-    body = fix_links(body)
+    body = fix_links(body).replace('src="../website/images/', 'loading="lazy" src="../images/')
     cur = ' aria-current="page"'
     side = "\n".join(f'<li><a href="{d}"{cur if j == i else ""}>{t}</a></li>' for j, (_, d, t) in enumerate(PAGES))
     toc = "".join(f'<li><a href="#{t["id"]}">{t["name"]}</a></li>' for t in md.toc_tokens if t["level"] == 2)

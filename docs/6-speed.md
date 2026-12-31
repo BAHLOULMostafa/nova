@@ -504,6 +504,72 @@ Versions: CuPy 14.3.0, cuBLAS 13.11, clang 21 on the laptop and clang 18 on the 
 - Tuning all six programs at these sizes took about 7 to 13 minutes on each GPU, because hundreds of versions are loaded and timed at full size.
 - One machine of each kind was measured. The raw results are in `paper/results/gpus-*.json`.
 
+## Google Colab: rasters and point clouds on a Tesla T4
+From [`bench/geospatial_benchmark.ipynb`](../bench/geospatial_benchmark.ipynb), run on Google Colab on 2026-12-31 with Nova 1.0.2: 2 CPU threads and a Tesla T4. The notebook in the repository contains this run, and you can [run it yourself in Colab](https://colab.research.google.com/github/BAHLOULMostafa/nova/blob/main/bench/geospatial_benchmark.ipynb).
+Median ms of 3 rounds, lower is better, the fastest is bold. Every tool ran in its own process with the same number of CPU threads and made new output arrays in each call. Every result was checked first. Nova was tuned; tuning is not in the times.
+
+![Hillshade, slope, NDVI, spread of near infrared, roughness and NDVI by land cover around Toubkal, made by Nova](../website/images/colab-toubkal.jpg)
+
+**Rasters around Toubkal, Morocco, CPU** (elevation 3500 x 2900 cells of 30 m, Sentinel-2 4096 x 4096 cells of 10 m):
+
+| Work | Nova | Numba | GDAL | terrio | NumPy | OpenCV | SciPy |
+|---|---|---|---|---|---|---|---|
+| Slope and hillshade | **27.7** | 36.2 | 125.5 | 102.0 | 448.2 | - | - |
+| TRI, TPI and roughness | 40.6 | **31.9** | 316.0 | 108.0 | 869.8 | - | - |
+| NDVI | 16.2 | **15.7** | - | - | 188.7 | - | - |
+| 7 x 7 average and spread | 71.2 | **45.7** | - | - | - | 225.6 | 1321 |
+| Statistics by zone | 34.7 | **32.8** | - | - | 456.0 | - | - |
+| Whole job, GeoTIFF to GeoTIFF | **1033** | 1067 | 1607 | 1325 | - | - | - |
+
+![Raster jobs on the CPU: time of each tool compared with Nova](../website/images/colab-rasters-cpu.png)
+
+**The same on the Tesla T4**, with the data already on the GPU, and with copying it in and the results out:
+
+| Work | Nova | CuPy | Nova, with copies | CuPy, with copies |
+|---|---|---|---|---|
+| Slope and hillshade | **0.63** | 0.96 | **44.0** | 44.1 |
+| TRI, TPI and roughness | **0.84** | 1.16 | 60.9 | **59.1** |
+| NDVI | **0.56** | 0.58 | 43.5 | **41.4** |
+| 7 x 7 average and spread | **1.20** | 6.07 | **69.8** | 79.3 |
+| Statistics by zone | **2.76** | 77.0 | **22.3** | 99.3 |
+
+![Raster jobs on the Tesla T4: CuPy's time compared with Nova](../website/images/colab-rasters-gpu.png)
+
+![Surface, height of trees and buildings, point density and a slice through the Autzen point cloud, made by Nova](../website/images/colab-autzen.jpg)
+
+**Autzen point cloud, 10.7 million points, CPU:**
+
+| Work | Nova | Numba | PDAL | terrio | NumPy | SciPy | Open3D | laspy |
+|---|---|---|---|---|---|---|---|---|
+| Statistics per cell | 236.9 | **192.3** | 1606 | 426.5 | 478.4 | - | - | - |
+| Surface, ground, canopy models | 182.5 | **153.5** | - | 1063 | 401.4 | - | - | - |
+| Height above ground | **91.7** | 102.8 | - | - | 845.0 | 669.8 | - | - |
+| Distance between flight lines | 2108 | - | - | - | - | **1377** | 1761 | - |
+| Read a LAZ file | **2999** | - | 9882 | 8640 | - | - | - | 6219 |
+| Whole job, LAZ to GeoTIFF | **4678** | 7133 | 9949 | 9733 | - | - | - | - |
+
+![Point-cloud jobs on the CPU: time of each tool compared with Nova](../website/images/colab-points-cpu.png)
+
+**The same on the Tesla T4:**
+
+| Work | Nova | CuPy | Nova, with copies | CuPy, with copies |
+|---|---|---|---|---|
+| Statistics per cell | **3.10** | 43.6 | **48.8** | 93.0 |
+| Surface, ground, canopy models | **2.02** | 38.8 | **50.4** | 88.1 |
+| Height above ground | **0.93** | 22.3 | **48.5** | 73.9 |
+| Distance between flight lines | - | - | 340.5 | - |
+
+![Point-cloud jobs on the Tesla T4: CuPy's time compared with Nova](../website/images/colab-points-gpu.png)
+
+- **On this CPU, a Numba loop written by hand often wins:** 1.6 times faster than Nova for the 7 x 7 average and spread, 1.3 times for TRI, TPI and roughness, and 1.2 times for two of the three point jobs. Nova is 1.3 times faster for slope and hillshade.
+- **Against GDAL, PDAL and terrio,** Nova is 1.3 to 1.6 times faster for the whole raster job with files, and 2.1 times faster for the whole point job. For the calculations alone it is 1.8 to 7.8 times faster.
+- **Distance between flight lines:** on the CPU, SciPy is 1.5 times faster than Nova and Open3D 1.2 times. On the GPU, Nova is 4 times faster than SciPy, copies included.
+- **On the GPU with the data already there,** Nova is faster than CuPy in every job except NDVI, where they are equal: 1.4 to 5 times for the maps, and 14 to 28 times for the jobs that add to cells or zones or look up heights. CuPy was used as most people use it, not with kernels written by hand.
+- **Copies change the picture.** For four of the five raster jobs, one single call with copies is slower on this GPU than on the CPU, and Nova and CuPy are equal in three of them. For the point clouds, Nova on the GPU is 1.9 to 4 times faster than the fastest CPU tool, copies included.
+- One run on a shared computer: differences under about 10 % can change from run to run. Nova's full tests were not run on this GPU. The raw output is in `paper/results/colab-t4.txt`.
+
+Data: Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved); contains modified Copernicus Sentinel data 2024; © ESA WorldCover project 2021; Autzen point cloud from PDAL's sample data.
+
 ## Nova against Numba, JAX, Taichi and Triton
 From `bench/others.py` on the same laptop (Quadro T2000, i5-10400H), 2026-12-29. Median ms of 3 rounds, lower is better, the fastest is bold.
 Versions: Triton 3.8.0 with PyTorch 2.14.1, JAX 0.12.2, Taichi 1.7.4, Numba 0.68.1 with numba-cuda 0.30.4.

@@ -120,6 +120,24 @@ def speed():
     for f in ("realdata",):
         subprocess.run(["pdftoppm", "-png", "-r", "140", "-singlefile", f"{ROOT}/paper/figures/{f}.pdf", f"{OUT}/speed-{f}"], check=True); print("wrote", f"speed-{f}.png")
 
+def colab():
+    """the maps, charts and tables of bench/geospatial_benchmark.ipynb, as it was run on Google Colab: website/images/colab-*, paper/figures/colab-*.jpg and paper/results/colab-t4.txt"""
+    import base64, io, json
+    from PIL import Image
+    cells = json.load(open(ROOT + "/bench/geospatial_benchmark.ipynb"))["cells"]; text, pics = [], []
+    for c in cells:
+        for o in c.get("outputs", []):
+            if "image/png" in o.get("data", {}): pics.append(Image.open(io.BytesIO(base64.b64decode(o["data"]["image/png"]))))
+            elif (t := "".join(o.get("text", []))) and not t.startswith("Writing"): text.append(t.strip("\n"))
+    names = ["colab-toubkal", "colab-rasters-cpu", "colab-rasters-gpu", "colab-autzen", "colab-points-cpu", "colab-points-gpu"]
+    if len(pics) != len(names): sys.exit(f"expected {len(names)} pictures in the notebook, found {len(pics)}: run it again on a computer with a GPU")
+    for n, p in zip(names, pics):
+        im = Image.new("RGB", p.size, "white"); im.paste(p, mask=p.convert("RGBA").getchannel("A")); maps = n in ("colab-toubkal", "colab-autzen")
+        im.save(f"{OUT}/{n}.jpg", quality=88, optimize=True) if maps else im.quantize(64).save(f"{OUT}/{n}.png", optimize=True)
+        if maps: im.save(f"{ROOT}/paper/figures/{n}.jpg", quality=88, optimize=True)
+        print("wrote", n, im.size)
+    open(ROOT + "/paper/results/colab-t4.txt", "w").write("Output of bench/geospatial_benchmark.ipynb on Google Colab\n\n" + "\n\n".join(text) + "\n"); print("wrote colab-t4.txt")
+
 def data():
     """website/data.js: every measured time of the main tasks, read from paper/results/ (as the article's tables), for the website's chart"""
     import json, warnings; warnings.filterwarnings("ignore"); sys.path.insert(0, ROOT + "/paper"); import figures as F
@@ -149,6 +167,12 @@ def data():
                                                             ("Weighted-overlay suitability", "suitability"))])]
     out = [{"group": g, "tasks": [{"name": n, "times": [{"tool": F.short(t), "ms": v, "gpu": F.is_gpu(t), "nova": t.startswith("Nova")} for t, v in sorted(d.items(), key=lambda q: q[1])]}
                                   for n, d in rows]} for g, rows in tasks]
+    co = F.parse_colab()          # bench/geospatial_benchmark.ipynb: the CPU tools next to the GPU tools with their copies, then the GPU tools with the data in place
+    for part, what in (("rasters", "rasters around Toubkal, Morocco"), ("points", "LiDAR, Autzen, 10.7 M points")):
+        cpu, gpu = co[part, "cpu"], co[part, "gpu"]; row = lambda d, dev, end="": [{"tool": t + end if t != "Nova" else f"Nova, {dev}{end}", "ms": v, "gpu": dev == "GPU", "nova": t == "Nova"} for t, v in d.items()]
+        by_time = lambda r: sorted(r, key=lambda x: x["ms"])
+        out.append({"group": f"Google Colab (2 CPU threads, Tesla T4), {what}; GPU copies included", "tasks": [{"name": k, "times": by_time(row(d, "CPU") + row(gpu.get(k + " + copies", {}), "GPU", " (with copies)"))} for k, d in cpu.items()]})
+        out.append({"group": f"Google Colab (Tesla T4), {what}; data already on the GPU", "tasks": [{"name": k + ", data in place", "times": by_time(row(d, "GPU"))} for k, d in gpu.items() if "copies" not in k]})
     # the same programs on several GPUs (bench/gpus.py): the median of the rounds. "machine" marks these groups for the table below the chart
     names = dict(prepare="Image preparation, 3840 x 2160", edges="Edge detection, 3840 x 2160", terrain="Smoothing, slope and hillshade, 8192 x 8192", maps="Aspect, TRI, TPI and roughness, 8192 x 8192", points="20 million points to 4 rasters", matmul="Matrix multiplication, 4096 x 4096")
     for f, gpu, where in (("quadro-rtx-3000", "Quadro RTX 3000", "laptop"), ("rtx-4090", "RTX 4090", "rented"), ("a100", "A100", "rented")):
@@ -159,5 +183,5 @@ def data():
     print("wrote data.js,", sum(len(g["tasks"]) for g in out), "tasks")
 
 if __name__ == "__main__":
-    todo = sys.argv[1:] or ["terrain", "lidar", "c2c", "zonal", "speed", "data"]
+    todo = sys.argv[1:] or ["terrain", "lidar", "c2c", "zonal", "speed", "colab", "data"]
     for t in todo: globals()[t]()

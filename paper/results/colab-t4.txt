@@ -1,0 +1,85 @@
+Output of bench/geospatial_benchmark.ipynb on Google Colab
+
+Nova 1.0.2 | CPU threads: 2 | GPU: Tesla T4 
+GDAL: 3.13.4 | PDAL: 2.10.2
+
+Elevation: High Atlas around Toubkal, Copernicus 30 m, 3500 x 2900 cells, 402 to 4154 m
+Image: around Toubkal, Sentinel-2 10 m, 2024-07-29, 4096 x 4096 cells, 100% with data
+Land cover: Trees 19%, Shrubs 11%, Grass 54%, Crops 1%, Built-up 0%, Bare 15%, Water 0%
+
+All checks passed: relief, rugged, ndvi, focal, zonal
+
+Nova's tuning, once for all jobs: 81 s
+CPU done in 366 s
+
+CPU, ms (lower is better)                          Nova    Numba     GDAL   terrio   OpenCV    SciPy    NumPy   Fastest
+Slope and hillshade                                27.7     36.2    125.5    102.0        -        -    448.2   Nova, 1.3x faster than Numba
+TRI, TPI and roughness                             40.6     31.9    316.0    108.0        -        -    869.8   Numba, 1.3x faster than Nova
+NDVI                                               16.2     15.7        -        -        -        -    188.7   Numba = Nova (within 5%)
+7 x 7 average and spread                           71.2     45.7        -        -    225.6   1320.9        -   Numba, 1.6x faster than Nova
+Statistics by zone                                 34.7     32.8        -        -        -        -    456.0   Numba, 1.1x faster than Nova
+Whole job, GeoTIFF to GeoTIFF                    1032.8   1066.9   1607.1   1324.6        -        -        -   Nova = Numba (within 5%)
+
+The way that was fastest:
+   Nova: relief: tuned, rugged: tuned, ndvi: tuned, focal: tuned, zonal: tuned, job: GeoTIFF to GeoTIFF
+   GDAL: relief: 2 strips, rugged: 4 strips, job: GeoTIFF to GeoTIFF
+   terrio: relief: terrio.dem, rugged: terrio.dem, job: GeoTIFF to GeoTIFF
+
+Nova's tuning, once for all jobs: 74 s
+GPU done in 223 s
+
+Tesla T4, ms (lower is better)                     Nova     CuPy   Fastest
+Slope and hillshade                                0.63     0.96   Nova, 1.5x faster than CuPy
+Slope and hillshade + copies                       44.0     44.1   Nova = CuPy (within 5%)
+TRI, TPI and roughness                             0.84     1.16   Nova, 1.4x faster than CuPy
+TRI, TPI and roughness + copies                    60.9     59.1   CuPy = Nova (within 5%)
+NDVI                                               0.56     0.58   Nova = CuPy (within 5%)
+NDVI + copies                                      43.5     41.4   CuPy = Nova (within 5%)
+7 x 7 average and spread                           1.20     6.07   Nova, 5.1x faster than CuPy
+7 x 7 average and spread + copies                  69.8     79.3   Nova, 1.1x faster than CuPy
+Statistics by zone                                 2.76     77.0   Nova, 27.9x faster than CuPy
+Statistics by zone + copies                        22.3     99.3   Nova, 4.5x faster than CuPy
+
+Nova on the GPU against the fastest CPU tool (with the data already there / with copies):
+   Slope and hillshade                43.8x / 0.6x as fast as Nova
+   TRI, TPI and roughness             38.1x / 0.5x as fast as Numba
+   NDVI                               28.0x / 0.4x as fast as Numba
+   7 x 7 average and spread           38.2x / 0.7x as fast as Numba
+   Statistics by zone                 11.9x / 1.5x as fast as Numba
+
+Autzen stadium, Oregon (feet): 10,653,336 points, 74 MB as LAZ, 1552 x 1142 cells of 3, 7 points per filled cell
+Flight lines: 1,476,337 and 1,634,926 points, 60% of the first closer than 9 to the second
+
+Nova's tuning, once for all jobs: 115 s
+CPU done in 3126 s
+
+CPU, ms (lower is better)                          Nova    Numba     PDAL   terrio    laspy   Open3D    SciPy    NumPy   Fastest
+Statistics per cell                               236.9    192.3   1606.5    426.5        -        -        -    478.4   Numba, 1.2x faster than Nova
+Surface, ground, canopy models                    182.5    153.5        -   1063.4        -        -        -    401.4   Numba, 1.2x faster than Nova
+Height above ground                                91.7    102.8        -        -        -        -    669.8    845.0   Nova, 1.1x faster than Numba
+Distance between flight lines                    2108.4        -        -        -        -   1760.7   1377.4        -   SciPy, 1.3x faster than Open3D
+Read a LAZ file                                  2998.8        -   9881.8   8640.2   6219.2        -        -        -   Nova, 2.1x faster than laspy
+Whole job, LAZ to GeoTIFF                        4678.1   7132.8   9949.2   9733.0        -        -        -        -   Nova, 1.5x faster than Numba
+
+The way that was fastest:
+   Nova: grid: tuned, surfaces: tuned, hag: default, c2c: grid search, read: laz.py: laspy + Nova, job: laz.py, Nova, rasterio
+   PDAL: grid: writers.gdal, read: readers.las, job: readers.las, writers.gdal
+   terrio: grid: 2 bands, surfaces: one core, read: read_points, job: grid_points
+
+Nova's tuning, once for all jobs: 13 s
+GPU done in 244 s
+
+Tesla T4, ms (lower is better)                     Nova     CuPy   Fastest
+Statistics per cell                                3.10     43.6   Nova, 14.1x faster than CuPy
+Statistics per cell + copies                       48.8     93.0   Nova, 1.9x faster than CuPy
+Surface, ground, canopy models                     2.02     38.8   Nova, 19.2x faster than CuPy
+Surface, ground, canopy models + copies            50.4     88.1   Nova, 1.7x faster than CuPy
+Height above ground                                0.93     22.3   Nova, 23.9x faster than CuPy
+Height above ground + copies                       48.5     73.9   Nova, 1.5x faster than CuPy
+Distance between flight lines + copies            340.5        -   Nova
+
+Nova on the GPU against the fastest CPU tool (with the data already there / with copies):
+   Statistics per cell                61.9x / 3.9x as fast as Numba
+   Surface, ground, canopy models     76.1x / 3.0x as fast as Numba
+   Height above ground                98.2x / 1.9x as fast as Nova
+   Distance between flight lines          - / 4.0x as fast as SciPy
