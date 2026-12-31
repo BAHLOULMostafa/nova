@@ -184,7 +184,7 @@ gpu(*args)               <span class="c"># NumPy arrays are copied in and out; P
         <li>Copies to the GPU can cost more than the calculation: 55&nbsp;ms to copy the 53 million points, 43&nbsp;ms to grid them. Nova's GPU still won every task with copies included, but for height above ground only by 1.2&times; over its CPU code.</li>
         <li>Reading LAZ files: Nova's reader is 2.5&times; faster than terrio read in 8 threads over strips of a COPC tile (7.7&times; faster than its one-core <code>read_points</code>). Most of that gain comes from the Rust decoder lazrs, used through laspy; Nova's own part is turning the records into points (0.08&nbsp;s instead of 1.1&nbsp;s in NumPy).</li>
         <li>Nova only calculates: writing files, reprojection and vectors are for GDAL, rasterio or terrio. With GeoTIFF files read and written, Nova is 3.5&times; faster than <code>gdaldem</code> for slope and hillshade with missing cells; for the calculation alone, with equal threads and new output arrays for both, Nova is 4.6 to 14.5&times; faster (without missing cells).</li>
-        <li>All numbers come from one laptop. Nova is experimental, tested on one CPU family and one GPU.</li>
+        <li>All numbers on this page come from one laptop. Nova is experimental. Its GPU code was also tested on a Quadro RTX 3000, an RTX 4090 and an A100: <a href="docs/6-speed.html#three-gpus-a-laptops-an-rtx-4090-and-an-a100">results</a>.</li>
       </ul>
     </details>
   </div>
