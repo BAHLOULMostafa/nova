@@ -1606,7 +1606,7 @@ Hand-written CUDA (<code>bench/hand.cu</code>) got its best block size and the b
   In a check on battery power the tuner chose cuBLAS at 1500 and 2048, and Nova's engine at 128, 384 and 1024. The full benchmark has not been repeated with this choice yet.</li>
 <li><strong>Matrix steps inside a longer pipeline</strong> now keep the fast engine. Before, a step of the same size after the multiplication, such as <code>t[i, j] - 3.0</code>, turned it into a plain loop.
   One example of three steps at size 512 went from 52 to 2-3 ms on the CPU (not tuned), and from 0.82 to 0.15 ms on the GPU (tuned). This compares Nova only with its older version.</li>
-<li>Only cuBLAS 12.0 (2023), square f32 matrices and this one GPU were tested. Newer cuBLAS versions and other GPUs may give a different picture.</li>
+<li>Only cuBLAS 12.0 (2023), square f32 matrices and this one GPU were tested here. With cuBLAS 13.11 and size 4096, cuBLAS was faster on all three GPUs of <a href="#three-gpus-a-laptops-an-rtx-4090-and-an-a100">the next section</a>.</li>
 <li>When images are copied in and out of ordinary memory for each call, the CPU is faster than the GPU.</li>
 </ul>
 <h3 id="how-it-gets-fast">How it gets fast</h3>
@@ -1618,6 +1618,221 @@ Hand-written CUDA (<code>bench/hand.cu</code>) got its best block size and the b
 - For softmax and similar steps, the threads of a block share one row: they add up its parts, combine them, and use the result, all in one kernel.
 - <code>exp</code>, <code>log</code>, <code>sin</code>, <code>cos</code> and <code>pow</code> are Nova's own on the GPU, at most 3 units off in the last digit in the tests. The f32 versions of <code>exp</code> and <code>log</code> are also used on the CPU.
 - For matrices, each thread keeps a tile of the result in registers and requests the next data early.</p>
+<h2 id="three-gpus-a-laptops-an-rtx-4090-and-an-a100">Three GPUs: a laptop's, an RTX 4090 and an A100</h2>
+<p>From <code>bench/gpus.py</code>, 2026-12-31: the same Nova programs on a laptop's Quadro RTX 3000 (Turing, 6 GB) and on two rented GPUs, an RTX 4090 (Ada, 24 GB) and an A100 (Ampere, 40 GB).
+Median ms of 3 rounds, lower is better, the fastest is bold. The arrays are already on the GPU; copies, compiling and tuning are not included.
+Every result was checked against NumPy first. Before the benchmark, all of <code>tests/test_gpu.py</code> passed on each of the three GPUs.
+Versions: CuPy 14.3.0, cuBLAS 13.11, clang 21 on the laptop and clang 18 on the rented machines. In this table Nova never uses cuBLAS.
+"Nova, tuned on the RTX 3000" runs on the other GPUs with the settings that <code>tune()</code> found on the laptop.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>GPU</th>
+<th>Nova, tuned</th>
+<th>Nova, not tuned</th>
+<th>Nova, tuned on the RTX 3000</th>
+<th>CUDA by hand</th>
+<th>CuPy</th>
+<th>cuBLAS 13.11</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Image preparation, 3840 x 2160</td>
+<td>Quadro RTX 3000 (laptop)</td>
+<td>0.552</td>
+<td><strong>0.549</strong></td>
+<td>same as tuned</td>
+<td>0.583</td>
+<td>0.825</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Image preparation, 3840 x 2160</td>
+<td>RTX 4090</td>
+<td>0.144</td>
+<td>0.144</td>
+<td>0.144</td>
+<td><strong>0.143</strong></td>
+<td>0.150</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Image preparation, 3840 x 2160</td>
+<td>A100 SXM4 40 GB</td>
+<td><strong>0.121</strong></td>
+<td><strong>0.121</strong></td>
+<td><strong>0.121</strong></td>
+<td>0.127</td>
+<td>0.179</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Edge detection, 3840 x 2160</td>
+<td>Quadro RTX 3000 (laptop)</td>
+<td><strong>0.687</strong></td>
+<td>0.704</td>
+<td>same as tuned</td>
+<td>0.965</td>
+<td>2.055</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Edge detection, 3840 x 2160</td>
+<td>RTX 4090</td>
+<td><strong>0.151</strong></td>
+<td>0.154</td>
+<td>0.159</td>
+<td>0.220</td>
+<td>0.353</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Edge detection, 3840 x 2160</td>
+<td>A100 SXM4 40 GB</td>
+<td><strong>0.144</strong></td>
+<td>0.152</td>
+<td>0.177</td>
+<td>0.225</td>
+<td>0.504</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Smoothing, slope and hillshade, 8192 x 8192</td>
+<td>Quadro RTX 3000 (laptop)</td>
+<td><strong>5.596</strong></td>
+<td>5.897</td>
+<td>same as tuned</td>
+<td>8.048</td>
+<td>28.7</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Smoothing, slope and hillshade, 8192 x 8192</td>
+<td>RTX 4090</td>
+<td><strong>0.889</strong></td>
+<td>0.902</td>
+<td>0.907</td>
+<td>1.470</td>
+<td>7.080</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Smoothing, slope and hillshade, 8192 x 8192</td>
+<td>A100 SXM4 40 GB</td>
+<td><strong>0.863</strong></td>
+<td>0.935</td>
+<td><strong>0.863</strong></td>
+<td>1.460</td>
+<td>5.283</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Aspect, TRI, TPI and roughness, 8192 x 8192</td>
+<td>Quadro RTX 3000 (laptop)</td>
+<td><strong>6.325</strong></td>
+<td>6.984</td>
+<td>same as tuned</td>
+<td>-</td>
+<td>240.4</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Aspect, TRI, TPI and roughness, 8192 x 8192</td>
+<td>RTX 4090</td>
+<td><strong>1.497</strong></td>
+<td>1.500</td>
+<td>1.507</td>
+<td>-</td>
+<td>65.3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Aspect, TRI, TPI and roughness, 8192 x 8192</td>
+<td>A100 SXM4 40 GB</td>
+<td>1.200</td>
+<td>1.251</td>
+<td><strong>1.148</strong></td>
+<td>-</td>
+<td>47.2</td>
+<td>-</td>
+</tr>
+<tr>
+<td>20 million points to 4 rasters</td>
+<td>Quadro RTX 3000 (laptop)</td>
+<td><strong>6.819</strong></td>
+<td>6.994</td>
+<td>same as tuned</td>
+<td>-</td>
+<td>35.0</td>
+<td>-</td>
+</tr>
+<tr>
+<td>20 million points to 4 rasters</td>
+<td>RTX 4090</td>
+<td><strong>1.120</strong></td>
+<td>1.435</td>
+<td>1.176</td>
+<td>-</td>
+<td>8.319</td>
+<td>-</td>
+</tr>
+<tr>
+<td>20 million points to 4 rasters</td>
+<td>A100 SXM4 40 GB</td>
+<td><strong>1.409</strong></td>
+<td>1.420</td>
+<td>1.652</td>
+<td>-</td>
+<td>9.002</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Matrices, 4096 x 4096</td>
+<td>Quadro RTX 3000 (laptop)</td>
+<td>37.0</td>
+<td>40.8</td>
+<td>same as tuned</td>
+<td>-</td>
+<td>-</td>
+<td><strong>33.1</strong></td>
+</tr>
+<tr>
+<td>Matrices, 4096 x 4096</td>
+<td>RTX 4090</td>
+<td>3.225</td>
+<td>3.748</td>
+<td>3.223</td>
+<td>-</td>
+<td>-</td>
+<td><strong>2.616</strong></td>
+</tr>
+<tr>
+<td>Matrices, 4096 x 4096</td>
+<td>A100 SXM4 40 GB</td>
+<td>8.088</td>
+<td>7.989</td>
+<td>8.085</td>
+<td>-</td>
+<td>-</td>
+<td><strong>7.285</strong></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>The same programs run correctly and fast on three generations of GPU</strong>, without changes.</li>
+<li><strong>Against hand-written CUDA:</strong> equal within 6% for image preparation. For edge detection and slope with hillshade, the hand-written code takes 1.4 to 1.7 times as long. As above, it does not use shared-memory tiles, so an expert could close this gap.
+  Hand-written code was not tried for the four maps and the points.</li>
+<li><strong>Against CuPy:</strong> 1.04 to 1.5 times for image preparation, which CuPy can merge into one kernel, and 2.3 to 8 times for edges, slope and points. The gap of 38 to 44 times for the four maps is not a fair picture of the GPU's limits:
+  the CuPy version is written as plain array expressions, so each small operation reads and writes the whole map.</li>
+<li><strong>Nova loses to cuBLAS</strong> at this matrix size on all three GPUs: it takes 11 to 23% longer.</li>
+<li><strong>How much tuning helps:</strong> often little. Without it, 13 of the 18 cases are within 6% of the tuned version. The largest losses are on the RTX 4090: 28% for points and 16% for matrices.</li>
+<li><strong>Settings from another GPU are not always good:</strong> on the RTX 4090 they cost at most 5%, but on the A100 23% for edges and 17% for points, more than not tuning at all. So tune on the GPU that will do the work, or don't tune.</li>
+<li><strong>The tuner is not perfect:</strong> on the A100 the laptop's settings were 4% faster for the four maps than the ones tuned there, and for matrices no tuning was 1% faster.</li>
+<li>Tuning all six programs at these sizes took about 7 to 13 minutes on each GPU, because hundreds of versions are loaded and timed at full size.</li>
+<li>One machine of each kind was measured. The raw results are in <code>paper/results/gpus-*.json</code>.</li>
+</ul>
 <h2 id="nova-against-numba-jax-taichi-and-triton">Nova against Numba, JAX, Taichi and Triton</h2>
 <p>From <code>bench/others.py</code> on the same laptop (Quadro T2000, i5-10400H), 2026-12-29. Median ms of 3 rounds, lower is better, the fastest is bold.
 Versions: Triton 3.8.0 with PyTorch 2.14.1, JAX 0.12.2, Taichi 1.7.4, Numba 0.68.1 with numba-cuda 0.30.4.
@@ -2113,7 +2328,7 @@ All tools worked on the same GPU tensors in one process and took turns. Each res
     <div class="pager"><a class="pn prev" href="5-examples.html"><small>Previous</small>Examples</a><a class="pn next" href="7-background.html"><small>Next</small>Background</a></div>
     <p class="edit"><a href="https://github.com/BAHLOULMostafa/nova/blob/main/docs/6-speed.md">Edit this page on GitHub</a></p>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul><li><a href="#result-terrain-maps-nova-against-gdal-terrio-and-numba">Result: terrain maps, Nova against GDAL, terrio and Numba</a></li><li><a href="#terrain-maps-geospatial-slope-and-hillshade">Terrain maps (geospatial): slope and hillshade</a></li><li><a href="#more-geospatial-work-and-point-clouds">More geospatial work and point clouds</a></li><li><a href="#real-data-lidar-sentinel-2-and-land-cover">Real data: LiDAR, Sentinel-2 and land cover</a></li><li><a href="#speed-on-a-laptop-cpu-4-cores-i5-10400h-avx2-median-ms-lower-is-better">Speed on a laptop CPU (4 cores, i5-10400H, AVX2, median ms, lower is better)</a></li><li><a href="#speed-on-the-first-workspaces-cpu-2-cores-xeon-26-ghz-median-ms-lower-is-better">Speed on the first workspace's CPU (2 cores, Xeon 2.6 GHz, median ms, lower is better)</a></li><li><a href="#matrix-multiplication-against-openblas">Matrix multiplication against OpenBLAS</a></li><li><a href="#gpu-speed">GPU speed</a></li><li><a href="#nova-against-numba-jax-taichi-and-triton">Nova against Numba, JAX, Taichi and Triton</a></li><li><a href="#softmax-and-layer-normalization-inside-pytorch">Softmax and layer normalization, inside PyTorch</a></li><li><a href="#what-nova-could-do-for-ai-and-llm-training">What Nova could do for AI and LLM training</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul><li><a href="#result-terrain-maps-nova-against-gdal-terrio-and-numba">Result: terrain maps, Nova against GDAL, terrio and Numba</a></li><li><a href="#terrain-maps-geospatial-slope-and-hillshade">Terrain maps (geospatial): slope and hillshade</a></li><li><a href="#more-geospatial-work-and-point-clouds">More geospatial work and point clouds</a></li><li><a href="#real-data-lidar-sentinel-2-and-land-cover">Real data: LiDAR, Sentinel-2 and land cover</a></li><li><a href="#speed-on-a-laptop-cpu-4-cores-i5-10400h-avx2-median-ms-lower-is-better">Speed on a laptop CPU (4 cores, i5-10400H, AVX2, median ms, lower is better)</a></li><li><a href="#speed-on-the-first-workspaces-cpu-2-cores-xeon-26-ghz-median-ms-lower-is-better">Speed on the first workspace's CPU (2 cores, Xeon 2.6 GHz, median ms, lower is better)</a></li><li><a href="#matrix-multiplication-against-openblas">Matrix multiplication against OpenBLAS</a></li><li><a href="#gpu-speed">GPU speed</a></li><li><a href="#three-gpus-a-laptops-an-rtx-4090-and-an-a100">Three GPUs: a laptop's, an RTX 4090 and an A100</a></li><li><a href="#nova-against-numba-jax-taichi-and-triton">Nova against Numba, JAX, Taichi and Triton</a></li><li><a href="#softmax-and-layer-normalization-inside-pytorch">Softmax and layer normalization, inside PyTorch</a></li><li><a href="#what-nova-could-do-for-ai-and-llm-training">What Nova could do for AI and LLM training</a></li></ul></aside>
 </div>
 <footer><div class="wrap"><p><b>Nova 1.0.0</b> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE">Apache-2.0 license</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE-THIRD-PARTY.md">Third-party licenses</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova">GitHub</a></p></div></footer>
 <script src="../app.js"></script>

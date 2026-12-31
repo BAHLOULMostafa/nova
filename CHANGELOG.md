@@ -1,5 +1,12 @@
 # Changes
 
+## Not released yet
+- Fixed: with newer clang versions (seen with 21) and no CUDA toolkit, GPU programs that use sums over rows, such as softmax, did not compile
+  (`needs target feature ptx60`). Nova now asks for PTX 6.0 or newer. `tests/test_nova.py` checks this for five kinds of GPU, also without a GPU.
+- `tests/test_gpu.py`: versions of `terrain_nodata` that need too many registers for their block are skipped, as `tune()` already did.
+- `bench/gpus.py`: the same programs on several GPUs, against CuPy, hand-written CUDA and cuBLAS, with settings tuned on that GPU and on another one.
+- Article: the related work now says how Halide, Futhark and Dex check programs. It wrongly said that none of the related tools does.
+
 ## 1.0.0 (2026-12-30)
 The first complete version. Everything below is checked by the tests (`tests/`), on a CPU and on a real NVIDIA GPU.
 

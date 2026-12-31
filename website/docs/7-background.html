@@ -61,7 +61,7 @@
 - <strong>maps and terrain (geospatial)</strong>: slope and hillshade from elevation data</p>
 <p>Nova is not meant to replace Python, NumPy or PyTorch. It does the heavy calculation, and Python does everything else.</p>
 <p><strong>How to use it:</strong> see the <a href="index.html">documentation</a>.</p>
-<p><strong>Status:</strong> experimental. The CPU mode is tested. The CUDA kernels have run correctly on one real GPU (Quadro T2000).</p>
+<p><strong>Status:</strong> experimental. The CPU mode is tested. The CUDA kernels have run correctly on four real GPUs (Quadro T2000, Quadro RTX 3000, RTX 4090 and A100).</p>
 <div class="codebox"><button class="copy" type="button">Copy</button><pre><code>kernel to_float(a: Gpu[u8, H, W], out: mut Gpu[f32, H, W]) {
     out[y, x] = f32(a[y, x]) / 255.0
 }
@@ -79,7 +79,7 @@ pipeline soften(img: Gpu[u8, H, W], out: mut Gpu[f32, H, W]) {
 It can't beat CUDA itself, because Nova's GPU code runs on the same NVIDIA system. An expert with enough time could write CUDA code that is as fast as Nova's, or faster.</p>
 <ul>
 <li><strong>Where Nova is better:</strong> you write a few simple lines, and Nova creates and tests many fast versions. It also checks for out-of-range indexes and data races before running.</li>
-<li><strong>Where CUDA is better:</strong> it can do much more, because Nova only does array calculations. CUDA is also proven on many GPUs, while Nova is experimental and has been tested on only one.</li>
+<li><strong>Where CUDA is better:</strong> it can do much more, because Nova only does array calculations. CUDA is also proven on many GPUs, while Nova is experimental and has been tested on four.</li>
 <li>The hand-written image code didn't use all the expert tricks that Nova uses, so that comparison is a bit easy for Nova. The numbers are in <a href="6-speed.html#gpu-speed">6. Speed</a>.</li>
 </ul>
 <h2 id="why-it-is-used-from-python">Why it is used from Python</h2>
