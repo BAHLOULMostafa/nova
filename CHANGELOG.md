@@ -5,6 +5,7 @@
   Nova works out the overlap from the program, puts statistics by zone together from the parts, and refuses programs that can't be cut, with the reason.
   Example: a raster of 24000 x 24000 cells (2.3 GB) with at most 1.5 GB of memory for the whole process.
 - New: `tune(..., save=True)` keeps the result for later runs of the same program, sizes and computer. For edge detection on a 3840 x 2160 image, 31 s of tuning became 0.01 s on the CPU, and 52 s became 1.4 s on the GPU.
+- Saved tuning results are only used if the tuner itself could have chosen them. Before, a damaged file could crash or hang a matrix product.
 - New: `gpu.array(shape, dtype)` makes NumPy arrays in pinned memory. With arrays that are used again, GPU calls with copies took 24 to 26 % less time on a Quadro T2000 (4096 x 4096 cells).
 - `examples/terrain.py` takes its overlap from the program too, instead of from a table.
 

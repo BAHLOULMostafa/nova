@@ -1249,7 +1249,11 @@ class Saved:
         with open(tmp, "w") as f: json.dump({**self.about, "seconds": seconds, "settings": settings}, f, indent=1)
         os.replace(tmp, self.path)
 
+# What tune() tries. Settings from a file are only used if they are in these lists: others, such as kc=0, could crash or never end.
 WIDE = "-mprefer-vector-width=512"
+BANDS = 8, 16, 32, 64
+ENGINE = [(("wide", wide), ("kc", kc), ("pack", pack), ("mc", mc)) for wide in (True, False)          # the matrix engine
+          for pack, kc, mc in ((0, 384, 32), (0, 512, 32), (1, 384, 32), (1, 512, 32), (1, 512, 64), (2, 384, 48), (2, 512, 32))]
 class Compiled:
     """A pipeline ready to call with NumPy arrays (outputs are arguments too)."""
     def __init__(self, prog, P, plan=None, threads=0, flags=(), band=None, mm=()):
@@ -1274,9 +1278,9 @@ class Compiled:
     def use_saved(self, found):
         """Use settings from a file, if they are ones that tune() could have chosen. True if so."""
         try:
-            (plan, threads, flags, band, mm), self.time = found; mm = tuple((k, v) for k, v in mm); whole = lambda v, most: isinstance(v, int) and 0 <= v <= most
-            if not (must_keep(self.P) <= set(plan) <= set(self.P.temps) and whole(threads, 4096) and flags in ([], [WIDE]) and whole(band, 4096)
-                    and all(k in ("wide", "kc", "pack", "mc", "scatter") and whole(v, 4096) for k, v in mm)): return False
+            (plan, threads, flags, band, mm), self.time = found; mm = tuple((k, v) for k, v in mm); engine = {k: v for k, v in mm if k != "scatter"}; scatter = [v for k, v in mm if k == "scatter"]
+            if not (must_keep(self.P) <= set(plan) <= set(self.P.temps) and all(isinstance(v, int) for v in (threads, band, *dict(mm).values())) and 0 <= threads <= 4096 and flags in ([], [WIDE])
+                    and band in (0, *BANDS) and len(mm) == len(dict(mm)) and engine in ({}, *map(dict, ENGINE)) and (not scatter or self.P.scatter and scatter[0] in (1, 2))): return False
             self.set(plan, threads, flags, band, mm); return True
         except (ValueError, TypeError, TooBig): return False
     def tune(self, *args, log=None, reps=7, save=False):
@@ -1317,13 +1321,11 @@ class Compiled:
                     cur = nxt
         cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
         for plan, _, _, band, _ in sorted(seen, key=seen.get)[:3]:
-            for bd in ((8, 16, 32, 64) if band else (0,)):
+            for bd in (BANDS if band else (0,)):
                 for fl in ((), (WIDE,)): t(plan, 0, fl, bd)
         b = min(seen, key=seen.get)
         if any(as_matmul(P, set(P.outs) | b[0], n) for n in P.order if n in b[0] or n in P.outs):
-            for wide in (True, False):
-                for pack, kc, mc in ((0, 384, 32), (0, 512, 32), (1, 384, 32), (1, 512, 32), (1, 512, 64), (2, 384, 48), (2, 512, 32)):
-                    t(b[0], 0, (), b[3], (("wide", wide), ("kc", kc), ("pack", pack), ("mc", mc)))
+            for mm in ENGINE: t(b[0], 0, (), b[3], mm)
             b = min(seen, key=seen.get)
         if P.scatter:        # += / max= / min=: own copies per thread, or atomic operations
             for sp in (1, 2): t(b[0], 0, b[2], b[3], tuple(sorted({**dict(b[4]), "scatter": sp}.items())))

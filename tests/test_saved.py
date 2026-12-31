@@ -40,6 +40,15 @@ for text in bad:
 ok(not [x for x in os.listdir(os.environ["NOVA_CACHE"]) if ".tune.json." in x], "no temporary files are left")
 soft = nova.load(ROOT + "/examples/ai.nova")["softmax"]; x = np.random.default_rng(1).random((32, 16), "f4"); y = np.zeros_like(x); soft.tune(x, y, reps=1, save=True); p = soft.saved_tuning((x, y)).path; d = json.load(open(p)); d["settings"][0] = []
 json.dump(d, open(p, "w")); ok(not nova.load(ROOT + "/examples/ai.nova")["softmax"].tune(x, y, reps=1, save=True).from_file, "a plan without the arrays that every version stores is not used")
+# numbers that look right but that the tuner never tries: kc=0 never ended, and mc=0 crashed
+im = nova.load(ROOT + "/examples/image.nova"); mul = lambda: im["matmul"]; D = dict(N=40, M=30, K=20)
+ms = [np.ones([D[d] for d in t.dims], "f4") for t in mul().P.params.values()]; m = mul(); base = dict(nova.ENGINE[0])
+for e in nova.ENGINE: m = mul(); ok(m.use_saved(json.loads(json.dumps([[sorted(m.plan), 0, [], 0, e], 1.0]))) and m.mm == e, f"a setting that the tuner tries: {e}")
+for mm in ([*{**base, k: v}.items()] for k, v in (("kc", 0), ("mc", 0), ("kc", 1), ("mc", 33), ("kc", 384.0), ("pack", 3), ("wide", 2), ("scatter", 1), ("scatter", 0))):
+    ok(mul().use_saved(([sorted(m.plan), 0, [], 0, mm], 1.0)) is False, f"not used: {mm}")
+ok(mul().use_saved(([sorted(m.plan), 0, [], 0, [("kc", 384)]], 1.0)) is False and mul().use_saved(([sorted(m.plan), 0, [], 0, [*base.items(), ("kc", 384)]], 1.0)) is False, "too few or repeated settings")
+for bd in (1, 7, 4096, 32.0): ok(fresh().use_saved(([plan, 0, [], bd, []], 1.0)) is False, f"not used: {bd} rows at a time")
+file = m.saved_tuning(ms); file.write([sorted(m.plan), 0, [], 0, [*{**base, "mc": 0}.items()]], 1.0); f = mul().tune(*ms, reps=1, save=True); ok(not f.from_file and mul().tune(*ms, save=True).from_file, "a matrix product tunes again and is saved")
 # ---- the command line
 r = subprocess.run([sys.executable, ROOT + "/nova.py", "tune", ROOT + "/examples/zonal.nova", "histogram", "H=50", "W=60", "B=9", "--save"], text=True, capture_output=True); ok(r.returncode == 0, r.stderr[-300:])
 v, n = np.zeros((50, 60), "f4"), np.zeros(9, "i4"); ok(nova.load(ROOT + "/examples/zonal.nova")["histogram"].tune(v, 0.0, 1.0, n, save=True).from_file, "nova tune --save is found from Python")
