@@ -241,6 +241,7 @@ if "other" in PARTS:
             cases.append(((z, TR.CELL, *TR.SUN, TR.ND, *o), [list(TR.reference(z, name.startswith("terrain"), TR.ND)), cpu]))
         for c in cfgs:
             pipe = nova_gpu.GpuPipeline(gpu, P, config=c)
+            if not pipe.usable(): skipped += 1; pipe.close(); continue       # too many registers for its block, as in tune()
             for a_, wants_ in cases: check(name, pipe, a_, wants_, pipe.blocks()[:2], 2e-3)
             pipe.close()
 

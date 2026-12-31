@@ -384,7 +384,7 @@ In this table Nova uses only its own engine:
   In a check on battery power the tuner chose cuBLAS at 1500 and 2048, and Nova's engine at 128, 384 and 1024. The full benchmark has not been repeated with this choice yet.
 - **Matrix steps inside a longer pipeline** now keep the fast engine. Before, a step of the same size after the multiplication, such as `t[i, j] - 3.0`, turned it into a plain loop.
   One example of three steps at size 512 went from 52 to 2-3 ms on the CPU (not tuned), and from 0.82 to 0.15 ms on the GPU (tuned). This compares Nova only with its older version.
-- Only cuBLAS 12.0 (2023), square f32 matrices and this one GPU were tested. Newer cuBLAS versions and other GPUs may give a different picture.
+- Only cuBLAS 12.0 (2023), square f32 matrices and this one GPU were tested here. With cuBLAS 13.11 and size 4096, cuBLAS was faster on all three GPUs of [the next section](#three-gpus-a-laptops-an-rtx-4090-and-an-a100).
 - When images are copied in and out of ordinary memory for each call, the CPU is faster than the GPU.
 
 ### How it gets fast
@@ -396,6 +396,46 @@ In this table Nova uses only its own engine:
 - For softmax and similar steps, the threads of a block share one row: they add up its parts, combine them, and use the result, all in one kernel.
 - `exp`, `log`, `sin`, `cos` and `pow` are Nova's own on the GPU, at most 3 units off in the last digit in the tests. The f32 versions of `exp` and `log` are also used on the CPU.
 - For matrices, each thread keeps a tile of the result in registers and requests the next data early.
+
+## Three GPUs: a laptop's, an RTX 4090 and an A100
+From `bench/gpus.py`, 2026-12-31: the same Nova programs on a laptop's Quadro RTX 3000 (Turing, 6 GB) and on two rented GPUs, an RTX 4090 (Ada, 24 GB) and an A100 (Ampere, 40 GB).
+Median ms of 3 rounds, lower is better, the fastest is bold. The arrays are already on the GPU; copies, compiling and tuning are not included.
+Every result was checked against NumPy first. Before the benchmark, all of `tests/test_gpu.py` passed on each of the three GPUs.
+Versions: CuPy 14.3.0, cuBLAS 13.11, clang 21 on the laptop and clang 18 on the rented machines. In this table Nova never uses cuBLAS.
+"Nova, tuned on the RTX 3000" runs on the other GPUs with the settings that `tune()` found on the laptop.
+
+| Work | GPU | Nova, tuned | Nova, not tuned | Nova, tuned on the RTX 3000 | CUDA by hand | CuPy | cuBLAS 13.11 |
+|---|---|---|---|---|---|---|---|
+| Image preparation, 3840 x 2160 | Quadro RTX 3000 (laptop) | 0.552 | **0.549** | same as tuned | 0.583 | 0.825 | - |
+| Image preparation, 3840 x 2160 | RTX 4090 | 0.144 | 0.144 | 0.144 | **0.143** | 0.150 | - |
+| Image preparation, 3840 x 2160 | A100 SXM4 40 GB | **0.121** | **0.121** | **0.121** | 0.127 | 0.179 | - |
+| Edge detection, 3840 x 2160 | Quadro RTX 3000 (laptop) | **0.687** | 0.704 | same as tuned | 0.965 | 2.055 | - |
+| Edge detection, 3840 x 2160 | RTX 4090 | **0.151** | 0.154 | 0.159 | 0.220 | 0.353 | - |
+| Edge detection, 3840 x 2160 | A100 SXM4 40 GB | **0.144** | 0.152 | 0.177 | 0.225 | 0.504 | - |
+| Smoothing, slope and hillshade, 8192 x 8192 | Quadro RTX 3000 (laptop) | **5.596** | 5.897 | same as tuned | 8.048 | 28.7 | - |
+| Smoothing, slope and hillshade, 8192 x 8192 | RTX 4090 | **0.889** | 0.902 | 0.907 | 1.470 | 7.080 | - |
+| Smoothing, slope and hillshade, 8192 x 8192 | A100 SXM4 40 GB | **0.863** | 0.935 | **0.863** | 1.460 | 5.283 | - |
+| Aspect, TRI, TPI and roughness, 8192 x 8192 | Quadro RTX 3000 (laptop) | **6.325** | 6.984 | same as tuned | - | 240.4 | - |
+| Aspect, TRI, TPI and roughness, 8192 x 8192 | RTX 4090 | **1.497** | 1.500 | 1.507 | - | 65.3 | - |
+| Aspect, TRI, TPI and roughness, 8192 x 8192 | A100 SXM4 40 GB | 1.200 | 1.251 | **1.148** | - | 47.2 | - |
+| 20 million points to 4 rasters | Quadro RTX 3000 (laptop) | **6.819** | 6.994 | same as tuned | - | 35.0 | - |
+| 20 million points to 4 rasters | RTX 4090 | **1.120** | 1.435 | 1.176 | - | 8.319 | - |
+| 20 million points to 4 rasters | A100 SXM4 40 GB | **1.409** | 1.420 | 1.652 | - | 9.002 | - |
+| Matrices, 4096 x 4096 | Quadro RTX 3000 (laptop) | 37.0 | 40.8 | same as tuned | - | - | **33.1** |
+| Matrices, 4096 x 4096 | RTX 4090 | 3.225 | 3.748 | 3.223 | - | - | **2.616** |
+| Matrices, 4096 x 4096 | A100 SXM4 40 GB | 8.088 | 7.989 | 8.085 | - | - | **7.285** |
+
+- **The same programs run correctly and fast on three generations of GPU**, without changes.
+- **Against hand-written CUDA:** equal within 6% for image preparation. For edge detection and slope with hillshade, the hand-written code takes 1.4 to 1.7 times as long. As above, it does not use shared-memory tiles, so an expert could close this gap.
+  Hand-written code was not tried for the four maps and the points.
+- **Against CuPy:** 1.04 to 1.5 times for image preparation, which CuPy can merge into one kernel, and 2.3 to 8 times for edges, slope and points. The gap of 38 to 44 times for the four maps is not a fair picture of the GPU's limits:
+  the CuPy version is written as plain array expressions, so each small operation reads and writes the whole map.
+- **Nova loses to cuBLAS** at this matrix size on all three GPUs: it takes 11 to 23% longer.
+- **How much tuning helps:** often little. Without it, 13 of the 18 cases are within 6% of the tuned version. The largest losses are on the RTX 4090: 28% for points and 16% for matrices.
+- **Settings from another GPU are not always good:** on the RTX 4090 they cost at most 5%, but on the A100 23% for edges and 17% for points, more than not tuning at all. So tune on the GPU that will do the work, or don't tune.
+- **The tuner is not perfect:** on the A100 the laptop's settings were 4% faster for the four maps than the ones tuned there, and for matrices no tuning was 1% faster.
+- Tuning all six programs at these sizes took about 7 to 13 minutes on each GPU, because hundreds of versions are loaded and timed at full size.
+- One machine of each kind was measured. The raw results are in `paper/results/gpus-*.json`.
 
 ## Nova against Numba, JAX, Taichi and Triton
 From `bench/others.py` on the same laptop (Quadro T2000, i5-10400H), 2026-12-29. Median ms of 3 rounds, lower is better, the fastest is bold.

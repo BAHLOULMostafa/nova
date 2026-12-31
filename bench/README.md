@@ -148,6 +148,32 @@ The whole benchmark took 99 s (with checking every result, tuning and starting o
 | `python3 bench/analysis.py` | Focal statistics, resampling, flow direction, curvature, suitability |
 | `python3 bench/others.py` | Image processing and matrix multiplication against Numba, JAX, Taichi and Triton (see the top of the file for its environments) |
 | `python3 bench/gpu.py` | Nova's GPU code against hand-written CUDA |
+| `python3 bench/gpus.py` | The same Nova programs on different GPUs, for example a laptop's and a rented one (below) |
+
+## Several GPUs, also rented ones
+
+`bench/gpus.py` needs only NumPy, clang and CuPy, so it is easy to run on another machine. It also answers a question the other benchmarks don't:
+are the settings that `tune()` finds on one GPU also good on another one?
+
+On your own computer:
+
+```
+python3 -m venv .venv-compare/gpus
+.venv-compare/gpus/bin/pip install numpy "cupy-cuda13x[ctk]"          # cupy-cuda12x for a driver older than CUDA 13
+.venv-compare/gpus/bin/python bench/gpus.py save=my-gpu               # GPUS_QUICK=1 for small sizes, or name the tasks you want
+```
+
+On a rented GPU (we used [vast.ai](https://vast.ai) with the plain `ubuntu:24.04` image, about 48 GB of memory and 40 GB of disk):
+
+```
+apt-get update && apt-get install -y clang g++ git python3-venv
+git clone https://github.com/BAHLOULMostafa/nova.git && cd nova
+python3 -m venv /root/v && /root/v/bin/pip install numpy ml_dtypes "cupy-cuda13x[ctk]"
+/root/v/bin/python tests/test_gpu.py                                   # first check that Nova is right on this GPU
+/root/v/bin/python bench/gpus.py save=rented other=paper/results/gpus-quadro-rtx-3000.json
+```
+
+`other=` adds a row for Nova with the settings that were tuned on that other GPU. Copy `paper/results/gpus-rented.json` back, and then **delete the rented machine**: it costs money until you do.
 
 The top of each script says what it needs and what it measures. The results of our runs are in [`paper/results/`](../paper/results/).
 

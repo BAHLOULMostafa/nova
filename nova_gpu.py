@@ -21,12 +21,16 @@ BLOCKS = {1: [(64, 1, 1), (128, 1, 1), (256, 1, 1), (512, 1, 1)],
           2: [(32, 8, 1), (128, 2, 1), (64, 4, 1), (16, 16, 1), (256, 1, 1), (32, 32, 1), (8, 8, 1)]}
 BLOCKS[3] = BLOCKS[2]
 
+# Without a CUDA toolkit, newer clang versions (seen with 21) start from an old PTX version that has no __shfl_xor_sync.
+# This asks for PTX 6.0 or newer; clang still raises it by itself when the GPU needs more.
+PTX_FEATURE = "--cuda-feature=+ptx60"
+
 class GpuError(RuntimeError): pass
 
 def compile_ptx(code, arch):
     """CUDA source -> PTX text, using clang and the small stub headers in tests/."""
     stubs = {out: open(os.path.join(STUBS, src)).read() for out, src in (("cuda_runtime.h", "cuda_stub.h"), ("math.h", "math_stub.h"))}
-    cmd = ["clang++", "-x", "cuda", "--cuda-device-only", f"--cuda-gpu-arch={arch}", "-nocudainc", "-nocudalib", "-Wno-unknown-cuda-version", "-O3", "-S"]
+    cmd = ["clang++", "-x", "cuda", "--cuda-device-only", f"--cuda-gpu-arch={arch}", "-nocudainc", "-nocudalib", "-Wno-unknown-cuda-version", PTX_FEATURE, "-O3", "-S"]
     path = os.path.join(nova.cache_dir(), hashlib.sha256("\0".join([*cmd, code, *stubs.values()]).encode()).hexdigest()[:24] + ".ptx")
     if not os.path.exists(path):
         if not shutil.which("clang++"): raise GpuError("clang++ is needed to compile GPU code")

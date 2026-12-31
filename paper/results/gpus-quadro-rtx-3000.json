@@ -1,0 +1,205 @@
+{
+ "about": {
+  "gpu": "Quadro RTX 3000",
+  "arch": "sm_75",
+  "memory_gb": 5.6,
+  "driver": "595.112.07",
+  "cuda": "13.2",
+  "clang": "Ubuntu clang version 21.1.8 (6ubuntu1)",
+  "cupy": "14.3.0",
+  "cublas": "13.11.0",
+  "numpy": "2.6.0",
+  "python": "3.12.13",
+  "date": "2026-12-31"
+ },
+ "sizes": {
+  "prepare": "3840 x 2160",
+  "edges": "3840 x 2160",
+  "terrain": "8192 x 8192",
+  "maps": "8192 x 8192",
+  "points": "20,000,000 points, 2048 x 2048 cells",
+  "matmul": "4096 x 4096"
+ },
+ "rounds": 3,
+ "ms": {
+  "prepare": {
+   "Nova, not tuned": [
+    0.5495,
+    0.5482,
+    0.556
+   ],
+   "Nova, tuned": [
+    0.547,
+    0.552,
+    0.552
+   ],
+   "CuPy": [
+    0.8239,
+    0.8252,
+    0.8407
+   ],
+   "CUDA by hand": [
+    0.5823,
+    0.5834,
+    0.584
+   ]
+  },
+  "edges": {
+   "Nova, not tuned": [
+    0.6985,
+    0.7038,
+    0.7091
+   ],
+   "Nova, tuned": [
+    0.6712,
+    0.6884,
+    0.6872
+   ],
+   "CuPy": [
+    2.0329,
+    2.0663,
+    2.0554
+   ],
+   "CUDA by hand": [
+    0.9647,
+    0.9605,
+    0.9687
+   ]
+  },
+  "terrain": {
+   "Nova, not tuned": [
+    5.8924,
+    5.9945,
+    5.8975
+   ],
+   "Nova, tuned": [
+    5.5386,
+    5.5955,
+    5.598
+   ],
+   "CuPy": [
+    28.8703,
+    28.7176,
+    28.6258
+   ],
+   "CUDA by hand": [
+    8.0842,
+    8.0479,
+    7.9426
+   ]
+  },
+  "maps": {
+   "Nova, not tuned": [
+    6.8769,
+    7.028,
+    6.9835
+   ],
+   "Nova, tuned": [
+    6.325,
+    6.4275,
+    5.9202
+   ],
+   "CuPy": [
+    241.3266,
+    240.3961,
+    240.2429
+   ]
+  },
+  "points": {
+   "Nova, not tuned": [
+    6.9723,
+    7.0051,
+    6.9944
+   ],
+   "Nova, tuned": [
+    6.8383,
+    6.8191,
+    6.7444
+   ],
+   "CuPy": [
+    35.0479,
+    35.882,
+    34.8873
+   ]
+  },
+  "matmul": {
+   "Nova, not tuned": [
+    40.3768,
+    40.8354,
+    41.003
+   ],
+   "Nova, tuned": [
+    36.5427,
+    37.0297,
+    36.9882
+   ],
+   "cuBLAS": [
+    33.2048,
+    32.7099,
+    33.0741
+   ]
+  }
+ },
+ "how": {
+  "prepare, Nova, not tuned": null,
+  "prepare, Nova, tuned": null,
+  "edges, Nova, not tuned": null,
+  "edges, Nova, tuned": null,
+  "terrain, Nova, not tuned": null,
+  "terrain, Nova, tuned": null,
+  "maps, Nova, not tuned": null,
+  "maps, Nova, tuned": null,
+  "points, Nova, not tuned": null,
+  "points, Nova, tuned": null,
+  "matmul, Nova, not tuned": null,
+  "matmul, Nova, tuned": null,
+  "prepare, CuPy": "fused",
+  "edges, CuPy": "correlate1d, first and last steps fused",
+  "maps, CuPy": "array expressions",
+  "points, CuPy": "bincount, scatter_min, scatter_max",
+  "matmul, cuBLAS": "matmul",
+  "terrain, CuPy": "correlate1d and sobel, fused",
+  "prepare, CUDA by hand": "block 256",
+  "edges, CUDA by hand": "2 steps, block 64x4",
+  "terrain, CUDA by hand": "2 steps, block (64, 4)"
+ },
+ "tuned": {
+  "prepare": {
+   "task": "prepare",
+   "settings": "({'plan': [], 'unroll': 2}, (128, 1, 1))",
+   "tried": 72,
+   "seconds": 51.9
+  },
+  "edges": {
+   "task": "edges",
+   "settings": "({'plan': ['bx', 'by', 'g', 'gx', 'gy'], 'tile': (128, 16, 32, 8)}, None)",
+   "tried": 279,
+   "seconds": 64.3
+  },
+  "terrain": {
+   "task": "terrain",
+   "settings": "({'plan': ['a', 'b'], 'tile': (64, 32, 32, 8)}, None)",
+   "tried": 138,
+   "seconds": 414.3
+  },
+  "maps": {
+   "task": "maps",
+   "settings": "({'plan': [], 'unroll': 1}, (128, 2, 1))",
+   "tried": 24,
+   "seconds": 137.9
+  },
+  "points": {
+   "task": "points",
+   "settings": "({'plan': ['hi', 'lo', 'n', 'total'], 'unroll': 4, 'run': 4, 'shared': 1}, None)",
+   "tried": 33,
+   "seconds": 8.7
+  },
+  "matmul": {
+   "task": "matmul",
+   "settings": "({'plan': [], 'unroll': 4, 'mm': (('kb', 8), ('mr', 32), ('nr', 4), ('strip', 4), ('tx', 32), ('ty', 4))}, None)",
+   "tried": 60,
+   "seconds": 54.1
+  }
+ },
+ "failed": []
+}

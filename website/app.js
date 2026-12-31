@@ -74,8 +74,8 @@ SPEED.forEach((g, gi) => {
   g.tasks.forEach((t, ti) => og.append(new Option(t.name, gi + "." + ti)));
   sel.append(og);
 });
-const fmt = v => v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : v < 1000 ? Math.round(v).toString() : Math.round(v).toLocaleString("en");
-const times = r => r < 1.05 ? "about the same" : r < 10 ? r.toFixed(1) + "\u00d7" : Math.round(r) + "\u00d7";
+const fmt = v => v < 1 ? String(+v.toFixed(3)) : v < 10 ? v.toFixed(1) : v < 1000 ? Math.round(v).toString() : Math.round(v).toLocaleString("en");
+const times = r => r < 10 ? r.toFixed(1) + "\u00d7" : Math.round(r) + "\u00d7";
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function current() {
   const [g, t] = sel.value.split(".").map(Number), task = SPEED[g].tasks[t];
@@ -86,7 +86,9 @@ function render() {
   const nova = rows.filter(r => r.nova), other = rows.filter(r => !r.nova);
   if (nova.length && other.length) {
     const n = nova[0], o = other[0];
-    verdict.innerHTML = n.ms <= o.ms
+    verdict.innerHTML = Math.max(n.ms, o.ms) / Math.min(n.ms, o.ms) < 1.05
+      ? `<b>About the same:</b> ${esc(n.tool)} ${fmt(n.ms)} ms, ${esc(o.tool)} ${fmt(o.ms)} ms.`
+      : n.ms <= o.ms
       ? `<b>${esc(n.tool)}: ${fmt(n.ms)} ms</b>, ${times(o.ms / n.ms)} faster than the fastest other tool (${esc(o.tool)}, ${fmt(o.ms)} ms).`
       : `<b>${esc(o.tool)} wins here: ${fmt(o.ms)} ms</b>, ${times(n.ms / o.ms)} faster than ${esc(n.tool)} (${fmt(n.ms)} ms).`;
   } else verdict.textContent = rows.length ? "Only Nova was measured here." : "No tool of this kind was measured for this task.";
@@ -115,6 +117,15 @@ view.addEventListener("click", () => {
   view.textContent = t ? "Show as a chart" : "Show as a table"; table.hidden = !t; chart.hidden = t; $(".legend").hidden = t;
 });
 render();
+
+// the same programs on several GPUs: tuned Nova against the fastest other tool, from the groups of SPEED that name a machine
+const gpus = SPEED.filter(g => g.machine);
+$("#gpus").innerHTML = `<table><thead><tr><th>Task</th>${gpus.map(g => `<th class="num">${esc(g.machine)}</th>`).join("")}</tr></thead><tbody>` +
+  gpus[0].tasks.map((t, i) => `<tr><td>${esc(t.name)}</td>` + gpus.map(g => {
+    const x = g.tasks[i].times, n = x.find(r => r.tool === "Nova, tuned"), o = x.find(r => !r.nova), q = o.ms / n.ms;
+    const how = Math.max(q, 1 / q) < 1.05 ? `same as ${esc(o.tool)}` : q > 1 ? `${times(q)} faster than ${esc(o.tool)}` : `${esc(o.tool)} is ${times(1 / q)} faster`;
+    return `<td class="num"><b>${fmt(n.ms)} ms</b><small${q < 1 / 1.05 ? ' class="lost"' : ""}>${how}</small></td>`;
+  }).join("") + "</tr>").join("") + "</tbody></table>";
 }
 
 // documentation pages: highlight the heading being read in "On this page"

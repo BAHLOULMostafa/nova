@@ -24,7 +24,7 @@ Nova is not meant to replace Python, NumPy or PyTorch. It does the heavy calcula
 
 **How to use it:** see the [documentation](README.md).
 
-**Status:** experimental. The CPU mode is tested. The CUDA kernels have run correctly on one real GPU (Quadro T2000).
+**Status:** experimental. The CPU mode is tested. The CUDA kernels have run correctly on four real GPUs (Quadro T2000, Quadro RTX 3000, RTX 4090 and A100).
 
 ```
 kernel to_float(a: Gpu[u8, H, W], out: mut Gpu[f32, H, W]) {
@@ -46,7 +46,7 @@ Not in general. Nova turns short, simple code into GPU code that beat straightfo
 It can't beat CUDA itself, because Nova's GPU code runs on the same NVIDIA system. An expert with enough time could write CUDA code that is as fast as Nova's, or faster.
 
 - **Where Nova is better:** you write a few simple lines, and Nova creates and tests many fast versions. It also checks for out-of-range indexes and data races before running.
-- **Where CUDA is better:** it can do much more, because Nova only does array calculations. CUDA is also proven on many GPUs, while Nova is experimental and has been tested on only one.
+- **Where CUDA is better:** it can do much more, because Nova only does array calculations. CUDA is also proven on many GPUs, while Nova is experimental and has been tested on four.
 - The hand-written image code didn't use all the expert tricks that Nova uses, so that comparison is a bit easy for Nova. The numbers are in [6. Speed](6-speed.md#gpu-speed).
 
 ## Why it is used from Python

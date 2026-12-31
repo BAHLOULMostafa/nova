@@ -149,6 +149,12 @@ def data():
                                                             ("Weighted-overlay suitability", "suitability"))])]
     out = [{"group": g, "tasks": [{"name": n, "times": [{"tool": F.short(t), "ms": v, "gpu": F.is_gpu(t), "nova": t.startswith("Nova")} for t, v in sorted(d.items(), key=lambda q: q[1])]}
                                   for n, d in rows]} for g, rows in tasks]
+    # the same programs on several GPUs (bench/gpus.py): the median of the rounds. "machine" marks these groups for the table below the chart
+    names = dict(prepare="Image preparation, 3840 x 2160", edges="Edge detection, 3840 x 2160", terrain="Smoothing, slope and hillshade, 8192 x 8192", maps="Aspect, TRI, TPI and roughness, 8192 x 8192", points="20 million points to 4 rasters", matmul="Matrix multiplication, 4096 x 4096")
+    for f, gpu, where in (("quadro-rtx-3000", "Quadro RTX 3000", "laptop"), ("rtx-4090", "RTX 4090", "rented"), ("a100", "A100", "rented")):
+        ms = json.load(open(f"{ROOT}/paper/results/gpus-{f}.json"))["ms"]
+        out.append({"group": f"Same programs on three GPUs: {gpu} ({where}), data already on the GPU", "machine": gpu,
+                    "tasks": [{"name": n, "times": sorted(({"tool": t, "ms": round(float(np.median(v)), 3), "gpu": True, "nova": t.startswith("Nova")} for t, v in ms[k].items()), key=lambda x: x["ms"])} for k, n in names.items()]})
     open(f"{ROOT}/website/data.js", "w").write("// made by examples/gallery.py data, from paper/results/: time per call in ms\nconst SPEED = " + json.dumps(out, indent=1) + ";\n")
     print("wrote data.js,", sum(len(g["tasks"]) for g in out), "tasks")
 

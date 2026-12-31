@@ -154,7 +154,7 @@ gpu(*args)               <span class="c"># NumPy arrays are copied in and out; P
   <div class="wrap">
     <div class="head">
       <h2>Speed against other tools</h2>
-      <p>Time per call on one laptop (Intel i5-10400H, NVIDIA Quadro T2000 4&nbsp;GB), data already in memory. Each tool ran alone in its own process with its best settings, and every result was checked against a 64-bit NumPy answer first.</p>
+      <p>Time per call on one laptop (Intel i5-10400H, NVIDIA Quadro T2000 4&nbsp;GB), data already in memory. The last three groups were measured on <a href="#gpus-head">other GPUs</a>. Each tool ran alone in its own process with its best settings, and every result was checked against a 64-bit NumPy answer first.</p>
     </div>
     <div class="chart-ui">
       <label class="select"><span>Task</span><select id="task"></select></label>
@@ -173,6 +173,12 @@ gpu(*args)               <span class="c"># NumPy arrays are copied in and out; P
       <div class="tip" id="tip" hidden></div>
     </div>
     <p class="note">Times start with the data in memory, except in the groups &ldquo;from NumPy arrays&rdquo; (GPU copies included) and &ldquo;Reading LAZ files&rdquo;. terrio was timed in separate runs. Full tables and the method are in the <a href="https://github.com/BAHLOULMostafa/nova/blob/main/paper/nova.pdf">article</a>; the raw output of every run is in <a href="https://github.com/BAHLOULMostafa/nova/tree/main/paper/results"><code>paper/results/</code></a>.</p>
+    <div class="gpus">
+      <h3 id="gpus-head">The same programs on three GPUs</h3>
+      <p>Unchanged programs on a laptop GPU and two rented ones. Each cell shows Nova after <code>tune()</code>, compared with the fastest other tool: CuPy, hand-written CUDA or cuBLAS.</p>
+      <div class="tablewrap" id="gpus" tabindex="0" role="region" aria-label="Nova on three GPUs"></div>
+      <p class="note">Median of 3 rounds, data already on the GPU, every result checked first. Hand-written CUDA was tried for images and for slope and hillshade only, and an expert could make it faster. For the four maps, CuPy runs plain array expressions one operation at a time, which explains most of that gap. All numbers are in the chart above and in the <a href="docs/6-speed.html#three-gpus-a-laptops-an-rtx-4090-and-an-a100">documentation</a>.</p>
+    </div>
     <details class="loses">
       <summary>Where Nova loses</summary>
       <ul>
@@ -181,10 +187,12 @@ gpu(*args)               <span class="c"># NumPy arrays are copied in and out; P
         <li><code>gdaldem</code>, NumPy and terrio's <code>grid</code> use one core. In most groups each tool runs as it does by itself, against Nova on all cores; the groups &ldquo;Equal threads&rdquo; give every tool the same number of threads.</li>
         <li>Work that only moves memory (NDVI, 2&times;2 averaging) runs at the same speed in every parallel tool; Numba was 10&nbsp;% faster for averaging on the real DEM.</li>
         <li>On the 53-million-point tile, the GPU was no faster than the CPU for the distance between flight lines.</li>
+        <li>cuBLAS multiplies 4096&times;4096 matrices faster on all three GPUs above: Nova takes 11 to 23&nbsp;% longer.</li>
+        <li>Tuning often helps little: on those GPUs, Nova without <code>tune()</code> was within 6&nbsp;% of tuned Nova in 13 of 18 cases. Settings tuned on the laptop's GPU cost up to 23&nbsp;% on the A100.</li>
         <li>Copies to the GPU can cost more than the calculation: 55&nbsp;ms to copy the 53 million points, 43&nbsp;ms to grid them. Nova's GPU still won every task with copies included, but for height above ground only by 1.2&times; over its CPU code.</li>
         <li>Reading LAZ files: Nova's reader is 2.5&times; faster than terrio read in 8 threads over strips of a COPC tile (7.7&times; faster than its one-core <code>read_points</code>). Most of that gain comes from the Rust decoder lazrs, used through laspy; Nova's own part is turning the records into points (0.08&nbsp;s instead of 1.1&nbsp;s in NumPy).</li>
         <li>Nova only calculates: writing files, reprojection and vectors are for GDAL, rasterio or terrio. With GeoTIFF files read and written, Nova is 3.5&times; faster than <code>gdaldem</code> for slope and hillshade with missing cells; for the calculation alone, with equal threads and new output arrays for both, Nova is 4.6 to 14.5&times; faster (without missing cells).</li>
-        <li>All numbers come from one laptop. Nova is experimental, tested on one CPU family and one GPU.</li>
+        <li>Except for the three GPUs above, all numbers come from one laptop. Nova is experimental, and only one machine of each kind was measured.</li>
       </ul>
     </details>
   </div>

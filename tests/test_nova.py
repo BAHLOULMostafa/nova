@@ -227,8 +227,15 @@ with tempfile.TemporaryDirectory() as tmp:
     err = ptx.communicate()[1]
     ok(ptx.returncode == 0, "NVIDIA PTX build\n" + err[:3000]); ok(open(tmp + "/t.ptx").read().count(".entry") >= len(cuda_cases) + 3, "PTX kernels")
 
-# ---- 7. the same random programs on a real GPU, if there is one (tests/test_gpu.py checks the examples)
+# the header the GPU code is compiled with, for several kinds of GPU: newer clang versions refuse __shfl_xor_sync unless the PTX version is raised
 import nova_gpu
+SHFL = '#include <cuda_runtime.h>\nextern "C" __global__ void k(float* a, int* b, double* c) { a[0] = __shfl_xor_sync(~0u, a[1], 1); b[0] = __shfl_xor_sync(~0u, b[1], 1); c[0] = __shfl_xor_sync(~0u, c[1], 1); }\n'
+for arch in ("sm_70", "sm_75", "sm_80", "sm_89", "sm_90"):
+    try: text = nova_gpu.compile_ptx(SHFL, arch)
+    except nova_gpu.GpuError as e: ok(False, f"PTX for {arch}: {e}")
+    ok(text.count("shfl.sync") >= 4, f"PTX for {arch} has the shuffles")
+
+# ---- 7. the same random programs on a real GPU, if there is one (tests/test_gpu.py checks the examples)
 try: gpu = nova_gpu.Gpu()
 except nova_gpu.GpuError as e: print("no GPU test:", e)
 else:
