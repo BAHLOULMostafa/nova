@@ -50,7 +50,12 @@ Nova follows the same split in a much smaller form, with the schedule (fusion pl
 Futhark~\cite{futhark} is a data-parallel functional language that compiles to GPU code.
 Numba~\cite{numba} compiles Python functions to machine code; Taichi~\cite{taichi} and Triton~\cite{triton} embed parallel kernels in Python;
 JAX and \texttt{torch.compile} fuse array operations for AI workloads.
-None of these checks a kernel for out-of-range reads and write races before it runs, which is Nova's main difference.
+Checking array programs for out-of-range reads and write races is not new either.
+Halide infers the region that each stage needs, and refuses to run an update in parallel unless it can prove that this is safe or the user overrides the check.
+Futhark's type system guarantees that in-place updates are free of races, and indexes that its compiler cannot prove to be valid are checked at run time, also on the GPU~\cite{futharkbounds}.
+Dex makes the range of an index part of its type~\cite{dex}.
+Nova's difference is a narrower, stricter combination: its language is small enough that every read is either proved to be inside its array at compile time or clamped explicitly with \texttt{.edge},
+and every plain write is free of races by construction, for the CPU and the GPU, without run-time bounds checks on reads.
 
 In geospatial computing, GDAL~\cite{gdal} is the reference library for raster processing, and \texttt{gdaldem} implements
 Horn's slope and aspect~\cite{horn}, the Terrain Ruggedness Index of Riley et al.~\cite{riley}, TPI and roughness.
