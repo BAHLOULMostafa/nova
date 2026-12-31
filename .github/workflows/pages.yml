@@ -1,7 +1,7 @@
 # Publishes the website/ folder with GitHub Pages, after building website/docs/ from docs/.
 # Once: on GitHub, Settings > Pages > Build and deployment > Source: "GitHub Actions".
 name: website
-# For now it runs only by hand (Actions > website > Run workflow), because the repository is private.
+# It runs only by hand (Actions > website > Run workflow).
 # To publish on every push again, add back under "on:":
 #   push:
 #     branches: [main]
