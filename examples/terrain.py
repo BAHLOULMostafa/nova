@@ -14,10 +14,9 @@ Tiles overlap by a few cells, so the result is the same as when the whole map is
 import math, os, sys, time
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, ROOT)
-import nova
+import nova, nova_tiles
 
 SLOPE_NODATA, LIGHT_NODATA = -9999.0, 0
-REACH = {"relief": 1, "terrain": 3}         # how far a result looks: slope 1 cell, smoothing 2 more
 
 def sun(azimuth=315, altitude=45):
     """The direction of the light: east, north, up. Azimuth 315 means that it comes from the north-west."""
@@ -26,10 +25,11 @@ def sun(azimuth=315, altitude=45):
 class Maps:
     """Calculates slope (percent) and light (1 to 255) for arrays of heights. The first row is the most northern."""
     def __init__(self, cell, smooth=True, nodata=None, gpu=False):
-        self.cell, self.nodata = cell, nodata; self.kind = "terrain" if smooth else "relief"; self.reach = REACH[self.kind]
+        self.cell, self.nodata = cell, nodata; self.kind = "terrain" if smooth else "relief"
         self.missing = nodata is not None
         if self.missing and math.isnan(nodata): self.nodata = float(np.finfo(np.float32).min)      # NaN can't be compared, so it is replaced by a value no map uses
         run = nova.load(ROOT + "/examples/terrain.nova")[self.kind + "_nodata" * self.missing]
+        self.reach = max(map(max, nova_tiles.reach(run.P).halo.values()))        # how far a result looks: slope 1 cell, smoothing 2 more
         if gpu: import nova_gpu; run = nova_gpu.GpuPipeline(nova_gpu.Gpu(), run.P)
         self.run = run
     def __call__(self, z):
