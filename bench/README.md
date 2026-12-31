@@ -142,7 +142,7 @@ The whole benchmark took 99 s (with checking every result, tuning and starting o
 | `.venv-compare/small/bin/python bench/lidar_job.py nova` (then `terrio8`, `terrio1`, `compare`) | A whole job on the IGN tile: from the LAZ file to four rasters, Nova against terrio |
 | `ZONAL_QUICK=1 python3 bench/zonal.py` | Statistics by land-cover class and histograms on a Sentinel-2 grid (needs `bench/realraster.py` first) |
 | `GEO_QUICK=1 python3 bench/geo.py` | `gdaldem` products (aspect, TRI, TPI, roughness) and NDVI against GDAL, terrio and others |
-| `python3 bench/cores.py` | Terrain maps with **exactly the same number of threads** (1, 4 and 8) for Nova, Numba, terrio and GDAL; every tool makes new output arrays in each call, and extra rows show Nova and Numba reusing theirs, as in the published tables (20 minutes; `CORES_QUICK=1` for a 1-minute check) |
+| `python3 bench/cores.py` | Terrain maps with **exactly the same number of threads** (1, 4 and 8) for Nova, Numba, terrio and GDAL; every tool makes new output arrays in each call, and extra rows show Nova and Numba reusing theirs (20 minutes; `CORES_QUICK=1` for a 1-minute check) |
 | `python3 bench/lidar_cores.py ign` | The same for real point clouds: Nova, Numba, NumPy, SciPy, terrio and Open3D (50 minutes; `LIDAR_QUICK=1 ... rounds=1` for a 2-minute check) |
 | `python3 bench/terrain.py` | Slope and hillshade against GDAL and others (GDAL from the system's Python 3.12) |
 | `python3 bench/analysis.py` | Focal statistics, resampling, flow direction, curvature, suitability |

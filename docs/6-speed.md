@@ -14,9 +14,19 @@ Slope and hillshade from an elevation map of 8192 x 8192 cells (30 m) in which 8
 | GDAL 3.8.4 (`gdaldem`) | 5.63 s | 2894 ms | 748 ms, in strips | 625 ms, in strips |
 
 - **For the whole job, as people run it, Nova is 3.5 times faster than GDAL** and 1.4 times faster than terrio. Reading and compressing the files takes most of the time.
-- **For the calculation alone, every tool had exactly the same number of threads.** Nova is 15 to 27 times faster than GDAL here. A part of that comes from the output arrays: Nova and Numba write into arrays that already exist, while GDAL and terrio make new ones in each call. When Nova also copies its input and makes new outputs in each call, it takes 151 ms with 8 threads, about 4 times less than GDAL's 625 ms (the copy of the input counts against Nova here). `gdaldem` has no threads of its own: we cut the map into strips for it, to be fair to it.
+- **For the calculation alone, every tool had exactly the same number of threads.** The fair comparison is the next table, where every tool also makes new output arrays: there Nova is **4.6 to 14.5 times faster than GDAL**. In the table above it is 15 to 27 times, but a part of that comes from the output arrays: Nova and Numba write into arrays that already exist, while GDAL and terrio make new ones in each call. When Nova also copies its input and makes new outputs in each call, it takes 151 ms with 8 threads, about 4 times less than GDAL's 625 ms (the copy of the input counts against Nova here). `gdaldem` has no threads of its own: we cut the map into strips for it, to be fair to it.
 - **Nova and a Numba loop written by hand are equal** with 4 and 8 threads (within 2 %). With 1 thread Numba takes 23 % less time.
 - For aspect, TRI, TPI and roughness together, Nova is the fastest: 3.8 to 5.0 times faster than Numba, 2.9 to 3.8 times faster than terrio and 10 to 13 times faster than GDAL.
+
+**Every tool makes new output arrays in each call** (slope and hillshade, no missing cells, median ms of 5 rounds, 2026-12-31, `paper/results/cores-8192-new-arrays.txt`):
+
+| Threads | Nova | Numba | terrio | GDAL | Nova, reusing its arrays | Numba, reusing its arrays |
+|---|---|---|---|---|---|---|
+| 1 | 95.3 | **90.3** | 517 | 1384 | 65.7 | 59.7 |
+| 4 | 53.9 | **52.8** | 165 | 355 | 38.0 | 38.0 |
+| 8 | 65.6 | **65.0** | 125 | 303 | 40.0 | 39.6 |
+
+With 1, 4 and 8 threads Nova is 14.5, 6.6 and 4.6 times faster than GDAL and 5.4, 3.1 and 1.9 times faster than terrio. Numba takes 1 to 5 % less time than Nova. The other maps have not been measured this way yet.
 
 The maps are the same inside the map: the same missing cells, slope within 0.0013 %, and hillshade equal to GDAL's except for 0.0011 % of cells that differ by 1 (rounding).
 Calculation: `bench/cores.py`, 2026-12-30, median of 5 rounds. Nova and Numba write into arrays that already exist, GDAL and terrio make new ones.
@@ -78,7 +88,7 @@ Inside the map, both give exactly the same missing cells, slope differs by at mo
 - Threads make GDAL 3.7 to 4.6 times faster, so **they explain only a part of the difference**. We did not measure what makes up the rest; one pass over the map for all products and loops that handle 8 cells at once are the likely reasons.
 - Slope and hillshade: Nova and Numba are equal with 4 and 8 threads (within 2 %); with 1 thread Numba takes 10 to 23 % less time. For the four products Nova is 3.8 to 5.0 times faster than Numba, mostly because the C compiler can vectorise Nova's `atan2`.
   Numba's `fastmath` option did not help there: the same time within 2 %, and wrong aspects.
-- In this table Nova and Numba write into existing arrays; GDAL and terrio make new ones in each call. `bench/cores.py` now makes new arrays for every tool: to repeat this table, compare with its rows "reusing arrays: Nova" and "reusing arrays: Numba". That is a part of Nova's lead over them.
+- In this table Nova and Numba write into existing arrays; GDAL and terrio make new ones in each call. `bench/cores.py` now makes new arrays for every tool: to repeat this table, compare with its rows "reusing arrays: Nova" and "reusing arrays: Numba". With new arrays for every tool, Nova's lead over GDAL for slope and hillshade is 4.6 to 14.5 times instead of 7.5 to 21 (first section).
 
 **Only the calculation**, arrays already in memory (`bench/terrain.py`, median ms, lower is better):
 
@@ -102,7 +112,7 @@ Inside the map, both give exactly the same missing cells, slope differs by at mo
 | NumPy + SciPy 1.18.1 (one core) | 239 | 4464 |
 
 - **Nova wins on the GPU**: the next best, hand-written CUDA, takes 38 to 42% more time.
-- **GDAL takes about 28 to 35 times as long for the calculation**, but it uses one core here. With equal threads it is 7.5 to 21 times (table above), and on whole files 2.4 to 3.8 times, because reading and writing files is slow for everyone.
+- **GDAL takes about 28 to 35 times as long for the calculation**, but it uses one core here. With equal threads and new output arrays for every tool it is 4.6 to 14.5 times (without smoothing, first section), and on whole files 2.4 to 3.8 times, because reading and writing files is slow for everyone.
 - **Numba beats Nova on the CPU** (11 to 34% less time) when all steps are merged by hand into one loop that keeps only a few rows.
 - **With copies, the GPU loses to the CPU** for one map: copying takes 10 times as long as the work. The GPU makes sense when the data stays on it for several steps.
 - Not done yet: maps in degrees (use `--cell=`), and reading the next tile while the current one is calculated.

@@ -32,7 +32,7 @@ and \texttt{docs/4-safety.md} lists the other errors it rejects, such as write r
 The user writes simple, checked formulas; Nova gives speed that is usually close to that of parallel code written by hand on the CPU, and a fast GPU version from the same program.
 Its value is less in beating an expert's loop than in not needing one: reads outside an array and write races are refused before the program runs, steps are merged automatically,
 and the settings are found by timing. On a laptop with a 4-core CPU and a 4\,GB GPU, short Nova programs that read like the formulas in the literature
-ran 7.5 to 27 times faster than \texttt{gdaldem} on the CPU with the same number of threads, partly because they write into existing arrays (3.5 to 3.8 times with files), were the fastest of the four GPU tools for every raster task we measured,
+ran 4.6 to 14.5 times faster than \texttt{gdaldem} for slope and hillshade on the CPU, with the same number of threads and new output arrays for both (3.5 to 3.8 times with files), were the fastest of the four GPU tools for every raster task we measured,
 were close to hand-written Numba loops on the CPU, sometimes faster and sometimes slower,
 and, with a grid-based search, computed exact cloud-to-cloud distances 2.4 to 3.7 times faster than SciPy's and Open3D's $k$-d trees on the CPU,
 and 3.6 to 6.4 times faster on the GPU.

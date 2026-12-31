@@ -963,6 +963,98 @@ const SPEED = [
   ]
  },
  {
+  "group": "Equal threads for every tool: terrain, 8192 x 8192 cells, new output arrays in each call, CPU",
+  "tasks": [
+   {
+    "name": "Slope and hillshade, 1 thread",
+    "times": [
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 90.3,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 95.3,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 517.1,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 1384.2,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Slope and hillshade, 4 threads",
+    "times": [
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 52.8,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 53.9,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 165.2,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 355.1,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Slope and hillshade, 8 threads",
+    "times": [
+     {
+      "tool": "Numba, one loop written by hand",
+      "ms": 65.0,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "Nova, CPU",
+      "ms": 65.6,
+      "gpu": false,
+      "nova": true
+     },
+     {
+      "tool": "terrio 0.16.1",
+      "ms": 124.9,
+      "gpu": false,
+      "nova": false
+     },
+     {
+      "tool": "GDAL 3.8.4 (gdaldem)",
+      "ms": 302.5,
+      "gpu": false,
+      "nova": false
+     }
+    ]
+   }
+  ]
+ },
+ {
   "group": "Equal threads for every tool: terrain, 8192 x 8192 cells, Nova and Numba reuse their arrays, CPU",
   "tasks": [
    {

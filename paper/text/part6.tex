@@ -14,7 +14,7 @@ against $15\times$ (8 threads) to $27\times$ (one thread) for the calculation al
 \paragraph{Numbers of threads.} Only Tables~\ref{tab:cores} and~\ref{tab:lidarcores} give every tool the same number of threads. In the other CPU comparisons each tool runs as it does by itself:
 NumPy, GDAL and SciPy's filters mostly on one core, and Nova, Numba, OpenCV and terrio's raster functions on all. Ratios against the first group therefore include the effect of threads.
 
-\paragraph{Output arrays.} In the CPU comparisons, Nova and Numba write into existing arrays, while GDAL and terrio make new ones in each call. Making new arrays costs time, so Nova's ratios against those two tools are partly due to this.
+\paragraph{Output arrays.} In the CPU comparisons, Nova and Numba write into existing arrays, while GDAL and terrio make new ones in each call. For slope and hillshade, making new arrays took Nova 1.4 to 1.6 times longer (Section~\ref{sec:cores}), so its other ratios against those two tools are partly due to this.
 
 \paragraph{Few rounds.} Most times are the mean of two rounds, each the median of several calls, and the file jobs are the median of three rounds; Tables~\ref{tab:cores} and~\ref{tab:lidarcores} use five.
 Differences below about 10\,\% between two tools should not be read as a ranking.

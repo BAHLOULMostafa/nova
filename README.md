@@ -68,12 +68,10 @@ On one laptop (4-core i5-10400H, Quadro T2000), against tools at their best sett
 | Work | Nova | Others |
 |---|---|---|
 | Slope and hillshade with missing cells, GeoTIFF files in and out, 8192 x 8192 cells, CPU | **1.60 s** | terrio 2.20 s, GDAL 5.63 s |
-| Slope and hillshade, no missing cells, calculation only, 4 threads for every tool | **38 ms** * | Numba 39 ms *, terrio 166 ms, GDAL 361 ms |
+| Slope and hillshade, no missing cells, calculation only, 4 threads for every tool | 54 ms | **Numba 53 ms**, terrio 165 ms, GDAL 355 ms |
 | 53 million LiDAR points to rasters, 8 threads for every tool | **278 ms** | Numba 327 ms, terrio 436 ms |
 | The same on the GPU, copies included | **103 ms** | CuPy 227 ms |
 | The same from the compressed LAZ file | **3.4 s** | terrio 10.4 s |
-
-\* Nova and Numba write into existing arrays; GDAL and terrio make new ones in each call, so a part of the difference comes from that.
 
 **Where Nova loses:** a Numba loop written by hand is about as fast for simple maps, a little faster with one thread, and 1.5 to 1.7 times faster for statistics by zone on the CPU.
 Triton is faster at preparing images on the GPU, and cuBLAS at some matrix sizes.
