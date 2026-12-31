@@ -2064,5 +2064,563 @@ const SPEED = [
     ]
    }
   ]
+ },
+ {
+  "group": "Same programs on three GPUs: Quadro RTX 3000 (laptop), data already on the GPU",
+  "machine": "Quadro RTX 3000",
+  "tasks": [
+   {
+    "name": "Image preparation, 3840 x 2160",
+    "times": [
+     {
+      "tool": "Nova, not tuned",
+      "ms": 0.549,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned",
+      "ms": 0.552,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CUDA by hand",
+      "ms": 0.583,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 0.825,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Edge detection, 3840 x 2160",
+    "times": [
+     {
+      "tool": "Nova, tuned",
+      "ms": 0.687,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 0.704,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CUDA by hand",
+      "ms": 0.965,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 2.055,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Smoothing, slope and hillshade, 8192 x 8192",
+    "times": [
+     {
+      "tool": "Nova, tuned",
+      "ms": 5.596,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 5.897,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CUDA by hand",
+      "ms": 8.048,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 28.718,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Aspect, TRI, TPI and roughness, 8192 x 8192",
+    "times": [
+     {
+      "tool": "Nova, tuned",
+      "ms": 6.325,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 6.984,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 240.396,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "20 million points to 4 rasters",
+    "times": [
+     {
+      "tool": "Nova, tuned",
+      "ms": 6.819,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 6.994,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 35.048,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Matrix multiplication, 4096 x 4096",
+    "times": [
+     {
+      "tool": "cuBLAS",
+      "ms": 33.074,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, tuned",
+      "ms": 36.988,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 40.835,
+      "gpu": true,
+      "nova": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "Same programs on three GPUs: RTX 4090 (rented), data already on the GPU",
+  "machine": "RTX 4090",
+  "tasks": [
+   {
+    "name": "Image preparation, 3840 x 2160",
+    "times": [
+     {
+      "tool": "CUDA by hand",
+      "ms": 0.143,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 0.144,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned",
+      "ms": 0.144,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned on Quadro RTX 3000",
+      "ms": 0.144,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 0.15,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Edge detection, 3840 x 2160",
+    "times": [
+     {
+      "tool": "Nova, tuned",
+      "ms": 0.151,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 0.154,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned on Quadro RTX 3000",
+      "ms": 0.159,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CUDA by hand",
+      "ms": 0.22,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 0.353,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Smoothing, slope and hillshade, 8192 x 8192",
+    "times": [
+     {
+      "tool": "Nova, tuned",
+      "ms": 0.889,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 0.902,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned on Quadro RTX 3000",
+      "ms": 0.907,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CUDA by hand",
+      "ms": 1.47,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 7.08,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Aspect, TRI, TPI and roughness, 8192 x 8192",
+    "times": [
+     {
+      "tool": "Nova, tuned",
+      "ms": 1.497,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 1.5,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned on Quadro RTX 3000",
+      "ms": 1.507,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 65.276,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "20 million points to 4 rasters",
+    "times": [
+     {
+      "tool": "Nova, tuned",
+      "ms": 1.12,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned on Quadro RTX 3000",
+      "ms": 1.176,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 1.435,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 8.319,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Matrix multiplication, 4096 x 4096",
+    "times": [
+     {
+      "tool": "cuBLAS",
+      "ms": 2.616,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, tuned on Quadro RTX 3000",
+      "ms": 3.223,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned",
+      "ms": 3.225,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 3.748,
+      "gpu": true,
+      "nova": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": "Same programs on three GPUs: A100 (rented), data already on the GPU",
+  "machine": "A100",
+  "tasks": [
+   {
+    "name": "Image preparation, 3840 x 2160",
+    "times": [
+     {
+      "tool": "Nova, not tuned",
+      "ms": 0.121,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned",
+      "ms": 0.121,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned on Quadro RTX 3000",
+      "ms": 0.121,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CUDA by hand",
+      "ms": 0.127,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 0.179,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Edge detection, 3840 x 2160",
+    "times": [
+     {
+      "tool": "Nova, tuned",
+      "ms": 0.144,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 0.152,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned on Quadro RTX 3000",
+      "ms": 0.177,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CUDA by hand",
+      "ms": 0.225,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 0.504,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Smoothing, slope and hillshade, 8192 x 8192",
+    "times": [
+     {
+      "tool": "Nova, tuned",
+      "ms": 0.863,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned on Quadro RTX 3000",
+      "ms": 0.863,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 0.935,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CUDA by hand",
+      "ms": 1.46,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "CuPy",
+      "ms": 5.283,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Aspect, TRI, TPI and roughness, 8192 x 8192",
+    "times": [
+     {
+      "tool": "Nova, tuned on Quadro RTX 3000",
+      "ms": 1.148,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned",
+      "ms": 1.2,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 1.251,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 47.236,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "20 million points to 4 rasters",
+    "times": [
+     {
+      "tool": "Nova, tuned",
+      "ms": 1.409,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 1.42,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned on Quadro RTX 3000",
+      "ms": 1.652,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "CuPy",
+      "ms": 9.002,
+      "gpu": true,
+      "nova": false
+     }
+    ]
+   },
+   {
+    "name": "Matrix multiplication, 4096 x 4096",
+    "times": [
+     {
+      "tool": "cuBLAS",
+      "ms": 7.285,
+      "gpu": true,
+      "nova": false
+     },
+     {
+      "tool": "Nova, not tuned",
+      "ms": 7.989,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned on Quadro RTX 3000",
+      "ms": 8.085,
+      "gpu": true,
+      "nova": true
+     },
+     {
+      "tool": "Nova, tuned",
+      "ms": 8.088,
+      "gpu": true,
+      "nova": true
+     }
+    ]
+   }
+  ]
  }
 ];
