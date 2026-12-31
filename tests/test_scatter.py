@@ -103,6 +103,20 @@ for c in cases:
         comp(*c["args"]); ok(same(out, c, th == 1), f"{c['name']}, plan {pl}, {th} threads, spread {sp}\n{c['src']}")
 print(f"{len(cases)} random scatter programs match NumPy on the CPU, in {len(versions)} versions each")
 
+# Block by block (few places, such as statistics by zone) must give the same bits as one by one: runs of one place and noise, -0 and +0, NaN, places outside, rows of any length
+zones = nova.load(ROOT + "/examples/zonal.nova"); quick = 0
+for H, W in ((1, 40000), (37, 1003), (300, 530), (40001, 1), (5000, 15)):
+    v = (rng.random((H, W), "f4")*100 - 5).astype("f4"); v[::7, ::5] = np.nan; v[H//3:H//2] = 0; v[H//3:H//2, ::2] = -0.0; v[:, W//2:W//2 + 40] = -9999
+    for name, zone in (("patches", (np.arange(H)[:, None]//9 + np.arange(W)//23) % 13), ("noise", rng.integers(0, 13, (H, W))), ("one zone", np.full((H, W), 3))):
+        zone = zone.astype("u1")
+        for th in (1, 3):
+            res = []
+            for block in (0, 1):
+                o = [np.zeros(11, "i4"), np.zeros(11), np.zeros(11, "f4"), np.zeros(11, "f4")]; h = np.zeros(37, "i4"); mm = (("scatter", 1), ("block", block))
+                zones["zonal_stats"].set(None, th, (), None, mm)(zone, v, -9999.0, *o); zones["histogram"].set(None, th, (), None, mm)(v, 0.0, 2.0, h); res.append(b"".join(q.tobytes() for q in (*o, h)))
+            ok(res[0] == res[1], f"block by block, {H} x {W}, {name}, {th} threads"); quick += 1
+ok("nv_few" in nova.emit_c(zones["zonal_stats"].P) and "nv_few" not in nova.emit_c(zones["zonal_stats"].P, mm=(("block", 0),)), "both versions exist"); print(f"adding block by block gives the same bits, {quick} times")
+
 # OpenMP may start fewer threads than asked (OMP_THREAD_LIMIT): the copies of the threads that never ran must not be added.
 # Also shapes with fewer rows than threads, in 2 to 4 dimensions: every cell must be counted exactly once.
 FEWER = """

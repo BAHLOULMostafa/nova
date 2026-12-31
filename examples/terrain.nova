@@ -10,8 +10,9 @@ kernel smooth_y(z: Gpu[f32, H, W], out: mut Gpu[f32, H, W]) {
 
 // How fast the ground falls towards the east (gx) and the north (gy), from the 8 neighbours (Horn's method, like GDAL). cell: size of a cell in metres.
 kernel fall(z: Gpu[f32, H, W], cell: f32, gx: mut Gpu[f32, H, W], gy: mut Gpu[f32, H, W]) {
-    gx[y, x] = ((z.edge[y - 1, x - 1] - z.edge[y - 1, x + 1]) + 2.0 * (z.edge[y, x - 1] - z.edge[y, x + 1]) + (z.edge[y + 1, x - 1] - z.edge[y + 1, x + 1])) / (8.0 * cell)
-    gy[y, x] = ((z.edge[y + 1, x - 1] - z.edge[y - 1, x - 1]) + 2.0 * (z.edge[y + 1, x] - z.edge[y - 1, x]) + (z.edge[y + 1, x + 1] - z.edge[y - 1, x + 1])) / (8.0 * cell)
+    let k = 1.0 / (8.0 * cell)
+    gx[y, x] = ((z.edge[y - 1, x - 1] - z.edge[y - 1, x + 1]) + 2.0 * (z.edge[y, x - 1] - z.edge[y, x + 1]) + (z.edge[y + 1, x - 1] - z.edge[y + 1, x + 1])) * k
+    gy[y, x] = ((z.edge[y + 1, x - 1] - z.edge[y - 1, x - 1]) + 2.0 * (z.edge[y + 1, x] - z.edge[y - 1, x]) + (z.edge[y + 1, x + 1] - z.edge[y - 1, x + 1])) * k
 }
 
 // Slope in percent, and light from 1 (dark) to 255. The sun's direction: east, north and up.

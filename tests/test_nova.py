@@ -362,4 +362,21 @@ image = os.path.join(ROOT, "examples", "image.nova")
 for a, code, words in ((("check", image), 0, "ok:"), (("check", "no-such-file.nova"), 1, "cannot read no-such-file.nova"), (("check", os.path.join(ROOT, "paper", "nova.pdf")), 1, "not a text file"),
                        (("tune", image, "edgez"), 2, "choose a pipeline"), *(((("tune", image, "edges", "H=64", x), 2, f"'{x}' is not a size") for x in ("W=abc", "W=0", "W=-5", "W", "Q=4")))):
     got = command(*a); ok(got[0] == code and words in got[1], f"nova {' '.join(a)}: {got}")
+
+# ---- outputs written past the caches (large ones, with several threads) must be the same as with normal writes: every type, row length and starting address, and nothing outside the output
+rng_ = np.random.default_rng(7); far = 0
+for ty, ex in (("f32", "a.edge[y, x-1] + a[y, x]"), ("f64", "f64(a[y, x]) * 0.1"), ("i32", "i32(a[y, x] * 9.0)"), ("u8", "u8(a[y, x] * 9.0)"), ("f16", "f16(a[y, x])")):
+    p = nova.Program(f"kernel k(a: Gpu[f32, H, W], o: mut Gpu[{ty}, H, W], q: mut Gpu[f32, H, W]) {{ o[y, x] = {ex} q[y, x] = a[y, x] * 2.0 }}\npipeline p(a: Gpu[f32, H, W], o: mut Gpu[{ty}, H, W], q: mut Gpu[f32, H, W]) {{ k(a, o, q) }}")["p"]
+    for H, W, skip in ((40, 1, 0), (33, 7, 1), (9, 1023, 3), (5, 1026, 5), (3, 4099, 2)):
+        a = rng_.random((H, W), "f4")*20; res = []
+        for stream in (0, 1):
+            mem = [np.full(H*W + 40, 7, d) for d in (nova.np_dtype(ty), "f4")]; p.set(None, 3, (), None, (("stream", stream),))(a, *(m[skip:skip + H*W].reshape(H, W) for m in mem)); res.append(b"".join(m.tobytes() for m in mem))
+        ok(res[0] == res[1], f"written past the caches: {ty}, {H} x {W}, {skip} values from the start"); far += 1
+hills = nova.load(os.path.join(ROOT, "examples", "terrain.nova")); z = rng_.random((130, 2100), "f4")*900
+for name in ("relief", "terrain"):
+    for band in (0, 16):
+        res = []
+        for stream in (0, 1): o = [np.zeros_like(z) for _ in range(2)]; hills[name].set(None, 3, (), band, (("stream", stream),))(z, 30.0, -0.5, 0.5, 0.7, *o); res.append(o)
+        ok(all(np.array_equal(b, c) for b, c in zip(*res)), f"written past the caches: {name}, {band} rows at a time"); far += 1
+print(f"writing past the caches gives the same bits, {far} times")
 print(f"all {passed} checks passed")

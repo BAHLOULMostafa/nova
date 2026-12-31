@@ -44,7 +44,7 @@ json.dump(d, open(p, "w")); ok(not nova.load(ROOT + "/examples/ai.nova")["softma
 im = nova.load(ROOT + "/examples/image.nova"); mul = lambda: im["matmul"]; D = dict(N=40, M=30, K=20)
 ms = [np.ones([D[d] for d in t.dims], "f4") for t in mul().P.params.values()]; m = mul(); base = dict(nova.ENGINE[0])
 for e in nova.ENGINE: m = mul(); ok(m.use_saved(json.loads(json.dumps([[sorted(m.plan), 0, [], 0, e], 1.0]))) and m.mm == e, f"a setting that the tuner tries: {e}")
-for mm in ([*{**base, k: v}.items()] for k, v in (("kc", 0), ("mc", 0), ("kc", 1), ("mc", 33), ("kc", 384.0), ("pack", 3), ("wide", 2), ("scatter", 1), ("scatter", 0))):
+for mm in ([*{**base, k: v}.items()] for k, v in (("kc", 0), ("mc", 0), ("kc", 1), ("mc", 33), ("kc", 384.0), ("pack", 3), ("wide", 2), ("scatter", 1), ("scatter", 0), ("block", 0), ("stream", 1))):
     ok(mul().use_saved(([sorted(m.plan), 0, [], 0, mm], 1.0)) is False, f"not used: {mm}")
 ok(mul().use_saved(([sorted(m.plan), 0, [], 0, [("kc", 384)]], 1.0)) is False and mul().use_saved(([sorted(m.plan), 0, [], 0, [*base.items(), ("kc", 384)]], 1.0)) is False, "too few or repeated settings")
 for bd in (1, 7, 4096, 32.0): ok(fresh().use_saved(([plan, 0, [], bd, []], 1.0)) is False, f"not used: {bd} rows at a time")
