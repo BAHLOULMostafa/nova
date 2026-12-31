@@ -1,7 +1,7 @@
 \section{Limitations and threats to validity}
 \label{sec:limits}
 
-\paragraph{One machine.} All numbers come from one laptop with a 4-core CPU and a 4\,GB Turing GPU.
+\paragraph{One machine.} Except in Sections~\ref{sec:gpus} and~\ref{sec:adding}, all numbers come from one laptop with a 4-core CPU and a 4\,GB Turing GPU.
 On a CPU with more cores, tools that already use all cores (Nova, Numba, OpenCV) would gain more than single-threaded ones;
 on a larger GPU, memory-bound kernels would gain from higher bandwidth. The ranking between Nova and the other parallel tools may change.
 
@@ -34,4 +34,4 @@ Conversely, the libraries offer more than these single operations, with document
 
 \paragraph{What Nova cannot do.} Nova can add to places computed from the data, but has no data-dependent loops, so global operations such as flow accumulation,
 watershed delineation, viewsheds, connected components, one point per voxel and building a $k$-d tree
-cannot be written in it today. Statistics over polygon zones need the polygons rasterised first, which Nova does not do. Nova is a prototype, tested on one CPU family and one GPU, and its code has not yet been reviewed by others.
+cannot be written in it today. Statistics over polygon zones need the polygons rasterised first, which Nova does not do. Nova is a prototype, tested on one CPU family and four GPUs, and its code has not yet been reviewed by others.

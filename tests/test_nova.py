@@ -346,4 +346,20 @@ with tempfile.TemporaryDirectory() as t:
         except (RuntimeError, OSError): ok(True, "refuses a file")
     finally: nova.CACHE, nova.target, os.getuid = old_cache, old_target, old_getuid
 ok("__VERSION__" in nova.target(), "the target names the compiler's version")
+# ---- clear messages for common mistakes, instead of a Python traceback
+try: prog["edgez"]; ok(False, "an unknown pipeline")
+except KeyError as e: ok("edgez" in str(e) and "prepare, edges" in str(e), "an unknown pipeline: the message names the ones that exist")
+ok(repr(prog["edges"]) == "<Nova pipeline edges(rgb: Gpu[f32, 3, H, W], out: mut Gpu[f32, H, W])>", "a pipeline shows its arguments")
+old_path = os.environ["PATH"]
+try: os.environ["PATH"] = os.devnull; nova.gcc(["--version"]); ok(False, "without gcc")
+except RuntimeError as e: ok("needs the C compiler gcc" in str(e), "without gcc, the message says what to install")
+finally: os.environ["PATH"] = old_path
+import contextlib, io
+def command(*a):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out): return nova.main(list(a)), out.getvalue()
+image = os.path.join(ROOT, "examples", "image.nova")
+for a, code, words in ((("check", image), 0, "ok:"), (("check", "no-such-file.nova"), 1, "cannot read no-such-file.nova"), (("check", os.path.join(ROOT, "paper", "nova.pdf")), 1, "not a text file"),
+                       (("tune", image, "edgez"), 2, "choose a pipeline"), *(((("tune", image, "edges", "H=64", x), 2, f"'{x}' is not a size") for x in ("W=abc", "W=0", "W=-5", "W", "Q=4")))):
+    got = command(*a); ok(got[0] == code and words in got[1], f"nova {' '.join(a)}: {got}")
 print(f"all {passed} checks passed")

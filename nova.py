@@ -487,7 +487,9 @@ class Program:
         fns = Parser(src).program()
         self.kernels = {n: Kernel(f) for n, f in fns.items() if f.kind == "kernel"}
         self.pipelines = {n: Pipeline(f, self.kernels) for n, f in fns.items() if f.kind == "pipeline"}
-    def __getitem__(self, n): return Compiled(self, self.pipelines[n])
+    def __getitem__(self, n):
+        if n not in self.pipelines: raise KeyError(f"no pipeline '{n}' in {self.file}; it has: {', '.join(self.pipelines) or 'none'}")
+        return Compiled(self, self.pipelines[n])
 
 # ---------------------------------------------------------------- code generation
 class Idx:
@@ -965,7 +967,11 @@ def emit_c(P, plan=None, threads=0, band=None, mm=()):
         w(ind + "}")
     def scatter(g, ind):
         """spread: 1 = each thread adds to its own copy, and the copies are added in thread order at the end (the same result every time);
-        2 = all threads add to the outputs directly, with atomic operations; 0 = copies when they are small next to the work."""
+        2 = all threads add to the outputs directly, with atomic operations; 0 = copies when they are small next to the work.
+        The copies lie 128 bytes apart, so that no two threads write to the same cache line (false sharing made statistics of 11 zones 3 to 4 times slower).
+        One thread alone needs neither copies nor atomic operations, which are about 5 times slower than plain ones.
+        nv_n: the threads that really started, which can be fewer than nv_T (OMP_THREAD_LIMIT): only their copies are filled, and added.
+        Each thread works on one run of positions, shared out evenly over all dimensions, so few long rows are no problem."""
         b, sizes, outs = scatter_body(P, stored, g); r = len(sizes); work = " * ".join(f"(double){csize(d)}" for d in sizes)
         total = " + ".join(f"(double)({count(P, n)})" for n in g); ct = {n: t_c(P.arr[n]) for n in g}
         w(f"{ind}{{ // {', '.join(g)}: += / max= / min=")
@@ -975,22 +981,30 @@ def emit_c(P, plan=None, threads=0, band=None, mm=()):
             w(f"{ind}for (size_t nv_q = 0; nv_q < {count(P, n)}; nv_q++) {carr(P, n)}[nv_q] = {start_value(op, ty)};")
         own = {1: "1", 2: "0"}.get(spread, f"nv_T > 1 && (double)nv_T * ({total}) <= 0.5 * ({work}) + 65536.0 && (double)nv_T * ({total}) <= 3.4e7")
         w(f"{ind}const int nv_P = {own};")
-        for n in g: w(f"{ind}{ct[n]}* nv_b_{n} = nv_P ? malloc(((size_t)nv_T - 1) * {count(P, n)} * sizeof({ct[n]}) + 8) : NULL;")
+        for n in g:
+            w(f"{ind}const size_t nv_g_{n} = 128 / sizeof({ct[n]}), nv_w_{n} = {count(P, n)} + nv_g_{n};")
+            w(f"{ind}{ct[n]}* nv_b_{n} = nv_P ? malloc((((size_t)nv_T - 1) * nv_w_{n} + nv_g_{n}) * sizeof({ct[n]})) : NULL;")
         w(f"{ind}if (nv_P && ({' || '.join(f'!nv_b_{n}' for n in g)})) {{ {' '.join(f'free(nv_b_{n});' for n in g)} goto nv_end; }}")
-        w(f"{ind}#pragma omp parallel num_threads(nv_T)\n{ind}{{\n{ind}    const int nv_t = omp_get_thread_num();")
+        w(f"{ind}int nv_n = 1;\n{ind}#pragma omp parallel num_threads(nv_T)\n{ind}{{\n{ind}    const int nv_t = omp_get_thread_num(), nv_m = omp_get_num_threads();\n{ind}    if (!nv_t) nv_n = nv_m;")
+        w(f"{ind}    const int64_t nv_L = {csize(sizes[-1])}, nv_N = {' * '.join(f'(int64_t){csize(d)}' for d in sizes)}, nv_q0 = nv_N / nv_m, nv_q1 = nv_N % nv_m;")
+        w(f"{ind}    const int64_t nv_a = nv_t * nv_q0 + (nv_t < nv_q1 ? nv_t : nv_q1), nv_b = nv_a + nv_q0 + (nv_t < nv_q1);")
         for n, op, ty, *_ in outs:
-            w(f"{ind}    {ct[n]}* nv_o_{n} = nv_P && nv_t ? nv_b_{n} + (size_t)(nv_t - 1) * {count(P, n)} : {carr(P, n)};")
+            w(f"{ind}    {ct[n]}* nv_o_{n} = nv_P && nv_t ? nv_b_{n} + (size_t)(nv_t - 1) * nv_w_{n} + nv_g_{n} : {carr(P, n)};")
             w(f"{ind}    if (nv_P && nv_t) for (size_t nv_q = 0; nv_q < {count(P, n)}; nv_q++) nv_o_{n}[nv_q] = {start_value(op, ty)};")
         for kind in ("put", "at"):
-            w(f"{ind}    {'if (nv_P)' if kind == 'put' else 'else'} {{\n{ind}    #pragma omp for schedule(static){f' collapse({r})' if r > 1 else ''}")
-            for k in range(r): w(f"{ind}    for (int64_t nv_i{k} = 0; nv_i{k} < {csize(sizes[k])}; nv_i{k}++){' {' if k == r-1 else ''}")
+            w(f"{ind}    {'if (nv_P || nv_m == 1)' if kind == 'put' else 'else'}")
+            w(f"{ind}    for (int64_t nv_r = nv_a / nv_L; nv_r * nv_L < nv_b; nv_r++) {{       // rows")
+            if r > 1: w(f"{ind}        int64_t nv_z = nv_r;")
+            for k in range(r-2, -1, -1): w(f"{ind}        const int64_t nv_i{k} = {f'nv_z % {csize(sizes[k])}; nv_z /= {csize(sizes[k])}' if k else 'nv_z'};")
+            w(f"{ind}        const int64_t nv_c0 = nv_r * nv_L < nv_a ? nv_a - nv_r * nv_L : 0, nv_c1 = nv_b - nv_r * nv_L < nv_L ? nv_b - nv_r * nv_L : nv_L;")
+            w(f"{ind}    for (int64_t nv_i{r-1} = nv_c0; nv_i{r-1} < nv_c1; nv_i{r-1}++) {{")
             for l in b.lines[0]: w(f"{ind}        {l}")
             for n, op, ty, cond, flat, v in outs: w(f"{ind}        if ({cond}) nv_{kind}_{op}_{ty}(&nv_o_{n}[{flat}], {v});")
             w(f"{ind}    }}}}")
-        w(f"{ind}}}\n{ind}if (nv_P) {{")
+        w(f"{ind}}}\n{ind}if (nv_P && nv_n > 1) {{")
         for n, op, ty, *_ in outs:
-            w(f"{ind}    #pragma omp parallel for schedule(static) num_threads(nv_T)")
-            w(f"{ind}    for (size_t nv_q = 0; nv_q < {count(P, n)}; nv_q++) for (int nv_u = 0; nv_u < nv_T - 1; nv_u++) nv_put_{op}_{ty}(&{carr(P, n)}[nv_q], nv_b_{n}[(size_t)nv_u * {count(P, n)} + nv_q]);")
+            w(f"{ind}    #pragma omp parallel for schedule(static) num_threads(nv_n) if ((double)({count(P, n)}) > 2048)")
+            w(f"{ind}    for (size_t nv_q = 0; nv_q < {count(P, n)}; nv_q++) for (int nv_u = 0; nv_u < nv_n - 1; nv_u++) nv_put_{op}_{ty}(&{carr(P, n)}[nv_q], nv_b_{n}[(size_t)nv_u * nv_w_{n} + nv_g_{n} + nv_q]);")
         w(f"{ind}}}\n{ind}{' '.join(f'free(nv_b_{n});' for n in g)}\n{ind}}}")
     if band:
         w("    #pragma omp parallel num_threads(nv_T)\n    {")
@@ -1168,11 +1182,15 @@ def np_dtype(elem):
     return np.dtype(ml_dtypes.bfloat16)
 CODES = {1: "a size is out of range", 2: "an array is missing", 3: "an output overlaps another array", 4: "out of memory"}
 
+def gcc(args, code=None):
+    try: return subprocess.run(["gcc", *args], input=code, text=True, capture_output=True)
+    except (FileNotFoundError, NotADirectoryError): raise RuntimeError("Nova needs the C compiler gcc, which was not found (on Debian or Ubuntu: sudo apt install gcc)") from None
+
 @functools.lru_cache(None)
 def target():
     """What -march=native means on this computer: GCC's own list of the CPU's instruction sets, with GCC's version.
     It is a part of each library's name, because several computers can share one home folder: a library made for a newer CPU would crash an older one."""
-    r = subprocess.run(["gcc", *CFLAGS, "-dM", "-E", "-x", "c", os.devnull], text=True, capture_output=True)
+    r = gcc([*CFLAGS, "-dM", "-E", "-x", "c", os.devnull])
     if r.returncode: raise RuntimeError("the C compiler failed:\n" + r.stderr[:3000])
     return "\n".join(sorted(r.stdout.splitlines()))
 def library(code, flags=()):
@@ -1180,10 +1198,10 @@ def library(code, flags=()):
     return os.path.join(cache_dir(), hashlib.sha256("\0".join(["gcc", *CFLAGS, *flags, target(), code]).encode()).hexdigest()[:24] + ".so")
 
 def build(code, flags=()):
-    cmd, so = ["gcc", *CFLAGS, *flags], library(code, flags)
+    so = library(code, flags)
     if not os.path.exists(so):
         tmp = f"{so}.{os.getpid()}"
-        r = subprocess.run([*cmd, "-x", "c", "-", "-o", tmp, "-lm"], input=code, text=True, capture_output=True)
+        r = gcc([*CFLAGS, *flags, "-x", "c", "-", "-o", tmp, "-lm"], code)
         if r.returncode: raise RuntimeError("C compiler failed:\n" + r.stderr[:3000])
         os.replace(tmp, so)
     return ctypes.CDLL(so)
@@ -1212,6 +1230,7 @@ class Compiled:
         self.plan = default_plan(self.P) if plan is None else frozenset(plan); self.threads, self.flags, self.band = threads, tuple(flags), band; self.mm = tuple(mm)
         self.f = getattr(build(emit_c(self.P, self.plan, threads, band, mm), flags), f"nova_{self.P.name}"); self.f.restype = ctypes.c_int
         return self
+    def __repr__(self): return f"<Nova pipeline {self.P.name}({', '.join(f'{n}: ' + ('mut ' if getattr(t, 'mut', False) else '') + str(t) for n, t in self.P.params.items())})>"
     def __call__(self, *args):
         dims = match(self.P, args)
         ca = [CT[t](a) if isinstance(t, str) else ctypes.c_void_p(a.ctypes.data) for t, a in zip(self.P.params.values(), args)]
@@ -1277,7 +1296,9 @@ def main(av):
     if av[:1] in (["--version"], ["-V"]): print(f"Nova {__version__}"); return 0
     if len(av) < 2 or av[0] not in ("check", "emit", "tune"): print(__doc__); return 2
     cmd, path, rest = av[0], av[1], av[2:]
-    with open(path) as f: src = f.read()
+    try:
+        with open(path) as f: src = f.read()
+    except (OSError, UnicodeDecodeError) as e: print(f"cannot read {path}: {getattr(e, 'strerror', None) or 'it is not a text file'}", file=sys.stderr); return 1
     try: prog = Program(src, path)
     except NovaError as e: print(e.show(src, path), file=sys.stderr); return 1
     if cmd == "check": print(f"ok: {len(prog.kernels)} kernels, {len(prog.pipelines)} pipelines"); return 0
@@ -1287,7 +1308,12 @@ def main(av):
         return 0
     import numpy as np
     if not rest or rest[0] not in prog.pipelines: print("choose a pipeline:", ", ".join(prog.pipelines)); return 2
-    c = prog[rest[0]]; sizes = dict(x.split("=") for x in rest[1:]); rng = np.random.default_rng(0); args = []
+    c = prog[rest[0]]; sizes = {}
+    for x in rest[1:]:
+        d, _, v = x.partition("=")
+        if d not in c.P.dims or not v.isdecimal() or int(v) < 1: print(f"'{x}' is not a size: give {', '.join(f'{d}=1024' for d in c.P.dims)}"); return 2
+        sizes[d] = v
+    rng = np.random.default_rng(0); args = []
     for d in c.P.dims:
         if d not in sizes: print(f"give a size, such as {d}=1024"); return 2
     for n, t in c.P.params.items():

@@ -1,0 +1,44 @@
+\subsection{The same programs on three GPUs}
+\label{sec:gpus}
+
+To see whether the results depend on the laptop's small GPU, we ran six programs, unchanged, on three other NVIDIA GPUs (\texttt{bench/gpus.py}):
+a laptop's Quadro RTX 3000 (Turing, 6\,GB) and two rented ones, a GeForce RTX 4090 (Ada, 24\,GB) and an A100 (Ampere, 40\,GB).
+Nova is compared with CuPy~14.3.0, with CUDA kernels we wrote by hand, and with cuBLAS for the matrix product (Nova itself did not use cuBLAS here).
+The data are synthetic and already on the GPU. Unlike in Section~\ref{sec:method}, a time is the median of three rounds in one process.
+Every result was first checked against NumPy, and Nova's GPU tests passed on all three GPUs before the benchmark. One machine of each kind was measured, so these numbers say nothing about differences between machines with the same GPU.
+
+\begin{table}[t]
+\centering\small
+\caption{Six programs on three GPUs: times in ms, the fastest in bold. ``RTX 3000's settings'': Nova with the settings that its tuner chose on the laptop's Quadro RTX 3000. ``Library'': CuPy, or cuBLAS for the matrix product.}
+\label{tab:gpus}
+\resizebox{\linewidth}{!}{\input{tables/gpus}}
+\end{table}
+
+\paragraph{Results.} Table~\ref{tab:gpus}. For image preparation, one formula per pixel, Nova and the hand-written kernel were within 6\,\% of each other on every GPU.
+For edge detection and for slope and hillshade with smoothing, the hand-written kernels took 1.4 to 1.7 times as long as tuned Nova. They do not keep tiles in shared memory, so an expert could close this gap.
+CuPy took 1.05 to 1.5 times as long for image preparation, which it can merge into one kernel, and 2.3 to 8 times as long for edges, slope and points.
+Its times for the four maps, 38 to 44 times Nova's, mostly show the cost of plain array expressions, where every small operation reads and writes the whole raster; they are not a limit of the GPU.
+For the matrix product, cuBLAS was the fastest on all three GPUs: Nova took 11 to 23\,\% longer.
+
+\paragraph{Is tuning needed?} Often not. Without tuning, 13 of the 18 cases were within 6\,\% of the tuned version; the largest losses were on the RTX 4090, 28\,\% for the points and 16\,\% for the matrix product.
+Settings tuned on the laptop's GPU cost at most 6\,\% on the RTX 4090, but 23\,\% for edge detection and 17\,\% for the points on the A100.
+It is therefore worth tuning again on a new GPU.
+
+\subsection{Faster adding steps on the CPU, after version 1.0.0}
+\label{sec:adding}
+
+In Section~\ref{sec:realdata}, Numba computed statistics by zone 1.5 to 1.7 times faster than Nova's CPU code. We looked for the reason after version~1.0.0 and found two.
+First, the threads' private copies of the outputs lay directly next to each other, so with few zones several threads wrote to the same cache line and waited for each other (false sharing); the copies are now 128 bytes apart.
+Second, a single thread used atomic operations, which it does not need. The same work uncovered an error: when OpenMP started fewer threads than Nova asked for, for example because of \texttt{OMP\_THREAD\_LIMIT},
+the copies of the missing threads were added too, with undefined contents. The error is fixed and tested; since every tool's result was checked before it was timed, it does not affect the times in this article.
+
+\begin{table}[t]
+\centering\small
+\caption{Adding steps on the CPU of another laptop (Intel i9-10885H, 8 cores, 16 threads): times in ms, the mean of the medians of two runs, the fastest in bold. Synthetic data, $8192\times8192$ cells; the points go to $1024\times1024$ cells. ``Tables apart'': the same Numba loop with 128 bytes between the threads' tables.}
+\label{tab:adding}
+\resizebox{0.86\linewidth}{!}{\input{tables/adding}}
+\end{table}
+
+Table~\ref{tab:adding} compares both versions on another laptop (\texttt{bench/scatter.py}). With one thread, statistics by zone became 4.7 to 4.9 times faster, and Nova took 2 to 8\,\% longer than Numba.
+With 8 threads and 11 zones numbered from 0, they became 4.3 times faster; with the class codes of the land-cover map (10 to 100), where the copies overlapped less, only 1.1 times, and Nova took 10\,\% longer than Numba.
+Numba's usual loop has the same false sharing; with its tables apart it was the fastest for 11 zones on 8 threads. Table~\ref{tab:zonal} still shows version~1.0.0, because the first laptop was not measured again.

@@ -1101,7 +1101,7 @@ The smallest and largest heights and the counts are identical in every cell; the
 </table></div>
 <ul>
 <li><strong>Nova on the GPU is the fastest in all three</strong>, 2.4 to 18 times faster than Numba on the CPU and 13 to 15 times faster than CuPy.</li>
-<li><strong>On the CPU, Numba is faster than Nova here</strong>: 1.5 to 1.7 times for statistics by zone, 1.3 times for the histogram. Neighbouring cells add to the same few places; Numba's loop handles that better than Nova's generated loop, and the reason is not found yet.</li>
+<li><strong>On the CPU, Numba is faster than Nova here</strong>: 1.5 to 1.7 times for statistics by zone, 1.3 times for the histogram. Neighbouring cells add to the same few places; this was measured with version 1.0.0. The reason is now found and mostly fixed: see <a href="#adding-steps-on-the-cpu-after-version-100">Adding steps on the CPU</a>.</li>
 <li>terrio needs polygons, made from the land-cover raster with its <code>polygonize</code> and <code>dissolve</code> before timing; it then took 41 times longer than Nova's CPU code (measured in a separate run with Nova and Numba, in which Nova took 44.4 ms and Numba 34.8 ms). xarray-spatial adds in 32 bits (sums off by about 3e-8); the others in 64 bits.</li>
 </ul>
 <h2 id="speed-on-a-laptop-cpu-4-cores-i5-10400h-avx2-median-ms-lower-is-better">Speed on a laptop CPU (4 cores, i5-10400H, AVX2, median ms, lower is better)</h2>
@@ -1618,6 +1618,128 @@ Hand-written CUDA (<code>bench/hand.cu</code>) got its best block size and the b
 - For softmax and similar steps, the threads of a block share one row: they add up its parts, combine them, and use the result, all in one kernel.
 - <code>exp</code>, <code>log</code>, <code>sin</code>, <code>cos</code> and <code>pow</code> are Nova's own on the GPU, at most 3 units off in the last digit in the tests. The f32 versions of <code>exp</code> and <code>log</code> are also used on the CPU.
 - For matrices, each thread keeps a tile of the result in registers and requests the next data early.</p>
+<h2 id="adding-steps-on-the-cpu-after-version-100">Adding steps on the CPU, after version 1.0.0</h2>
+<p>From <code>bench/scatter.py</code>, 2026-12-31, on another laptop (Intel i9-10885H, 8 cores, 16 threads): <code>+=</code>, <code>max=</code> and <code>min=</code> now, in version 1.0.0, and in Numba.
+Synthetic data, 8192 x 8192 cells. Median ms, the mean of two runs, lower is better. Every result was checked against NumPy first.
+"Numba, tables apart" is the same Numba loop with the threads' tables 128 bytes apart, as Nova now does.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Threads</th>
+<th>Nova now</th>
+<th>Nova 1.0.0</th>
+<th>Numba</th>
+<th>Numba, tables apart</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11 zones, numbered 0 to 10</td>
+<td>1</td>
+<td>146.0</td>
+<td>716.7</td>
+<td>142.9</td>
+<td>141.0</td>
+</tr>
+<tr>
+<td>11 zones, numbered 0 to 10</td>
+<td>8</td>
+<td>38.9</td>
+<td>168.3</td>
+<td>92.8</td>
+<td>31.5</td>
+</tr>
+<tr>
+<td>11 zones, numbered 0 to 10</td>
+<td>16</td>
+<td>24.9</td>
+<td>79.7</td>
+<td>60.6</td>
+<td>32.1</td>
+</tr>
+<tr>
+<td>Land-cover codes, 10 to 100</td>
+<td>1</td>
+<td>152.6</td>
+<td>724.6</td>
+<td>141.5</td>
+<td>140.9</td>
+</tr>
+<tr>
+<td>Land-cover codes, 10 to 100</td>
+<td>8</td>
+<td>38.4</td>
+<td>43.2</td>
+<td>34.9</td>
+<td>35.3</td>
+</tr>
+<tr>
+<td>Land-cover codes, 10 to 100</td>
+<td>16</td>
+<td>32.7</td>
+<td>52.4</td>
+<td>37.7</td>
+<td>32.2</td>
+</tr>
+<tr>
+<td>Histogram, 500 bins</td>
+<td>1</td>
+<td>191.9</td>
+<td>390.6</td>
+<td>183.6</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Histogram, 500 bins</td>
+<td>8</td>
+<td>45.9</td>
+<td>53.0</td>
+<td>47.3</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Histogram, 500 bins</td>
+<td>16</td>
+<td>33.0</td>
+<td>45.3</td>
+<td>43.6</td>
+<td>-</td>
+</tr>
+<tr>
+<td>20 million points to 2 rasters</td>
+<td>1</td>
+<td>187.9</td>
+<td>322.2</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>20 million points to 2 rasters</td>
+<td>8</td>
+<td>69.9</td>
+<td>72.9</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>20 million points to 2 rasters</td>
+<td>16</td>
+<td>50.7</td>
+<td>57.1</td>
+<td>-</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two things made version 1.0.0 slow:
+- <strong>False sharing.</strong> Each thread adds to its own copy of the outputs, but the copies lay directly next to each other. With few zones, several threads wrote to the same 64 bytes (one cache line) and waited for each other. The copies are now 128 bytes apart. Numba's usual loop has the same problem.
+- <strong>Atomic operations on one thread.</strong> With one thread, Nova used the slow operations that protect against other threads. It now uses plain ones.</p>
+<p>What it means:
+- <strong>One thread:</strong> 4.7 to 4.9 times faster than before for statistics by zone, 2 times for the histogram. Nova still takes 2 to 8% longer than Numba.
+- <strong>Many threads:</strong> 3 to 4 times faster than before with 11 zones. With land-cover codes on 8 threads the gain is only 1.1 times, and Nova takes 10% longer than Numba.
+- <strong>Numba with its tables apart is a strong rival:</strong> with 11 zones on 8 threads, Nova takes 23% longer than that loop.
+- The table for the Alps above has not been measured again: that needs the first laptop.</p>
 <h2 id="three-gpus-a-laptops-an-rtx-4090-and-an-a100">Three GPUs: a laptop's, an RTX 4090 and an A100</h2>
 <p>From <code>bench/gpus.py</code>, 2026-12-31: the same Nova programs on a laptop's Quadro RTX 3000 (Turing, 6 GB) and on two rented GPUs, an RTX 4090 (Ada, 24 GB) and an A100 (Ampere, 40 GB).
 Median ms of 3 rounds, lower is better, the fastest is bold. The arrays are already on the GPU; copies, compiling and tuning are not included.
@@ -2328,7 +2450,7 @@ All tools worked on the same GPU tensors in one process and took turns. Each res
     <div class="pager"><a class="pn prev" href="5-examples.html"><small>Previous</small>Examples</a><a class="pn next" href="7-background.html"><small>Next</small>Background</a></div>
     <p class="edit"><a href="https://github.com/BAHLOULMostafa/nova/blob/main/docs/6-speed.md">Edit this page on GitHub</a></p>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul><li><a href="#result-terrain-maps-nova-against-gdal-terrio-and-numba">Result: terrain maps, Nova against GDAL, terrio and Numba</a></li><li><a href="#terrain-maps-geospatial-slope-and-hillshade">Terrain maps (geospatial): slope and hillshade</a></li><li><a href="#more-geospatial-work-and-point-clouds">More geospatial work and point clouds</a></li><li><a href="#real-data-lidar-sentinel-2-and-land-cover">Real data: LiDAR, Sentinel-2 and land cover</a></li><li><a href="#speed-on-a-laptop-cpu-4-cores-i5-10400h-avx2-median-ms-lower-is-better">Speed on a laptop CPU (4 cores, i5-10400H, AVX2, median ms, lower is better)</a></li><li><a href="#speed-on-the-first-workspaces-cpu-2-cores-xeon-26-ghz-median-ms-lower-is-better">Speed on the first workspace's CPU (2 cores, Xeon 2.6 GHz, median ms, lower is better)</a></li><li><a href="#matrix-multiplication-against-openblas">Matrix multiplication against OpenBLAS</a></li><li><a href="#gpu-speed">GPU speed</a></li><li><a href="#three-gpus-a-laptops-an-rtx-4090-and-an-a100">Three GPUs: a laptop's, an RTX 4090 and an A100</a></li><li><a href="#nova-against-numba-jax-taichi-and-triton">Nova against Numba, JAX, Taichi and Triton</a></li><li><a href="#softmax-and-layer-normalization-inside-pytorch">Softmax and layer normalization, inside PyTorch</a></li><li><a href="#what-nova-could-do-for-ai-and-llm-training">What Nova could do for AI and LLM training</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul><li><a href="#result-terrain-maps-nova-against-gdal-terrio-and-numba">Result: terrain maps, Nova against GDAL, terrio and Numba</a></li><li><a href="#terrain-maps-geospatial-slope-and-hillshade">Terrain maps (geospatial): slope and hillshade</a></li><li><a href="#more-geospatial-work-and-point-clouds">More geospatial work and point clouds</a></li><li><a href="#real-data-lidar-sentinel-2-and-land-cover">Real data: LiDAR, Sentinel-2 and land cover</a></li><li><a href="#speed-on-a-laptop-cpu-4-cores-i5-10400h-avx2-median-ms-lower-is-better">Speed on a laptop CPU (4 cores, i5-10400H, AVX2, median ms, lower is better)</a></li><li><a href="#speed-on-the-first-workspaces-cpu-2-cores-xeon-26-ghz-median-ms-lower-is-better">Speed on the first workspace's CPU (2 cores, Xeon 2.6 GHz, median ms, lower is better)</a></li><li><a href="#matrix-multiplication-against-openblas">Matrix multiplication against OpenBLAS</a></li><li><a href="#gpu-speed">GPU speed</a></li><li><a href="#adding-steps-on-the-cpu-after-version-100">Adding steps on the CPU, after version 1.0.0</a></li><li><a href="#three-gpus-a-laptops-an-rtx-4090-and-an-a100">Three GPUs: a laptop's, an RTX 4090 and an A100</a></li><li><a href="#nova-against-numba-jax-taichi-and-triton">Nova against Numba, JAX, Taichi and Triton</a></li><li><a href="#softmax-and-layer-normalization-inside-pytorch">Softmax and layer normalization, inside PyTorch</a></li><li><a href="#what-nova-could-do-for-ai-and-llm-training">What Nova could do for AI and LLM training</a></li></ul></aside>
 </div>
 <footer><div class="wrap"><p><b>Nova 1.0.0</b> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE">Apache-2.0 license</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova/blob/main/LICENSE-THIRD-PARTY.md">Third-party licenses</a> &middot; <a href="https://github.com/BAHLOULMostafa/nova">GitHub</a></p></div></footer>
 <script src="../app.js"></script>

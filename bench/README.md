@@ -148,6 +148,7 @@ The whole benchmark took 99 s (with checking every result, tuning and starting o
 | `python3 bench/analysis.py` | Focal statistics, resampling, flow direction, curvature, suitability |
 | `python3 bench/others.py` | Image processing and matrix multiplication against Numba, JAX, Taichi and Triton (see the top of the file for its environments) |
 | `python3 bench/gpu.py` | Nova's GPU code against hand-written CUDA |
+| `python3 bench/scatter.py` | Adding steps (`+=`, `max=`, `min=`) on the CPU against Numba and an older `nova.py`, with 1, half and all threads. Synthetic data, about a minute |
 | `python3 bench/gpus.py` | The same Nova programs on different GPUs, for example a laptop's and a rented one (below) |
 
 ## Several GPUs, also rented ones

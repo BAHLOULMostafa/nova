@@ -182,7 +182,7 @@ gpu(*args)               <span class="c"># NumPy arrays are copied in and out; P
     <details class="loses">
       <summary>Where Nova loses</summary>
       <ul>
-        <li>On the CPU, Numba's parallel loops are faster for statistics by zone (1.5 to 1.7&times;) and histograms (1.3&times;). The reason is not found yet.</li>
+        <li>On the CPU, Numba's parallel loops were faster than Nova 1.0.0 for statistics by zone (1.5 to 1.7&times;) and histograms (1.3&times;). Most of the reason is now fixed, and on another laptop <a href="docs/6-speed.html#adding-steps-on-the-cpu-after-version-100">Nova and Numba are close</a>; the chart still shows version 1.0.0.</li>
         <li>With 1 thread, loops written by hand in Numba take 10 to 23&nbsp;% less time than Nova for slope and hillshade, and about 10&nbsp;% less for rasters from points. With 4 and 8 threads Nova is equal or faster (groups &ldquo;Equal threads&rdquo; in the chart).</li>
         <li><code>gdaldem</code>, NumPy and terrio's <code>grid</code> use one core. In most groups each tool runs as it does by itself, against Nova on all cores; the groups &ldquo;Equal threads&rdquo; give every tool the same number of threads.</li>
         <li>Work that only moves memory (NDVI, 2&times;2 averaging) runs at the same speed in every parallel tool; Numba was 10&nbsp;% faster for averaging on the real DEM.</li>

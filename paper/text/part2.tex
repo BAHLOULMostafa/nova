@@ -49,7 +49,7 @@ GPU pipelines can run on data already on the GPU (including PyTorch tensors) wit
 A step \texttt{out[e] += v} (or \texttt{max=}, \texttt{min=}) adds $v$ to the element whose index $e$ is computed from the data; places outside the array are skipped.
 Its outputs are always stored and the step runs alone. On the CPU there are two versions: each thread adds into its own copy of the outputs, and the copies are added
 in thread order at the end, which gives the same result on every run; or all threads add to the outputs with atomic compare-and-swap loops. The first is chosen when the
-copies are small next to the work, and the tuner times both. On the GPU, additions use the hardware's atomic operations; \texttt{max=} and \texttt{min=} of floating-point
+copies are small next to the work, and the tuner times both; one thread alone adds directly. On the GPU, additions use the hardware's atomic operations; \texttt{max=} and \texttt{min=} of floating-point
 numbers use integer atomics on the bit patterns (signed maximum for positive values, unsigned minimum for negative ones). In geospatial data, neighbouring positions
 usually go to the same place (cells of one land-cover class, points of one raster cell), and atomic operations on one address wait for each other. The GPU versions
 therefore also include one in which each thread takes a run of 4, 8 or 16 neighbouring positions and combines the values for the same place in registers, with one
