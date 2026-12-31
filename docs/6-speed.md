@@ -26,6 +26,7 @@ Slope and hillshade from an elevation map of 8192 x 8192 cells (30 m) in which 8
 | 4 | 53.9 | **52.8** | 165 | 355 | 38.0 | 38.0 |
 | 8 | 65.6 | **65.0** | 125 | 303 | 40.0 | 39.6 |
 
+This table is version 1.0.1. The code is faster since then: see [Faster CPU code in version 1.0.2](#faster-cpu-code-in-version-102).
 With 1, 4 and 8 threads Nova is 14.5, 6.6 and 4.6 times faster than GDAL and 5.4, 3.1 and 1.9 times faster than terrio. Numba takes 1 to 5 % less time than Nova. The other maps have not been measured this way yet.
 
 The maps are the same inside the map: the same missing cells, slope within 0.0013 %, and hillshade equal to GDAL's except for 0.0011 % of cells that differ by 1 (rounding).
@@ -272,7 +273,7 @@ The smallest and largest heights and the counts are identical in every cell; the
 | Elevation histogram, 500 bins | **2.4** | 55.3 | 42.1 | 30.9 | | | GDAL 298, NumPy 376 |
 
 - **Nova on the GPU is the fastest in all three**, 2.4 to 18 times faster than Numba on the CPU and 13 to 15 times faster than CuPy.
-- **On the CPU, Numba is faster than Nova here**: 1.5 to 1.7 times for statistics by zone, 1.3 times for the histogram. Neighbouring cells add to the same few places; this was measured with version 1.0.0. The reason is now found and mostly fixed: see [Adding steps on the CPU](#adding-steps-on-the-cpu-after-version-100).
+- **On the CPU, Numba is faster than Nova here**: 1.5 to 1.7 times for statistics by zone, 1.3 times for the histogram. Neighbouring cells add to the same few places; this was measured with version 1.0.0. The reasons are now found, and Nova is now equal or faster in two of the three: see [Faster CPU code in version 1.0.2](#faster-cpu-code-in-version-102).
 - terrio needs polygons, made from the land-cover raster with its `polygonize` and `dissolve` before timing; it then took 41 times longer than Nova's CPU code (measured in a separate run with Nova and Numba, in which Nova took 44.4 ms and Numba 34.8 ms). xarray-spatial adds in 32 bits (sums off by about 3e-8); the others in 64 bits.
 
 ## Speed on a laptop CPU (4 cores, i5-10400H, AVX2, median ms, lower is better)
@@ -425,7 +426,43 @@ What it means:
 - **One thread:** 4.7 to 4.9 times faster than before for statistics by zone, 2 times for the histogram. Nova still takes 2 to 8% longer than Numba.
 - **Many threads:** 3 to 4 times faster than before with 11 zones. With land-cover codes on 8 threads the gain is only 1.1 times, and Nova takes 10% longer than Numba.
 - **Numba with its tables apart is a strong rival:** with 11 zones on 8 threads, Nova takes 23% longer than that loop.
-- The table for the Alps above has not been measured again: that needs the first laptop.
+- The Alps rasters were measured again on the first laptop with version 1.0.2: see the next section.
+
+## Faster CPU code in version 1.0.2
+Measured on the first laptop (i5-10400H, 4 cores, 8 threads), 2026-12-31, plugged in, with a browser open. Every result was checked against NumPy first.
+
+**Slope and hillshade**, 8192 x 8192 cells, no missing cells, the same number of threads for every tool (`bench/cores.py`, median ms of 3 rounds, `paper/results/cores-8192-1.0.2.txt`):
+
+| Threads | Nova | Numba | terrio | GDAL | Nova, reusing its arrays | Numba, reusing its arrays |
+|---|---|---|---|---|---|---|
+| 1 | **93.6** | 95.9 | 533 | 1424 | 63.0 | 63.7 |
+| 4 | **56.6** | 63.8 | 171 | 368 | **26.1** | 43.2 |
+| 8 | **58.8** | 75.6 | 152 | 315 | **25.7** | 45.9 |
+
+The same with 8.6 % of the cells missing:
+
+| Threads | Nova | Numba | terrio | GDAL | Nova, reusing its arrays | Numba, reusing its arrays |
+|---|---|---|---|---|---|---|
+| 1 | 173 | **138** | 2172 | 3016 | 135 | **95.0** |
+| 4 | **75.7** | 80.3 | 640 | 767 | **43.2** | 57.2 |
+| 8 | **80.7** | 96.3 | 704 | 680 | **41.5** | 59.3 |
+
+Compare the tools inside one table, not with the older table: the computer was slower in this run (Numba's own code did not change, but took up to 21 % longer). With missing cells the rounds also differed a lot: by up to 38 % with new arrays, and up to 63 % with arrays that are used again.
+
+**Real rasters**, 8 threads, 8192 x 8192 cells of the Alps (`bench/zonal.py`, median ms of 5 rounds, `paper/results/zonal-alps-cpu-1.0.2.txt`):
+
+| Work | Nova 1.0.2 | Nova 1.0.0 | Numba, same run as Nova 1.0.2 |
+|---|---|---|---|
+| Elevation statistics by land-cover class | 30.0 | 44.7 | 30.1 |
+| NDVI statistics by class, from 16-bit bands | 52.9 | 60.9 | **37.7** |
+| Elevation histogram, 500 bins | **22.8** | 55.3 | 42.6 |
+
+What changed:
+- **Writing past the caches.** Before a normal write, the CPU reads the old values from memory, although they are about to be replaced. With 4 threads or more, memory is the limit, so this costs much time. Nova now computes 1024 values in the cache and writes them directly to memory ("streaming"). It does this only with several threads, and for outputs larger than twice the largest cache (at least 16 MB).
+- **Adding block by block.** When neighbouring cells add to the same zone, each addition waits for the one before. Nova now adds 8 cells of one zone in registers, decimals still in their usual order. Counts take turns between 4 small tables. This is used for up to 4096 places.
+- **One division less per value** in the slope formula: `1 / (8 cell)` is calculated once, as in the Numba loop.
+
+Where Numba still wins: NDVI statistics by class (Nova takes 1.4 times as long), and maps with missing cells on one thread. We also tried to follow every change of zone inside a block; that was slower on the real map, so it is not used.
 
 ## Three GPUs: a laptop's, an RTX 4090 and an A100
 From `bench/gpus.py`, 2026-12-31: the same Nova programs on a laptop's Quadro RTX 3000 (Turing, 6 GB) and on two rented GPUs, an RTX 4090 (Ada, 24 GB) and an A100 (Ampere, 40 GB).
@@ -549,6 +586,8 @@ What made Nova faster (2026-12-29):
 Nova loses for very long 16-bit rows. Nova's own `exp`, which gives the same result on the CPU and the GPU, costs more than PyTorch's, and with 16-bit data that calculation is the limit.
 
 ## What Nova could do for AI and LLM training
+In the future, Nova could be useful for training AI models and for running them (prediction). Training steps are measured below; prediction has not been measured yet.
+
 **Nova cannot train a model by itself, but it can be the layers inside a PyTorch model.** `bench/train.py` measures whole training steps of a small GPT-style model (attention, layer normalization, linear layers, 40 steps of the Adam optimizer, 32-bit numbers) on the laptop's Quadro T2000. The losses are the same in every version, so the models learn the same thing. Median time per step, lower is better (2026-12-29, measured before the faster softmax above):
 
 | Model | PyTorch | PyTorch, best layouts | `torch.compile` | Nova linear layers | `torch.compile` + Nova linear layers |

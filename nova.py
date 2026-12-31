@@ -9,7 +9,7 @@
 
 From Python:  nova.load(FILE)[PIPELINE](input_array, 0.5, output_array)
 """
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 import matmul_gen
 import ctypes, functools, hashlib, itertools, json, os, re, subprocess, sys, time
 
@@ -1005,7 +1005,7 @@ def emit_c(P, plan=None, threads=0, band=None, mm=()):
     def add_blocks(b, sizes, outs, ct, ind):
         """A faster loop for few places (statistics by zone, histograms), when each thread adds to its own copy. Blocks of 512 positions: first all places and values
         (with wide instructions), then the adding. Two things save time there, and neither changes a result:
-        - 16 positions in a row that belong to one place, such as cells of one zone, are added in registers, decimals in their usual order. Otherwise every addition waits for the one before to reach the cache.
+        - 8 positions in a row that belong to one place, such as cells of one zone, are added in registers, decimals in their usual order. Otherwise every addition waits for the one before to reach the cache.
         - counts and sums of whole numbers take turns between 4 tables, for the same reason."""
         r = len(sizes); iv = f"nv_i{r-1}"; places = list(dict.fromkeys((c, f) for _, _, _, c, f, _ in outs))
         if len(places) > 1: return None
@@ -1027,17 +1027,17 @@ def emit_c(P, plan=None, threads=0, band=None, mm=()):
         w(f"                nv_ix[nv_j] = {places[0][0]} ? (int32_t)({places[0][1]}) : -1;" + "".join(f" nv_v_{n}[nv_j] = {v};" for n, _, _, _, _, v in outs if var[n]))
         w("            }"); at = lambda n, v, j: f"nv_v_{n}[{j}]" if var[n] else v
         one = lambda j, t: "".join(f" nv_put_{op}_{ty}(&{f'nv_l_{n}[{t}]' if n in ints else f'nv_o_{n}'}[nv_k], {at(n, v, j)});" for n, op, ty, _, _, v in outs)
-        w("            int nv_j = 0;\n" + ind + "            for (; nv_j + 16 <= nv_e; nv_j += 16) {\n" + ind + "                const int32_t nv_k0 = nv_ix[nv_j]; int nv_d = 0;")
-        w("                #pragma omp simd reduction(|:nv_d)\n" + ind + "                for (int nv_u = 0; nv_u < 16; nv_u++) nv_d |= nv_ix[nv_j + nv_u] ^ nv_k0;")
-        w("                if (!nv_d) {       // one place for all 16\n" + ind + "                    if (nv_k0 < 0) continue;")
+        w("            int nv_j = 0;\n" + ind + "            for (; nv_j + 8 <= nv_e; nv_j += 8) {\n" + ind + "                const int32_t nv_k0 = nv_ix[nv_j]; int nv_d = 0;")
+        w("                #pragma omp simd reduction(|:nv_d)\n" + ind + "                for (int nv_u = 0; nv_u < 8; nv_u++) nv_d |= nv_ix[nv_j + nv_u] ^ nv_k0;")
+        w("                if (!nv_d) {       // one place for all 8\n" + ind + "                    if (nv_k0 < 0) continue;")
         for n, op, ty, _, _, v in outs:
-            x = at(n, v, "nv_j + nv_u"); o = f"nv_o_{n}[nv_k0]"; F = "for (int nv_u = 0; nv_u < 16; nv_u++)"
+            x = at(n, v, "nv_j + nv_u"); o = f"nv_o_{n}[nv_k0]"; F = "for (int nv_u = 0; nv_u < 8; nv_u++)"
             if (op, ty) == ("sum", "i32"): w(f"                    {{ uint32_t nv_c = 0;\n{ind}                    #pragma omp simd reduction(+:nv_c)\n{ind}                    {F} nv_c += (uint32_t){x};\n{ind}                    nv_put_sum_i32(&{o}, (int32_t)nv_c); }}")
             elif op == "sum": w(f"                    {{ {ct[n]} nv_c = {o}; {F} nv_c = nv_c + {x}; {o} = nv_c; }}")
             else:         # equal values can be -0 and +0: then the exact rule decides, one by one
                 c, name = (">", "max") if op == "rmax" else ("<", "min"); again = "" if ty == "i32" else f" if (nv_c == 0) {F} nv_put_{op}_{ty}(&{o}, {x}); else"
                 w(f"                    {{ {ct[n]} nv_c = {start_value(op, ty)};\n{ind}                    #pragma omp simd reduction({name}:nv_c)\n{ind}                    {F} nv_c = {x} {c} nv_c ? {x} : nv_c;\n{ind}                   {again} nv_put_{op}_{ty}(&{o}, nv_c); }}")
-        w("                } else for (int nv_u = 0; nv_u < 16; nv_u += 4) {")
+        w("                } else for (int nv_u = 0; nv_u < 8; nv_u += 4) {")
         for t in range(4): w(f"                    {{ const int32_t nv_k = nv_ix[nv_j + nv_u + {t}]; if (nv_k >= 0) {{{one(f'nv_j + nv_u + {t}', t)} }} }}")
         w("                }\n" + ind + "            }"); w(f"            for (; nv_j < nv_e; nv_j++) {{ const int32_t nv_k = nv_ix[nv_j]; if (nv_k >= 0) {{{one('nv_j', 0)} }} }}")
         w("        }\n" + ind + "    }")

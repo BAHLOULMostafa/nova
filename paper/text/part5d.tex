@@ -41,4 +41,38 @@ the copies of the missing threads were added too, with undefined contents. The e
 
 Table~\ref{tab:adding} compares both versions on another laptop (\texttt{bench/scatter.py}). With one thread, statistics by zone became 4.7 to 4.9 times faster, and Nova took 2 to 8\,\% longer than Numba.
 With 8 threads and 11 zones numbered from 0, they became 4.3 times faster; with the class codes of the land-cover map (10 to 100), where the copies overlapped less, only 1.1 times, and Nova took 10\,\% longer than Numba.
-Numba's usual loop has the same false sharing; with its tables apart it was the fastest for 11 zones on 8 threads. Table~\ref{tab:zonal} still shows version~1.0.0, because the first laptop was not measured again.
+Numba's usual loop has the same false sharing; with its tables apart it was the fastest for 11 zones on 8 threads. Table~\ref{tab:zonal} shows version~1.0.0; Section~\ref{sec:faster} measures the same rasters again.
+
+\subsection{Faster CPU code in version 1.0.2}
+\label{sec:faster}
+
+The comparisons above show where a hand-written Numba loop was as fast as Nova or faster. We looked for the reasons and changed the compiler in two ways for version~1.0.2; both keep every result the same, bit for bit, which the tests check.
+First, a normal write makes the processor read the old contents of the cache line from memory, although they are about to be replaced. When several threads are limited by memory, this read is a large part of the work.
+With several threads, and for outputs larger than twice the last-level cache (at least 16\,MB), Nova now computes 1024 values into a buffer in the cache and writes them directly to memory with non-temporal stores.
+Second, when neighbouring cells add to the same place, every addition waits for the previous one to reach the cache. For outputs of at most 4096 places, Nova now finds groups of 8 positions with the same place and adds them in registers, decimals in their usual order;
+whole numbers take turns between four small tables. The slope formula now also multiplies by $1/(8\,\mathit{cell})$, as the Numba loop does, instead of dividing twice.
+
+\begin{table}[t]
+\centering\small
+\caption{The CPU code of version 1.0.2 on the first laptop: times in ms, the fastest in bold. Top: slope and hillshade, $8192\times8192$ cells, no missing cells, new output arrays in every call, median of 3 rounds (\texttt{bench/cores.py}). Bottom: the real rasters of Table~\ref{tab:zonal} with 8 threads, median of 5 rounds (\texttt{bench/zonal.py}); terrio and GDAL were not run again there.}
+\label{tab:faster}
+\begin{tabular}{l r r r r r}
+\toprule
+Task & Threads & Nova & Numba & terrio & GDAL \\
+\midrule
+Slope and hillshade & 1 & \textbf{93.6} & 95.9 & 533 & 1424 \\
+ & 4 & \textbf{56.6} & 63.8 & 171 & 368 \\
+ & 8 & \textbf{58.8} & 75.6 & 152 & 315 \\
+\midrule
+Statistics by land cover & 8 & \textbf{30.0} & 30.1 & -- & -- \\
+NDVI statistics by land cover & 8 & 52.9 & \textbf{37.7} & -- & -- \\
+Histogram, 500 bins & 8 & \textbf{22.8} & 42.6 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:faster} gives the result. For slope and hillshade, Nova took 2, 11 and 22\,\% less time than Numba with 1, 4 and 8 threads; when both write into existing arrays, the times were 63.0 and 63.7\,ms, 26.1 and 43.2\,ms, and 25.7 and 45.9\,ms.
+The computer was slower in this run than in the earlier ones (Numba's unchanged loop took up to 21\,\% longer), so only times of the same run should be compared.
+With 8.6\,\% of the cells missing, Nova took 6 and 16\,\% less time with 4 and 8 threads, although the rounds varied by up to 38\,\%; Numba took 21\,\% less with one.
+On the real rasters, the histogram now takes about half of Numba's time, and the statistics by land cover the same time. For NDVI by land cover Numba stays 1.4 times faster.
+All other results in this article were measured with the earlier versions.

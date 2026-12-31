@@ -61,7 +61,7 @@ For such stencils on the CPU, Nova's advantage over Numba is thus mainly that th
 
 \paragraph{New output arrays.} Writing into existing arrays is an advantage that GDAL and terrio cannot use, so we repeated slope and hillshade (no missing cells, 5 rounds) with new output arrays in every call for every tool.
 With 1, 4 and 8 threads Nova took 95, 54 and 66\,ms, Numba 90, 53 and 65\,ms, terrio 517, 165 and 125\,ms, and GDAL 1384, 355 and 303\,ms.
-Nova's lead over GDAL thus falls from 7.5--21 to 4.6--14.5 times, and its lead over terrio from 3.3--7.9 to 1.9--5.4 times; Numba took 1 to 5\,\% less time than Nova. The other maps were not repeated in this way.
+Nova's lead over GDAL thus falls from 7.5--21 to 4.6--14.5 times, and its lead over terrio from 3.3--7.9 to 1.9--5.4 times; Numba took 1 to 5\,\% less time than Nova. The other maps were not repeated in this way. Section~\ref{sec:faster} repeats this comparison with a later, faster version.
 
 Section~\ref{sec:realdata} repeats the comparison with equal threads for point clouds.
 

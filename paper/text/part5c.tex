@@ -70,7 +70,7 @@ For statistics by land cover, Nova's GPU code took 12.4\,ms, 2.4 times less than
 On the CPU, however, \emph{Numba was faster than Nova}: 29\,ms against 45\,ms, and 36 against 61\,ms for NDVI by class; for the histogram, 42 against 55\,ms.
 Neighbouring cells usually fall in the same class or bin, so successive additions go to the same few places. Our first GPU version suffered most from this,
 taking 100\,ms for the statistics by class; combining runs of positions in registers before the atomic operation (Section~\ref{sec:scatter}) brought it to 12.4\,ms.
-The same change made the CPU code slower, and the remaining gap to Numba's loop is not explained yet.
+The same change made the CPU code slower, and Sections~\ref{sec:adding} and~\ref{sec:faster} give the reasons and faster versions.
 
 \begin{table}[t]
 \centering\small

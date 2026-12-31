@@ -80,7 +80,7 @@ def page(i):
   </main>
   {f'<aside class="toc" aria-label="On this page"><p class="side-title">On this page</p><ul>{toc}</ul></aside>' if toc else '<aside class="toc"></aside>'}
 </div>
-<footer><div class="wrap"><p><b>Nova 1.0.1</b> &middot; <a href="{REPO}/blob/main/LICENSE">Apache-2.0 license</a> &middot; <a href="{REPO}/blob/main/LICENSE-THIRD-PARTY.md">Third-party licenses</a> &middot; <a href="{REPO}">GitHub</a></p></div></footer>
+<footer><div class="wrap"><p><b>Nova 1.0.2</b> &middot; <a href="{REPO}/blob/main/LICENSE">Apache-2.0 license</a> &middot; <a href="{REPO}/blob/main/LICENSE-THIRD-PARTY.md">Third-party licenses</a> &middot; <a href="{REPO}">GitHub</a></p></div></footer>
 <script src="../app.js"></script>
 </body>
 </html>

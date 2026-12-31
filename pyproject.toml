@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nova-arrays"
-version = "1.0.1"
+version = "1.0.2"
 description = "Nova: a small language for safe, fast array calculations on CPUs and NVIDIA GPUs"
 readme = "README.md"
 requires-python = ">=3.10"

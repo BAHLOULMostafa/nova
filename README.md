@@ -30,7 +30,7 @@ The name says its main rule: **NOVA = NO mutable VAriables**.
 ## Install
 You need Linux, Python 3.10 or newer and GCC. For an NVIDIA GPU, also its driver and clang (no CUDA toolkit).
 
-    pip install https://github.com/BAHLOULMostafa/nova/releases/download/v1.0.1/nova_arrays-1.0.1-py3-none-any.whl
+    pip install https://github.com/BAHLOULMostafa/nova/releases/download/v1.0.2/nova_arrays-1.0.2-py3-none-any.whl
 
 For the examples and benchmarks too, clone the repository and run `pip install -e .` in it. More ways: [Getting started](docs/1-getting-started.md).
 
@@ -68,14 +68,21 @@ Measured on a 4-core Intel i5-10400H and an NVIDIA Quadro T2000, against tools a
 | Work | Nova | Others |
 |---|---|---|
 | Slope and hillshade with missing cells, GeoTIFF files in and out, 8192 x 8192 cells, CPU | **1.60 s** | terrio 2.20 s, GDAL 5.63 s |
-| Slope and hillshade, no missing cells, calculation only, 4 threads for every tool | 54 ms | **Numba 53 ms**, terrio 165 ms, GDAL 355 ms |
+| Slope and hillshade, no missing cells, calculation only, 4 threads for every tool | **57 ms** | Numba 64 ms, terrio 171 ms, GDAL 368 ms |
+| Histogram of a real elevation map, 8192 x 8192 cells, CPU, 8 threads | **23 ms** | Numba 43 ms |
 | 53 million LiDAR points to rasters, 8 threads for every tool | **278 ms** | Numba 327 ms, terrio 436 ms |
 | The same on the GPU, copies included | **103 ms** | CuPy 227 ms |
 | The same from the compressed LAZ file | **3.4 s** | terrio 10.4 s |
 
-**Where Nova loses:** on the CPU, a Numba loop written by hand is about as fast for simple maps, and often faster with one thread and for statistics by zone. On the GPU, Triton is faster at preparing images, and cuBLAS at some matrix sizes.
+**Where Nova loses:** on the CPU, a Numba loop written by hand is as fast for statistics by land cover, 1.4 times faster for vegetation index (NDVI) statistics, and often faster with one thread. On the GPU, Triton is faster at preparing images, and cuBLAS at some matrix sizes.
+
+**Try it yourself:** [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/BAHLOULMostafa/nova/blob/main/bench/geospatial_benchmark.ipynb) The notebook [`bench/geospatial_benchmark.ipynb`](bench/geospatial_benchmark.ipynb) compares Nova with GDAL, PDAL, terrio, Numba, CuPy and others on real rasters and LiDAR, on the CPU and a free GPU.
 
 All tables, methods and limits: [docs/6-speed.md](docs/6-speed.md). To repeat them: [bench/README.md](bench/README.md).
+
+## Future: AI models
+Nova could become useful for training AI models and for running them (prediction). Its pipelines already work as layers inside PyTorch, with gradients: with Nova's linear layers, one training step of a small GPT-style model took 11 % less time than PyTorch's best version on the Quadro T2000.
+This is an early result on one small GPU. Nova can't train a model by itself, doesn't use the GPU's special matrix units (tensor cores) yet, and prediction has not been measured. [Details](docs/6-speed.md#what-nova-could-do-for-ai-and-llm-training)
 
 ## Limits
 Nova is **experimental**. It is tested on four NVIDIA GPUs (Quadro T2000, Quadro RTX 3000, RTX 4090 and A100) and has no AMD support. Arrays have at most 3 dimensions, and loops whose length depends on the data (flow accumulation, for example) are not possible.
@@ -91,4 +98,4 @@ The code and the article were written with Claude, an AI model by Anthropic, dir
 
 To cite Nova:
 
-    Mostafa BAHLOUL (2026). Nova 1.0.1: a small language for safe, fast array calculations on CPUs and NVIDIA GPUs. Zenodo. https://doi.org/10.5281/zenodo.25811523
+    Mostafa BAHLOUL (2026). Nova 1.0.2: a small language for safe, fast array calculations on CPUs and NVIDIA GPUs. Zenodo. https://doi.org/10.5281/zenodo.25811523

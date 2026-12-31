@@ -17,7 +17,7 @@ Nova was built to remove these three problems:
 
 It is meant for work that repeats the same calculation over large arrays, such as:
 - **images**: preparing photos for AI models, filters, edge detection
-- **AI**: operations such as softmax, layer normalization and linear layers inside PyTorch
+- **AI**: operations such as softmax, layer normalization and linear layers inside PyTorch. In the future this could help to train AI models and to run them (prediction); see [what is measured and what is missing](6-speed.md#what-nova-could-do-for-ai-and-llm-training)
 - **maps and terrain (geospatial)**: slope and hillshade from elevation data
 
 Nova is not meant to replace Python, NumPy or PyTorch. It does the heavy calculation, and Python does everything else.

@@ -1,12 +1,22 @@
 # Changes
 
-## Not released yet
+## 1.0.2 (2026-12-31)
+Larger data, saved tuning, faster copies to the GPU and faster CPU code. Programs written for 1.0.0 and 1.0.1 run unchanged.
+
 - New: `by_tiles(...)` runs a pipeline part by part, for data larger than memory: memory-mapped arrays, GeoTIFF files (`nova_tiles.Raster`, with GDAL) or larger than the GPU's memory.
   Nova works out the overlap from the program, puts statistics by zone together from the parts, and refuses programs that can't be cut, with the reason.
   Example: a raster of 24000 x 24000 cells (2.3 GB) with at most 1.5 GB of memory for the whole process.
 - New: `tune(..., save=True)` keeps the result for later runs of the same program, sizes and computer. For edge detection on a 3840 x 2160 image, 31 s of tuning became 0.01 s on the CPU, and 52 s became 1.4 s on the GPU.
 - Saved tuning results are only used if the tuner itself could have chosen them. Before, a damaged file could crash or hang a matrix product.
 - New: `gpu.array(shape, dtype)` makes NumPy arrays in pinned memory. With arrays that are used again, GPU calls with copies took 24 to 26 % less time on a Quadro T2000 (4096 x 4096 cells).
+- Faster CPU code, with the same results bit for bit:
+  - With several threads, large outputs are written past the caches, so the old values are no longer read first. Slope and hillshade, 8192 x 8192 cells, laptop with 4 cores: 11 % less time than a Numba loop with 4 threads and 22 % less with 8 (equal before);
+    with output arrays that are used again, 40 to 44 % less.
+  - Statistics by zone and histograms are added block by block. On real rasters with 8 threads, the histogram takes about half of Numba's time (1.3 times Numba's time in 1.0.0), and statistics by land cover the same time (1.5 times in 1.0.0).
+    Numba is still 1.4 times faster for NDVI statistics by land cover. `tune()` also tries the old loop, which is better in some cases.
+  - The slope formula in `examples/terrain.nova` multiplies instead of dividing twice.
+- New: `bench/geospatial_benchmark.ipynb`, a notebook for Google Colab that compares Nova with other tools on rasters and point clouds.
+- README, website and article: what Nova could do for AI models in the future, and what is missing.
 - `examples/terrain.py` takes its overlap from the program too, instead of from a table.
 
 ## 1.0.1 (2026-12-31)

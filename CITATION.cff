@@ -5,7 +5,7 @@ authors:
   - family-names: BAHLOUL
     given-names: Mostafa
     affiliation: "Independent researcher, Mnasra, Kénitra, Morocco"
-version: 1.0.1
+version: 1.0.2
 date-released: 2026-12-31
 license: Apache-2.0
 doi: 10.5281/zenodo.25811523

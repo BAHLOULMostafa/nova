@@ -7,16 +7,16 @@
 ## Install
 Install the package with pip. This adds `import nova` and the `nova` command.
 
-**From the release:** on the [release page](https://github.com/BAHLOULMostafa/nova/releases/tag/v1.0.1), under "Assets", download
-`nova_arrays-1.0.1-py3-none-any.whl`, then:
+**From the release:** on the [release page](https://github.com/BAHLOULMostafa/nova/releases/tag/v1.0.2), under "Assets", download
+`nova_arrays-1.0.2-py3-none-any.whl`, then:
 
 ```
 python3 -m venv nova-env && source nova-env/bin/activate     # optional: a separate environment
-pip install nova_arrays-1.0.1-py3-none-any.whl
+pip install nova_arrays-1.0.2-py3-none-any.whl
 nova --version
 ```
 
-Or in one step: `pip install https://github.com/BAHLOULMostafa/nova/releases/download/v1.0.1/nova_arrays-1.0.1-py3-none-any.whl`.
+Or in one step: `pip install https://github.com/BAHLOULMostafa/nova/releases/download/v1.0.2/nova_arrays-1.0.2-py3-none-any.whl`.
 Once Nova is on PyPI: `pip install nova-arrays`.
 
 To get the examples, benchmarks and tests too, take the source code and install it in place:
