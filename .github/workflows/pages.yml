@@ -30,6 +30,8 @@ jobs:
         run: |
           pip install markdown
           python website/build_docs.py
+      - name: Add the article, so that its link opens as a normal PDF in the browser
+        run: cp paper/nova.pdf website/nova-article.pdf
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

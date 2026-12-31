@@ -72,7 +72,7 @@ def page(i):
 {HEADER}
 <div class="wrap docs-grid">
   <nav class="side" aria-label="Documentation"><p class="side-title">Documentation</p><ul>{side}</ul>
-    <p class="side-title">More</p><ul><li><a href="{REPO}/tree/main/examples">Examples folder</a></li><li><a href="{REPO}/blob/main/paper/nova.pdf">The article (PDF)</a></li><li><a href="{REPO}/blob/main/CHANGELOG.md">Changelog</a></li></ul></nav>
+    <p class="side-title">More</p><ul><li><a href="{REPO}/tree/main/examples">Examples folder</a></li><li><a href="https://bahloulmostafa.github.io/nova/nova-article.pdf">The article (PDF)</a></li><li><a href="{REPO}/blob/main/CHANGELOG.md">Changelog</a></li></ul></nav>
   <main id="main" class="doc">
 {body}
     <div class="pager">{prev}{nxt}</div>
