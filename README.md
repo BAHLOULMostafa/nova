@@ -73,10 +73,38 @@ On one laptop (4-core i5-10400H, Quadro T2000), against tools at their best sett
 | The same on the GPU, copies included | **103 ms** | CuPy 227 ms |
 | The same from the compressed LAZ file | **3.4 s** | terrio 10.4 s |
 
-**Where Nova loses:** a Numba loop written by hand is about as fast for simple maps, a little faster with one thread, and was 1.5 to 1.7 times faster than version 1.0.0 for statistics by zone on the CPU (since then [mostly fixed](docs/6-speed.md#adding-steps-on-the-cpu-after-version-100)).
+**Where Nova loses:** a Numba loop written by hand is about as fast for simple maps, a little faster with one thread, and was 1.5 to 1.7 times faster than version 1.0.0 for statistics by zone on the CPU (since then [mostly fixed](#statistics-by-zone-and-histograms-on-the-cpu)).
 Triton is faster at preparing images on the GPU, and cuBLAS at some matrix sizes (at 4096 x 4096 on all three GPUs below).
 
-**On other GPUs:** the same programs, unchanged, also ran correctly on a Quadro RTX 3000, an RTX 4090 and an A100. For edge detection and slope with hillshade, hand-written CUDA took 1.4 to 1.7 times as long as Nova ([results](docs/6-speed.md#three-gpus-a-laptops-an-rtx-4090-and-an-a100)).
+### The same programs on three GPUs
+Time per call in ms, **Nova after `tune()` / the fastest other tool**. Lower is better; the faster one is bold, unless they are within 5 %.
+
+| Work | Fastest other tool | Quadro RTX 3000 (laptop) | RTX 4090 | A100 |
+|---|---|---|---|---|
+| Image preparation, 3840 x 2160 | CUDA by hand | **0.552** / 0.583 | 0.144 / 0.143 | 0.121 / 0.127 |
+| Edge detection, 3840 x 2160 | CUDA by hand | **0.687** / 0.965 | **0.151** / 0.220 | **0.144** / 0.225 |
+| Smoothing, slope and hillshade, 8192 x 8192 | CUDA by hand | **5.60** / 8.05 | **0.889** / 1.47 | **0.863** / 1.46 |
+| Aspect, TRI, TPI and roughness, 8192 x 8192 | CuPy (*) | **6.33** / 240 | **1.50** / 65.3 | **1.20** / 47.2 |
+| 20 million points to 4 rasters | CuPy | **6.82** / 35.0 | **1.12** / 8.32 | **1.41** / 9.00 |
+| Matrix product, 4096 x 4096 | cuBLAS | 37.0 / **33.1** | 3.22 / **2.62** | 8.09 / **7.28** |
+
+(*) CuPy runs these plain array expressions one operation at a time, which explains most of the gap.
+
+The data is already on the GPU. The hand-written CUDA uses no shared-memory tiles, so an expert could make it faster; it was not tried for the four maps and the points. Without `tune()`, Nova was within 6 % of these times in 13 of 18 cases. [Details](docs/6-speed.md#three-gpus-a-laptops-an-rtx-4090-and-an-a100)
+
+### Statistics by zone and histograms on the CPU
+Time in ms on another laptop (8-core i9-10885H), 8192 x 8192 cells. Lower is better, the fastest is bold.
+
+| Work | Threads | Nova 1.0.1 | Nova 1.0.0 | Numba, usual loop | Numba, tables apart |
+|---|---|---|---|---|---|
+| Statistics for 11 zones | 1 | 146 | 717 | 143 | **141** |
+| Statistics for 11 zones | 8 | 38.9 | 168 | 92.8 | **31.5** |
+| Statistics by land-cover code | 1 | 153 | 725 | **141** | **141** |
+| Statistics by land-cover code | 8 | 38.4 | 43.2 | **34.9** | 35.3 |
+| Histogram, 500 bins | 1 | 192 | 391 | **184** | - |
+| Histogram, 500 bins | 8 | **45.9** | 53.0 | 47.3 | - |
+
+"Tables apart" is the Numba loop with each thread's table kept 128 bytes apart, as Nova 1.0.1 does by itself. [Details](docs/6-speed.md#adding-steps-on-the-cpu-after-version-100)
 
 All tables, methods and limits: [docs/6-speed.md](docs/6-speed.md). To repeat them: [bench/README.md](bench/README.md).
 
